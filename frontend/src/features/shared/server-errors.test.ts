@@ -37,6 +37,19 @@ describe("applyServerErrors", () => {
     );
   });
 
+  it("translates a counter whose number is taken", () => {
+    const setError = vi.fn();
+    const error = new ApiError(409, "conflict", "taken", {
+      next_value: "the number R20260011 is already in use",
+    });
+    expect(applyServerErrors(error, setError, t, () => "next_value")).toBe(true);
+    expect(setError).toHaveBeenCalledWith(
+      "next_value",
+      { type: "server", message: "Diese Nummer ist bereits vergeben." },
+      { shouldFocus: true },
+    );
+  });
+
   it("translates business rules with a known code", () => {
     const setError = vi.fn();
     const error = new ApiError(422, "payment_exceeds_open_amount", "x", {

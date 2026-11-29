@@ -20,6 +20,9 @@ before 1.0, minor versions may contain breaking changes.
 ### Fixed
 - Deleting a tax rate that a draft or an article started to use at the same moment no longer
   ends in a server error; the rate stays, with the usual hint to hide it instead (#105).
+- *Settings → Number sequences* shows the counter after invoices issued meanwhile. Before, saving
+  a change there could offer a number already taken and failed with "Something went wrong"; a
+  counter whose number is taken now says so at the counter.
 
 ## [0.15.0] – 2026-11-19
 

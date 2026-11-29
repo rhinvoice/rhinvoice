@@ -123,12 +123,12 @@ class TaxRateHandlers:
         """Delete a rate nothing refers to; one in use can be hidden."""
         with self.uow() as uow:
             _require(uow.tax_rates.list(for_update=True), rate_id)
-            if rate_id in uow.tax_rates.used_ids():
+            # A line or an article saved meanwhile makes the database refuse the delete.
+            if rate_id in uow.tax_rates.used_ids() or not uow.tax_rates.delete(rate_id):
                 raise ConflictError(
                     "documents, articles or recurring plans use the rate; hide it instead",
                     code="tax_rate_in_use",
                 )
-            uow.tax_rates.delete(rate_id)
             uow.commit()
 
     def presets(self) -> list[PresetOffer]:

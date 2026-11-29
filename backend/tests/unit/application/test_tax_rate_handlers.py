@@ -205,6 +205,18 @@ def test_delete_only_unused_rates(handlers: TaxRateHandlers, store: Store) -> No
         handlers.delete(exempt)
 
 
+def test_a_rate_used_meanwhile_is_kept(handlers: TaxRateHandlers, store: Store) -> None:
+    # A line saved after the delete looked for references: its foreign key refuses the delete.
+    exempt = factories.rate_id(EXEMPT)
+    store.tax_rates_referenced_meanwhile.add(exempt)
+    with raises_exactly(
+        ConflictError, "documents, articles or recurring plans use the rate; hide it instead"
+    ) as error:
+        handlers.delete(exempt)
+    assert error.value.code == "tax_rate_in_use"
+    assert exempt in {rate.id for rate in store.tax_rates}
+
+
 def test_presets_not_taken_yet(handlers: TaxRateHandlers, store: Store) -> None:
     offers = handlers.presets()
     assert [offer.key for offer in offers] == ["de_24_forestry", "de_24_beverages", "de_24_other"]

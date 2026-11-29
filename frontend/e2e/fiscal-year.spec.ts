@@ -117,3 +117,62 @@ test("the fiscal year begins in the month of the settings; issuing names a new y
     expect(reset.ok(), await reset.text()).toBe(true);
   }
 });
+
+test("the counter follows an invoice issued meanwhile; a number in use is named at the counter", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(isMobile, "walks the sidebar of the desktop; the form is the same on phones");
+  test.setTimeout(60_000);
+  const suffix = unique(testInfo.project.name);
+  const customer = `Zähler ${suffix} AG`;
+  const customerId = await createCustomer(page, customer);
+  await post(page, "/api/documents", {
+    type: "invoice",
+    customer_id: customerId,
+    lines: [
+      {
+        description: "Beratung",
+        quantity: "1",
+        unit_id: await unitId(page, "HUR"),
+        unit_price: "80",
+      },
+    ],
+  });
+  await openApp(page, "/settings?tab=numbering", "Einstellungen");
+  const invoices = page.getByRole("region", { name: "Rechnungen", exact: true });
+  const counter = invoices.getByRole("textbox", { name: "Nächster Zähler" });
+  const before = Number(await counter.inputValue());
+
+  // Issue an invoice inside the app, then come back: the counter has moved on.
+  await page.getByRole("link", { name: "Rechnungen" }).click();
+  await page.getByRole("searchbox", { name: "Dokumente durchsuchen" }).fill(customer);
+  await page.getByRole("row").filter({ hasText: customer }).getByRole("link").first().click();
+  await page.getByRole("button", { name: "Ausstellen" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Rechnung ausstellen?" });
+  await confirm.getByRole("button", { name: "Ausstellen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Rechnung \S+$/ })).toBeVisible();
+  await waitForToastsToClose(page);
+  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByRole("tab", { name: "Nummernkreise" }).click();
+  await expect(counter).toHaveValue(String(before + 1));
+
+  // A change saves with the counter of now.
+  const reset = invoices.getByRole("switch", { name: "Jährlich zurücksetzen" });
+  await reset.click();
+  await invoices.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Nummernkreis gespeichert.")).toBeVisible();
+  await waitForToastsToClose(page);
+
+  // A counter whose number is taken says so where it is entered.
+  await counter.fill(String(before));
+  await invoices.getByRole("button", { name: "Speichern" }).click();
+  await expect(invoices.getByText("Diese Nummer ist bereits vergeben.")).toBeVisible();
+  await expectAccessible(page);
+
+  // As before for the other tests.
+  await counter.fill(String(before + 1));
+  await reset.click();
+  await invoices.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Nummernkreis gespeichert.")).toBeVisible();
+});

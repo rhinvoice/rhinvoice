@@ -24,7 +24,7 @@ export function applyServerErrors<V extends FieldValues>(
     // Business rules with a known code are translated; others show the server text.
     const known = errorMessageKey(error.code);
     const text =
-      error.code === "conflict" && apiField === "number"
+      error.code === "conflict" && (apiField === "number" || apiField === "next_value")
         ? t("validation.numberTaken")
         : known === "error.generic"
           ? t("validation.server", { message })

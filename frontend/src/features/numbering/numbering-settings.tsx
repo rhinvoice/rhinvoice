@@ -151,12 +151,15 @@ function SequenceCard({ sequence }: { readonly sequence: Sequence }) {
   const form = useForm<SequenceFormValues>({
     resolver: zodResolver(sequenceSchema(t)),
     mode: "onTouched",
-    defaultValues: {
+    // Follows the stored sequence: issuing elsewhere moves its counter on. What was changed
+    // here stays, the rest takes the newer values.
+    values: {
       pattern: sequence.pattern,
       next_value: String(sequence.next_value),
       start_value: String(sequence.start_value),
       yearly_reset: sequence.yearly_reset,
     },
+    resetOptions: { keepDirtyValues: true },
   });
   const { errors, isDirty } = form.formState;
   useUnsavedChanges(isDirty);
@@ -208,7 +211,7 @@ function SequenceCard({ sequence }: { readonly sequence: Sequence }) {
     } catch (caught) {
       if (
         !applyServerErrors(caught, form.setError, t, (field) =>
-          field === "pattern" ? "pattern" : null,
+          field === "pattern" || field === "next_value" ? field : null,
         )
       ) {
         form.setError("root", { type: "server", message: errorMessage(caught) ?? "" });

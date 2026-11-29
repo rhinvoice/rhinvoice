@@ -22,6 +22,10 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 - Das Löschen eines Steuersatzes, den ein Entwurf oder Artikel im selben Moment zu verwenden
   begann, endet nicht mehr mit einem Serverfehler; der Satz bleibt, mit dem üblichen Hinweis,
   ihn stattdessen auszublenden (#105).
+- *Einstellungen → Nummernkreise* zeigt den Zähler nach zwischendurch ausgestellten Rechnungen.
+  Vorher konnte das Speichern einer Änderung dort eine schon vergebene Nummer anbieten und
+  scheiterte mit «Etwas ist schiefgelaufen»; ein Zähler, dessen Nummer vergeben ist, sagt das
+  jetzt beim Zähler.
 
 ## [0.15.0] – 2026-11-19
 

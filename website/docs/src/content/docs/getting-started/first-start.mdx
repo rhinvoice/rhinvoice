@@ -10,9 +10,12 @@ faq:
     a: Under Settings, Number sequences, set the next counter of the invoice sequence. The preview shows the next number before you save.
   - q: Can I skip the setup?
     a: Yes. Set up later closes the wizard; the step stays open in the checklist on the overview. You can also hide the checklist.
+  - q: Can invoice numbers follow my fiscal year?
+    a: "Yes. Under Settings, Number sequences, choose the month in Fiscal year starts in. Sequences with Reset every year then start again in that month; {YYYY}{YY+1}-{NNN} gives numbers such as 202627-001."
 ---
 
 import Faq from "../../../components/Faq.astro";
+import Since from "../../../components/Since.astro";
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 On first start, Rhinvoice asks in a two-step wizard for the **country** and the **company**. After that, a checklist on the overview leads you through the rest: bank account, number sequences, customers, the first invoice and backups. Everything can be changed later under *Settings*.
@@ -61,10 +64,12 @@ Issued documents keep the bank details they were issued with. Changing or deleti
 
 Under *Settings → Number sequences* you see the patterns of invoices, quotes, cancellation invoices, customers and articles. Invoice numbers are assigned only when issuing, gapless and unique. The default patterns are `R{YYYY}{NNNN}` for invoices (e.g. R20260001), `A{YYYY}{NNNN}` for quotes and `S{YYYY}{NNNN}` for cancellation invoices, each starting again every year.
 
-- *Pattern*: `{YYYY}` year, `{YY}` two-digit year, `{MM}` month, `{DD}` day, `{NNNN}` counter (the number of N is the minimum of digits).
+- *Pattern*: `{YYYY}` year, `{YY}` two-digit year, `{YYYY+1}` and `{YY+1}` the following year, `{MM}` month, `{DD}` day, `{NNNN}` counter (the number of N is the minimum of digits).
 - *Next counter*: to continue from your previous program without a gap.
-- *Reset every year*: needs `{YYYY}` or `{YY}` in the pattern, otherwise numbers repeat.
+- *Reset every year*: needs a year such as `{YYYY}` or `{YY}` in the pattern, otherwise numbers repeat.
 - *Next number*: shows the number the next document will get.
+
+*Fiscal year starts in* sets the month in which your fiscal year begins, for example October. Sequences with *Reset every year* then start again on the first day of that month, and `{YYYY}` and `{YY}` stand for the year in which the fiscal year began. With `{YYYY}{YY+1}-{NNN}` the invoices from 1 October 2026 to 30 September 2027 get the numbers 202627-001, 202627-002 and so on, and from 1 October 2027 202728-001. The preset is January, the calendar year. Changing the month restarts no counter by itself: the fiscal year in progress counts on, and the next restart follows with the next fiscal year. Change the month best at the start of a fiscal year. <Since version="0.16.0" />
 
 If you are moving from another program, see also [Customers and articles](/docs/moving/customers-and-articles/) and [Taking over old invoices](/docs/moving/old-invoices/).
 

@@ -39,7 +39,7 @@ from rhinvoice.application.importing.results import (
     RowStatus,
     error_outcome,
 )
-from rhinvoice.application.numbering.handlers import number_in_use
+from rhinvoice.application.numbering.handlers import fiscal_start_month, number_in_use
 from rhinvoice.domain.country.profile import NumberStyle
 from rhinvoice.domain.country.registry import profile_of
 from rhinvoice.domain.customer.customer import CustomerKind
@@ -330,7 +330,10 @@ class InvoiceRows:
         """Move the invoice sequence behind the imported numbers; return the next number."""
         today = self.clock.today()
         sequence = self.uow.sequences.lock(SequenceKind.INVOICE)
-        while number_in_use(self.uow, SequenceKind.INVOICE, sequence.preview(today)):
-            _, sequence = sequence.allocate(today)
+        start_month = fiscal_start_month(self.uow)
+        while number_in_use(
+            self.uow, SequenceKind.INVOICE, sequence.preview(today, start_month=start_month)
+        ):
+            _, sequence = sequence.allocate(today, start_month=start_month)
         self.uow.sequences.save(sequence)
-        return sequence.preview(today)
+        return sequence.preview(today, start_month=start_month)

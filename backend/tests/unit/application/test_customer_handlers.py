@@ -7,6 +7,7 @@ from rhinvoice.application.common import AddressInput, PageRequest, SortDirectio
 from rhinvoice.application.customer.handlers import CustomerHandlers, SaveCustomer
 from rhinvoice.application.customer.ports import CustomerQuery, CustomerSort
 from rhinvoice.application.errors import ConflictError, NotFoundError
+from rhinvoice.domain.company.company import JANUARY
 from rhinvoice.domain.company.print_layout import NamedLayout, PrintLayout
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.numbering.sequence import NumberSequence, SequenceKind
@@ -222,6 +223,7 @@ def test_existing_sequence_configuration_is_used(handlers: CustomerHandlers, sto
         yearly_reset=False,
         next_value=7,
         on=date(2026, 1, 1),
+        start_month=JANUARY,
     )
     assert handlers.create(command()).number == "K0007"
 

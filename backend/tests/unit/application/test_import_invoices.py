@@ -1,5 +1,6 @@
 """Importing the invoices of a program used before, with their PDF files."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -17,6 +18,7 @@ from rhinvoice.application.importing.invoices import name_key
 from rhinvoice.application.importing.results import RowProblem, RowStatus
 from rhinvoice.application.numbering import handlers as numbering
 from rhinvoice.application.numbering.handlers import allocate_number
+from rhinvoice.domain.company.company import JANUARY
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.document.document import DocumentStatus, DocumentType, EventKind
 from rhinvoice.domain.numbering.sequence import NumberSequence, SequenceKind
@@ -270,14 +272,30 @@ def test_the_invoice_sequence_continues_behind_the_imported_numbers(
     run = handlers.run(invoices_request(content=content, files=()))
     assert run.next_number == "R20260003"
     sequence = store.sequences[SequenceKind.INVOICE]
-    assert sequence.preview(date(2026, 3, 9)) == "R20260003"
+    assert sequence.preview(date(2026, 3, 9), start_month=JANUARY) == "R20260003"
     # The next invoice written here gets it.
     assert (
         sequence
         == NumberSequence.default(SequenceKind.INVOICE)
-        .allocate(date(2026, 3, 9))[1]
-        .allocate(date(2026, 3, 9))[1]
+        .allocate(date(2026, 3, 9), start_month=JANUARY)[1]
+        .allocate(date(2026, 3, 9), start_month=JANUARY)[1]
     )
+
+
+def test_the_numbers_continue_in_the_fiscal_year(handlers: ImportHandlers, store: Store) -> None:
+    # 9 March 2026 lies in the fiscal year 2025/26 of a start in October.
+    store.company = replace(factories.company(), fiscal_year_start_month=10)
+    store.sequences[SequenceKind.INVOICE] = replace(
+        NumberSequence.default(SequenceKind.INVOICE), pattern="{YYYY}{YY+1}-{NNN}"
+    )
+    content = lines(
+        "Nummer;Datum;Kunde;Betrag",
+        "202526-001;01.10.2025;Bergbahnen Muster AG;10",
+        "202526-002;02.01.2026;Bergbahnen Muster AG;10",
+    )
+    run = handlers.run(invoices_request(content=content, files=()))
+    assert run.next_number == "202526-003"
+    assert store.sequences[SequenceKind.INVOICE].last_year == 2025
 
 
 def test_without_files_the_number_column_is_the_named_one(handlers: ImportHandlers) -> None:

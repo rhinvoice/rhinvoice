@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Self
 
 from fastapi import APIRouter
@@ -5,8 +6,14 @@ from pydantic import Field
 
 from rhinvoice.api.dependencies import ContainerDep, CurrentUser
 from rhinvoice.api.schemas import ERROR_RESPONSES, ApiModel
-from rhinvoice.application.numbering.handlers import ConfigureSequence, SequenceView
-from rhinvoice.domain.numbering.sequence import MAX_COUNTER, MAX_PATTERN_LENGTH, SequenceKind
+from rhinvoice.application.numbering.handlers import ConfigureSequence, NextNumber, SequenceView
+from rhinvoice.domain.company.company import DECEMBER, JANUARY
+from rhinvoice.domain.numbering.sequence import (
+    MAX_COUNTER,
+    MAX_PATTERN_LENGTH,
+    SequenceKind,
+    year_label,
+)
 
 router = APIRouter(prefix="/api/number-sequences", tags=["numbering"], responses=ERROR_RESPONSES)
 
@@ -52,9 +59,46 @@ class PreviewResponse(ApiModel):
     next_number: str
 
 
+class FiscalYearSchema(ApiModel):
+    start_month: int = Field(ge=JANUARY, le=DECEMBER)
+    """Month in which the fiscal year begins (1 = January, the calendar year)."""
+
+
+class NextNumberResponse(ApiModel):
+    number: str
+    new_year: bool
+    """The first number of its fiscal year after numbers of an earlier one."""
+    year_label: str
+    """The fiscal year, e.g. "2027", or "2027/28" when it does not begin in January."""
+    start_month: int
+
+    @classmethod
+    def of(cls, next_number: NextNumber) -> Self:
+        return cls(
+            number=next_number.number,
+            new_year=next_number.new_year,
+            year_label=year_label(next_number.fiscal_year, next_number.start_month),
+            start_month=next_number.start_month,
+        )
+
+
 @router.get("")
 def list_sequences(_user: CurrentUser, container: ContainerDep) -> list[SequenceResponse]:
     return [SequenceResponse.of(view) for view in container.numbering.list()]
+
+
+@router.get("/fiscal-year")
+def get_fiscal_year(_user: CurrentUser, container: ContainerDep) -> FiscalYearSchema:
+    return FiscalYearSchema(start_month=container.numbering.fiscal_year_start())
+
+
+# Declared before PUT /{kind}, which would otherwise take "fiscal-year" for a kind.
+@router.put("/fiscal-year")
+def set_fiscal_year(
+    body: FiscalYearSchema, _user: CurrentUser, container: ContainerDep
+) -> FiscalYearSchema:
+    """Let the fiscal year begin in another month; numbers count by it (ADR 0047)."""
+    return FiscalYearSchema(start_month=container.numbering.set_fiscal_year_start(body.start_month))
 
 
 @router.put("/{kind}")
@@ -76,3 +120,14 @@ def preview_sequence(
 ) -> PreviewResponse:
     """Next number for an unsaved configuration (live preview in the settings)."""
     return PreviewResponse(next_number=container.numbering.preview(body.to_command(kind)))
+
+
+@router.get("/{kind}/next")
+def next_number(
+    kind: SequenceKind,
+    _user: CurrentUser,
+    container: ContainerDep,
+    on: date | None = None,
+) -> NextNumberResponse:
+    """Tell the number a document dated ``on`` (default today) gets, for the issue dialog."""
+    return NextNumberResponse.of(container.numbering.next_number(kind, on))

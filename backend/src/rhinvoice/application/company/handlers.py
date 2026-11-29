@@ -10,7 +10,7 @@ from rhinvoice.application.common import AddressInput, optional_email, optional_
 from rhinvoice.application.errors import ConflictError, NotFoundError
 from rhinvoice.application.tax.handlers import adopt_rates, reseed_rates, seed_rates
 from rhinvoice.domain.company.bank_account import BankAccount
-from rhinvoice.domain.company.company import DEFAULT_ACCENT_HUE, Company
+from rhinvoice.domain.company.company import DEFAULT_ACCENT_HUE, JANUARY, Company
 from rhinvoice.domain.company.logo import Logo
 from rhinvoice.domain.company.print_layout import MAX_LAYOUTS, NamedLayout, default_layout
 from rhinvoice.domain.shared.errors import ValidationError
@@ -71,7 +71,8 @@ class CompanyHandlers:
 
     def save(self, command: SaveCompany) -> Company:
         with self.uow() as uow:
-            existing = uow.company.get()
+            # Locked: the start of the fiscal year is set elsewhere and must not get lost.
+            existing = uow.company.get(for_update=True)
             company = Company(
                 id=new_id() if existing is None else existing.id,
                 name=command.name,
@@ -88,6 +89,9 @@ class CompanyHandlers:
                 cash_rounding=command.cash_rounding,
                 payment_terms_days=command.payment_terms_days,
                 accent_hue=command.accent_hue,
+                fiscal_year_start_month=(
+                    JANUARY if existing is None else existing.fiscal_year_start_month
+                ),
             )
             uow.company.save(company)
             # A company starts with the rates of its country (ADR 0044).

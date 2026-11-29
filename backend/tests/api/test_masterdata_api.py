@@ -23,8 +23,12 @@ def test_endpoints_require_login(client: TestClient) -> None:
         "/api/articles",
         "/api/bank-accounts",
         "/api/number-sequences",
+        "/api/number-sequences/fiscal-year",
+        "/api/number-sequences/invoice/next",
     ):
         assert client.get(path).status_code == 401, path
+    refused = client.put("/api/number-sequences/fiscal-year", json={"start_month": 10})
+    assert refused.status_code == 401
 
 
 def test_company_lifecycle(user_client: TestClient) -> None:
@@ -279,6 +283,52 @@ def test_number_sequences(user_client: TestClient) -> None:
     invalid = user_client.put("/api/number-sequences/invoice", json={**config, "pattern": "{NNNN}"})
     assert invalid.status_code == 422
     assert invalid.json()["error"]["details"]["pattern"].startswith("a yearly reset needs")
+
+
+def test_fiscal_year(user_client: TestClient) -> None:
+    assert user_client.get("/api/number-sequences/fiscal-year").json() == {"start_month": 1}
+    october = {"start_month": 10}
+    missing = user_client.put("/api/number-sequences/fiscal-year", json=october)
+    assert missing.status_code == 422
+    assert missing.json()["error"]["details"] == {
+        "fiscal_year_start_month": "please set up the company first"
+    }
+    body = {"name": "Muster GmbH", "address": ADDRESS, "default_currency": "CHF"}
+    assert user_client.put("/api/company", json=body).status_code == 200
+    for month in (0, 13):
+        invalid = {"start_month": month}
+        assert user_client.put("/api/number-sequences/fiscal-year", json=invalid).status_code == 422
+    assert user_client.put("/api/number-sequences/fiscal-year", json=october).json() == october
+    assert user_client.get("/api/number-sequences/fiscal-year").json() == october
+    # Saving the company keeps it.
+    assert user_client.put("/api/company", json=body).status_code == 200
+    assert user_client.get("/api/number-sequences/fiscal-year").json() == october
+    config = {
+        "pattern": "{YYYY}{YY+1}-{NNN}",
+        "start_value": 1,
+        "yearly_reset": True,
+        "next_value": 2,
+    }
+    # 15 January 2026 lies in the fiscal year 2025/26.
+    saved = user_client.put("/api/number-sequences/invoice", json=config)
+    assert saved.json()["next_number"] == "202526-002"
+    assert user_client.get("/api/number-sequences/invoice/next").json() == {
+        "number": "202526-002",
+        "new_year": False,
+        "year_label": "2025/26",
+        "start_month": 10,
+    }
+    later = user_client.get("/api/number-sequences/invoice/next", params={"on": "2026-10-01"})
+    assert later.json() == {
+        "number": "202627-001",
+        "new_year": True,
+        "year_label": "2026/27",
+        "start_month": 10,
+    }
+    wrong = user_client.get("/api/number-sequences/invoice/next", params={"on": "2026-13-01"})
+    assert wrong.status_code == 422
+    unknown = user_client.get("/api/number-sequences/offer/next")
+    assert unknown.status_code == 422
 
 
 def test_reference_data(user_client: TestClient) -> None:

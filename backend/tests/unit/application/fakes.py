@@ -250,8 +250,11 @@ class InMemoryCompanyRepository:
         self.company = company
         self.logo = logo
         self.issued_logos = {} if issued_logos is None else issued_logos
+        self.locks = 0
+        """How often the company was read for a change (locked in the database)."""
 
-    def get(self) -> Company | None:
+    def get(self, *, for_update: bool = False) -> Company | None:
+        self.locks += for_update
         return self.company
 
     def save(self, company: Company) -> None:

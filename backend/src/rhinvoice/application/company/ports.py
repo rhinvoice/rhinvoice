@@ -12,7 +12,10 @@ if TYPE_CHECKING:
 
 
 class CompanyRepository(Protocol):
-    def get(self) -> Company | None: ...
+    def get(self, *, for_update: bool = False) -> Company | None:
+        """Return the company; ``for_update`` locks it until the transaction ends."""
+        ...
+
     def save(self, company: Company) -> None:
         """Insert or update the single company of the installation."""
         ...

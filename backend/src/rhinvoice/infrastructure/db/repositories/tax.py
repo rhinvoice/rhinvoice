@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, insert, select, text, update
+from sqlalchemy.exc import IntegrityError
 
 from rhinvoice.domain.tax.tax_rate import RateCategory, RateValue, TaxRate
 from rhinvoice.infrastructure.db.tables import articles, document_lines, tax_rates
@@ -44,8 +45,15 @@ class SqlTaxRateRepository:
             update(tax_rates).where(tax_rates.c.id == rate.id).values(_values(rate))
         )
 
-    def delete(self, rate_id: UUID) -> None:
-        self._connection.execute(delete(tax_rates).where(tax_rates.c.id == rate_id))
+    def delete(self, rate_id: UUID) -> bool:
+        # In a savepoint: a refused delete leaves the transaction usable.
+        # Deleting a rate can only break a foreign key (lines and articles RESTRICT it).
+        try:
+            with self._connection.begin_nested():
+                self._connection.execute(delete(tax_rates).where(tax_rates.c.id == rate_id))
+        except IntegrityError:
+            return False
+        return True
 
     def used_ids(self) -> frozenset[UUID]:
         used: set[UUID] = set()

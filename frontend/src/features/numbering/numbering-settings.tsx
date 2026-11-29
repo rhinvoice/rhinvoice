@@ -113,7 +113,6 @@ function FiscalYearCard() {
       <Field
         label={t("numbering.fiscalYearStart")}
         description={t("numbering.fiscalYearStartHint")}
-        className="sm:max-w-72"
       >
         <NativeSelect
           id="fiscal-year-start"

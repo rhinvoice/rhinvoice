@@ -766,21 +766,25 @@ export const fr: Catalog<MessageKey> = {
   "numbering.kind.article": "Articles",
   "numbering.pattern": "Modèle",
   "numbering.patternHint":
-    "{YYYY} année, {YY} année à deux chiffres, {MM} mois, {DD} jour, {NNNN} compteur (nombre de N = nombre minimal de chiffres).",
+    "{YYYY} année, {YY} année à deux chiffres, {YYYY+1} et {YY+1} année suivante, {MM} mois, {DD} jour, {NNNN} compteur (nombre de N = nombre minimal de chiffres).",
   "numbering.nextValue": "Prochain compteur",
   "numbering.nextValueHint": "Pour enchaîner sans rupture avec un programme précédent.",
   "numbering.startValue": "Valeur initiale après le changement d’année",
   "numbering.yearlyReset": "Remettre à zéro chaque année",
   "numbering.preview": "Prochain numéro",
   "numbering.saved": "Numérotation enregistrée.",
+  "numbering.fiscalYearStart": "L’exercice commence en",
+  "numbering.fiscalYearStartHint":
+    "Les numérotations avec « Remettre à zéro chaque année » recommencent alors depuis le début. {YYYY} et {YY} désignent l’année où commence l’exercice.",
+  "numbering.fiscalYearSaved": "Début de l’exercice enregistré.",
   "numbering.problem.length": "Le modèle doit comporter de 1 à 40 caractères.",
   "numbering.problem.placeholder":
-    "Espace réservé inconnu. Sont autorisés {YYYY}, {YY}, {MM}, {DD} et {N…}.",
+    "Espace réservé inconnu. Sont autorisés {YYYY}, {YY}, {YYYY+1}, {YY+1}, {MM}, {DD} et {N…}.",
   "numbering.problem.counter": "Le modèle doit contenir exactement un compteur comme {NNNN}.",
   "numbering.problem.characters":
     "Sont autorisés les lettres, les chiffres et - _ / . ainsi que les espaces réservés.",
   "numbering.problem.year":
-    "Avec une remise à zéro annuelle, le modèle doit contenir {YYYY} ou {YY}, sinon des numéros se répètent.",
+    "Avec une remise à zéro annuelle, le modèle doit contenir une année comme {YYYY} ou {YY}, sinon des numéros se répètent.",
   "shortcuts.newQuote": "Nouvelle offre",
   "shortcuts.newCustomer": "Nouveau client",
   "shortcuts.newArticle": "Nouvel article",
@@ -1214,6 +1218,12 @@ export const fr: Catalog<MessageKey> = {
   "documents.sendTitle": "Finaliser l’offre ?",
   "documents.sendDescription":
     "L’offre reçoit son numéro et ne peut plus être modifiée ensuite. Toute modification nécessite une nouvelle offre (Dupliquer).",
+  "documents.firstOfYear.invoice": "Première facture de {period}. Elle reçoit le numéro {number}.",
+  "documents.firstOfYear.quote": "Première offre de {period}. Elle reçoit le numéro {number}.",
+  "documents.firstOfYear.cancellation":
+    "Première facture d’annulation de {period}. Elle reçoit le numéro {number}.",
+  "documents.firstOfYear.calendarYear": "l’année {year}",
+  "documents.firstOfYear.fiscalYear": "l’exercice {year}",
   "documents.issuedToast": "Facture {number} émise.",
   "documents.sentToast": "Offre {number} finalisée.",
   "documents.draftSaved": "Brouillon enregistré.",

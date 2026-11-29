@@ -5,6 +5,25 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.16.0] – 2026-11-29
+
+### Added
+- Numbers by fiscal year (#101). *Settings → Number sequences* starts with *Fiscal year starts
+  in*: sequences with *Reset every year* then start again in that month, and `{YYYY}` and `{YY}`
+  stand for the year in which the fiscal year began. The new placeholders `{YYYY+1}` and
+  `{YY+1}` give the year after it, so `{YYYY}{YY+1}-{NNN}` numbers 202627-001 from 1 October
+  2026. The preset is January, so nothing changes unless you choose another month; a new month
+  never restarts the counter of the fiscal year in progress.
+- Issuing an invoice, finalising a quote or cancelling an invoice says when the document is the
+  first of a new year and which number it gets.
+
+### Fixed
+- Deleting a tax rate that a draft or an article started to use at the same moment no longer
+  ends in a server error; the rate stays, with the usual hint to hide it instead (#105).
+- *Settings → Number sequences* shows the counter after invoices issued meanwhile. Before, saving
+  a change there could offer a number already taken and failed with "Something went wrong"; a
+  counter whose number is taken now says so at the counter.
+
 ## [0.15.0] – 2026-11-19
 
 ### Added

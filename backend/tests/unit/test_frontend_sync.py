@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+from rhinvoice.domain.numbering.sequence import YEAR_PLACEHOLDERS
 from rhinvoice.domain.shared.country import EU_MEMBER_STATES, Country
 from rhinvoice.domain.shared.iban import IBAN_LENGTHS
 from rhinvoice.domain.shared.language import Language
@@ -52,3 +53,11 @@ def test_document_languages_match_the_frontend() -> None:
     start = source.index("DOCUMENT_LANGUAGES =")
     listed = re.findall(r'"([a-z]{2})"', source[start : source.index("]", start)])
     assert listed == [language.value for language in Language]
+
+
+def test_year_placeholders_match_the_frontend() -> None:
+    """A yearly reset needs one of them, in the pattern check of the settings, too."""
+    source = (FRONTEND / "lib" / "validation" / "number-pattern.ts").read_text(encoding="utf-8")
+    start = source.index("YEAR_PLACEHOLDERS:")
+    listed = re.findall(r'"([A-Z+1]+)"', source[start : source.index("];", start)])
+    assert set(listed) == YEAR_PLACEHOLDERS

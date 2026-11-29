@@ -23,6 +23,8 @@ MAX_CONTACT = 100
 MAX_REGISTER = 200
 MAX_PAYMENT_TERMS_DAYS = 365
 DEFAULT_ACCENT_HUE = 250
+JANUARY = 1
+DECEMBER = 12
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +48,8 @@ class Company:
     """Round CHF totals to 0.05 (Rappenrundung)."""
     payment_terms_days: int = 30
     accent_hue: int = DEFAULT_ACCENT_HUE
+    fiscal_year_start_month: int = JANUARY
+    """Month (1-12) in which the fiscal year begins; numbers reset by it (ADR 0047)."""
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -73,6 +77,10 @@ class Company:
             )
         if not 0 <= self.accent_hue < 360:  # noqa: PLR2004 - degrees of the colour wheel
             raise ValidationError("accent_hue", "accent hue must be between 0 and 359")
+        if not JANUARY <= self.fiscal_year_start_month <= DECEMBER:
+            raise ValidationError(
+                "fiscal_year_start_month", "the fiscal year must start in a month from 1 to 12"
+            )
 
     @property
     def country(self) -> Country:

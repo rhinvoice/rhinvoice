@@ -2,6 +2,8 @@
 
 A pattern such as ``R{YYYY}{NNNN}`` is expanded with the date and a counter.
 The date is the day the number is assigned: for documents the day of issuing.
+The year of a number is its fiscal year, named by the calendar year in which that
+fiscal year began; with the default start in January it is the calendar year (ADR 0047).
 Document numbers are only assigned when a document is issued, inside the
 issuing transaction with a row lock (``SELECT ... FOR UPDATE``), so that
 numbers are gapless and unique.
@@ -14,6 +16,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from rhinvoice.domain.company.company import JANUARY
 from rhinvoice.domain.shared.errors import ValidationError
 
 if TYPE_CHECKING:
@@ -21,9 +24,11 @@ if TYPE_CHECKING:
 
 MAX_PATTERN_LENGTH = 40
 MAX_COUNTER = 10**12
-_PLACEHOLDER = re.compile(r"\{([A-Z]+)\}")
+_PLACEHOLDER = re.compile(r"\{([A-Z]+(?:\+1)?)\}")
 _ALLOWED_LITERAL = re.compile(r"^[A-Za-z0-9\-_/.]*$")
-_DATE_PLACEHOLDERS = frozenset({"YYYY", "YY", "MM", "DD"})
+YEAR_PLACEHOLDERS = frozenset({"YYYY", "YY", "YYYY+1", "YY+1"})
+"""The fiscal year and the year after it (``{YYYY}{YY+1}`` gives 202627 for 2026/27)."""
+_DATE_PLACEHOLDERS = YEAR_PLACEHOLDERS | {"MM", "DD"}
 
 
 class SequenceKind(StrEnum):
@@ -70,24 +75,41 @@ def validate_pattern(pattern: str, *, yearly_reset: bool) -> None:
             "pattern",
             "pattern may only contain letters, digits and - _ / . besides placeholders",
         )
-    if yearly_reset and not {"YYYY", "YY"} & set(placeholders):
+    if yearly_reset and not YEAR_PLACEHOLDERS & set(placeholders):
         raise ValidationError(
             "pattern",
-            "a yearly reset needs {YYYY} or {YY} in the pattern, otherwise numbers repeat",
+            "a yearly reset needs a year such as {YYYY} or {YY} in the pattern,"
+            " otherwise numbers repeat",
         )
 
 
-def format_number(pattern: str, counter: int, on: date) -> str:
+def fiscal_year(on: date, start_month: int) -> int:
+    """Calendar year in which the fiscal year that contains ``on`` began."""
+    return on.year if on.month >= start_month else on.year - 1
+
+
+def year_label(year: int, start_month: int) -> str:
+    """Name of a fiscal year: ``2027``, or ``2027/28`` when it does not begin in January."""
+    if start_month == JANUARY:
+        return str(year)
+    return f"{year}/{(year + 1) % 100:02d}"
+
+
+def format_number(pattern: str, counter: int, on: date, *, start_month: int) -> str:
+    year = fiscal_year(on, start_month)
+    dates = {
+        "YYYY": f"{year:04d}",
+        "YY": f"{year % 100:02d}",
+        "YYYY+1": f"{year + 1:04d}",
+        "YY+1": f"{(year + 1) % 100:02d}",
+        "MM": f"{on.month:02d}",
+        "DD": f"{on.day:02d}",
+    }
+
     def expand(match: re.Match[str]) -> str:
         name = match.group(1)
-        if name == "YYYY":
-            return f"{on.year:04d}"
-        if name == "YY":
-            return f"{on.year % 100:02d}"
-        if name == "MM":
-            return f"{on.month:02d}"
-        if name == "DD":
-            return f"{on.day:02d}"
+        if name in dates:
+            return dates[name]
         return f"{counter:0{len(name)}d}"
 
     return _PLACEHOLDER.sub(expand, pattern)
@@ -102,7 +124,7 @@ class NumberSequence:
     next_value: int
     """Counter used for the next number (before a possible yearly reset)."""
     last_year: int | None = None
-    """Year of the last assigned number; drives the yearly reset."""
+    """Fiscal year of the last assigned number (see ``fiscal_year``); drives the yearly reset."""
 
     def __post_init__(self) -> None:
         validate_pattern(self.pattern, yearly_reset=self.yearly_reset)
@@ -118,18 +140,24 @@ class NumberSequence:
             kind=kind, pattern=pattern, start_value=start, yearly_reset=reset, next_value=start
         )
 
-    def next_counter(self, on: date) -> int:
+    def next_counter(self, on: date, *, start_month: int) -> int:
         """Counter the next allocation on ``on`` uses (after a possible yearly reset)."""
-        return self._counter_for(on)
+        return self._counter_for(on, start_month)
 
-    def _counter_for(self, on: date) -> int:
-        if self.yearly_reset and self.last_year is not None and on.year != self.last_year:
+    def starts_new_year(self, on: date, *, start_month: int) -> bool:
+        """Whether a number on ``on`` is the first of its fiscal year (an earlier one exists)."""
+        return self.last_year is not None and fiscal_year(on, start_month) != self.last_year
+
+    def _counter_for(self, on: date, start_month: int) -> int:
+        if self.yearly_reset and self.starts_new_year(on, start_month=start_month):
             return self.start_value
         return self.next_value
 
-    def preview(self, on: date) -> str:
+    def preview(self, on: date, *, start_month: int) -> str:
         """Return the number the next allocation on ``on`` would produce."""
-        number = format_number(self.pattern, self._counter_for(on), on)
+        number = format_number(
+            self.pattern, self._counter_for(on, start_month), on, start_month=start_month
+        )
         limit = MAX_NUMBER_LENGTH[self.kind]
         if len(number) > limit:
             raise ValidationError(
@@ -137,16 +165,16 @@ class NumberSequence:
             )
         return number
 
-    def allocate(self, on: date) -> tuple[str, NumberSequence]:
-        counter = self._counter_for(on)
+    def allocate(self, on: date, *, start_month: int) -> tuple[str, NumberSequence]:
+        counter = self._counter_for(on, start_month)
         if counter + 1 >= MAX_COUNTER:
             raise ValidationError(
                 "next_value", "the number sequence is exhausted, please reconfigure it"
             )
-        number = self.preview(on)
-        return number, replace(self, next_value=counter + 1, last_year=on.year)
+        number = self.preview(on, start_month=start_month)
+        return number, replace(self, next_value=counter + 1, last_year=fiscal_year(on, start_month))
 
-    def reconfigure(
+    def reconfigure(  # noqa: PLR0913 - the settings of a sequence and the day they apply
         self,
         *,
         pattern: str,
@@ -154,11 +182,12 @@ class NumberSequence:
         yearly_reset: bool,
         next_value: int,
         on: date,
+        start_month: int,
     ) -> NumberSequence:
         """Change the format, e.g. to continue seamlessly after a previous program.
 
-        ``next_value`` is the counter of the next number in the year of ``on``;
-        a yearly reset still happens when the next number falls into a later year.
+        ``next_value`` is the counter of the next number in the fiscal year of ``on``;
+        a yearly reset still happens when the next number falls into a later fiscal year.
         """
         return replace(
             self,
@@ -166,5 +195,17 @@ class NumberSequence:
             start_value=start_value,
             yearly_reset=yearly_reset,
             next_value=next_value,
-            last_year=on.year,
+            last_year=fiscal_year(on, start_month),
         )
+
+    def with_start_month(self, *, previous: int, new: int, today: date) -> NumberSequence:
+        """Carry the sequence over to another start of the fiscal year (ADR 0047).
+
+        A counter that runs in the fiscal year in progress keeps running: its year becomes
+        the year in progress under the new start month, so the change itself never resets
+        it. A counter whose last number lies in an earlier fiscal year keeps that year; the
+        next number then resets exactly when its fiscal year differs from it.
+        """
+        if self.last_year != fiscal_year(today, previous):
+            return self
+        return replace(self, last_year=fiscal_year(today, new))

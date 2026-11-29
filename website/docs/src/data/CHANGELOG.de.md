@@ -5,6 +5,28 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 
 ## [Unreleased]
 
+## [0.16.0] – 2026-11-29
+
+### Neu
+- Nummern nach Geschäftsjahr (#101). *Einstellungen → Nummernkreise* beginnt mit *Geschäftsjahr
+  beginnt im*: Nummernkreise mit *Jährlich zurücksetzen* beginnen dann in diesem Monat neu, und
+  `{YYYY}` und `{YY}` stehen für das Jahr, in dem das Geschäftsjahr begonnen hat. Die neuen
+  Platzhalter `{YYYY+1}` und `{YY+1}` ergeben das Jahr danach, so nummeriert
+  `{YYYY}{YY+1}-{NNN}` ab dem 1. Oktober 2026 mit 202627-001. Voreingestellt ist Januar, es
+  ändert sich also nichts, solange Sie keinen anderen Monat wählen; ein anderer Monat setzt den
+  Zähler des laufenden Geschäftsjahrs nie zurück.
+- Beim Ausstellen einer Rechnung, Fertigstellen eines Angebots oder Stornieren einer Rechnung
+  sagt der Dialog, wenn das Dokument das erste eines neuen Jahres ist, und nennt seine Nummer.
+
+### Behoben
+- Das Löschen eines Steuersatzes, den ein Entwurf oder Artikel im selben Moment zu verwenden
+  begann, endet nicht mehr mit einem Serverfehler; der Satz bleibt, mit dem üblichen Hinweis,
+  ihn stattdessen auszublenden (#105).
+- *Einstellungen → Nummernkreise* zeigt den Zähler nach zwischendurch ausgestellten Rechnungen.
+  Vorher konnte das Speichern einer Änderung dort eine schon vergebene Nummer anbieten und
+  scheiterte mit «Etwas ist schiefgelaufen»; ein Zähler, dessen Nummer vergeben ist, sagt das
+  jetzt beim Zähler.
+
 ## [0.15.0] – 2026-11-19
 
 ### Neu

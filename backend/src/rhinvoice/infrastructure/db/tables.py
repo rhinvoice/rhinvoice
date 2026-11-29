@@ -114,6 +114,9 @@ company = Table(
     Column("cash_rounding", Boolean, nullable=False),
     Column("payment_terms_days", SmallInteger, nullable=False),
     Column("accent_hue", SmallInteger, nullable=False),
+    # Month in which the fiscal year begins (ADR 0047).
+    Column("fiscal_year_start_month", SmallInteger, nullable=False, server_default="1"),
+    CheckConstraint("fiscal_year_start_month BETWEEN 1 AND 12", name="fiscal_year_start_month"),
     # One company per installation (multi-tenancy is prepared via UUIDs, see ADR 0004).
     CheckConstraint("singleton", name="single_row"),
 )

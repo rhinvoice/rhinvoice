@@ -10,9 +10,12 @@ faq:
     a: "Sous Paramètres, Numérotations, définissez le prochain compteur de la série des factures. L’aperçu montre le prochain numéro avant que vous enregistriez."
   - q: Puis-je sauter la configuration?
     a: "Oui. Configurer plus tard ferme l’assistant; l’étape reste ouverte dans la liste de contrôle de la vue d’ensemble. Vous pouvez aussi masquer la liste de contrôle."
+  - q: Les numéros de facture peuvent-ils suivre mon exercice?
+    a: "Oui. Sous Paramètres, Numérotations, choisissez le mois dans L’exercice commence en. Les numérotations avec Remettre à zéro chaque année recommencent alors ce mois-là; {YYYY}{YY+1}-{NNN} donne des numéros comme 202627-001."
 ---
 
 import Faq from "../../../../components/Faq.astro";
+import Since from "../../../../components/Since.astro";
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 Au premier démarrage, Rhinvoice demande dans un assistant en deux étapes le **pays** et l’**entreprise**. Ensuite, une liste de contrôle dans la vue d’ensemble vous guide pour le reste : compte bancaire, séries de numéros, clients, première facture et sauvegardes. Tout peut être modifié plus tard sous *Paramètres*.
@@ -61,10 +64,12 @@ Les documents émis gardent les coordonnées bancaires avec lesquelles ils ont �
 
 Sous *Paramètres → Numérotations*, vous voyez les modèles des factures, des offres, des factures d’annulation, des clients et des articles. Les numéros de facture ne sont attribués qu’à l’émission, sans trou et sans doublon. Les modèles par défaut sont `R{YYYY}{NNNN}` pour les factures (par exemple R20260001), `A{YYYY}{NNNN}` pour les offres et `S{YYYY}{NNNN}` pour les factures d’annulation, chacun recommençant chaque année.
 
-- *Modèle* : `{YYYY}` année, `{YY}` année à deux chiffres, `{MM}` mois, `{DD}` jour, `{NNNN}` compteur (le nombre de N est le nombre minimal de chiffres).
+- *Modèle* : `{YYYY}` année, `{YY}` année à deux chiffres, `{YYYY+1}` et `{YY+1}` année suivante, `{MM}` mois, `{DD}` jour, `{NNNN}` compteur (le nombre de N est le nombre minimal de chiffres).
 - *Prochain compteur* : pour continuer sans trou les numéros de votre programme précédent.
-- *Remettre à zéro chaque année* : demande `{YYYY}` ou `{YY}` dans le modèle, sinon les numéros se répètent.
+- *Remettre à zéro chaque année* : demande une année comme `{YYYY}` ou `{YY}` dans le modèle, sinon les numéros se répètent.
 - *Prochain numéro* : montre le numéro que recevra le prochain document.
+
+*L’exercice commence en* fixe le mois où commence votre exercice, par exemple octobre. Les numérotations avec *Remettre à zéro chaque année* recommencent alors le premier jour de ce mois, et `{YYYY}` et `{YY}` désignent l’année où l’exercice a commencé. Avec `{YYYY}{YY+1}-{NNN}`, les factures du 1er octobre 2026 au 30 septembre 2027 reçoivent les numéros 202627-001, 202627-002 et ainsi de suite, puis dès le 1er octobre 2027 202728-001. Le réglage par défaut est janvier, l’année civile. Changer de mois ne remet à lui seul aucun compteur à zéro : l’exercice en cours continue de compter, la prochaine remise à zéro suit avec l’exercice suivant. Changez le mois de préférence au début d’un exercice. <Since version="0.16.0" />
 
 Si vous venez d’un autre programme, voir aussi [Clients et articles](/docs/fr/moving/customers-and-articles/) et [Reprendre les anciennes factures](/docs/fr/moving/old-invoices/).
 

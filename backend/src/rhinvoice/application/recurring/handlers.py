@@ -119,9 +119,11 @@ class RecurringHandlers:
                 interval=command.interval,
                 start_date=command.start_date,
                 action=command.action,
-                # Locked: plans keep their units in JSON, no foreign key stops a removal.
+                # Locked: plans keep their rates and units in JSON, no foreign key stops a removal.
                 template=to_template(
-                    command.template, uow.tax_rates.list(), uow.units.list(for_update=True)
+                    command.template,
+                    uow.tax_rates.list(for_update=True),
+                    uow.units.list(for_update=True),
                 ),
                 today=self.clock.today(),
                 now=self.clock.now(),
@@ -146,7 +148,7 @@ class RecurringHandlers:
                 # Hidden rates and units the plan had stay; new ones are not chosen.
                 template=to_template(
                     command.template,
-                    uow.tax_rates.list(),
+                    uow.tax_rates.list(for_update=True),
                     uow.units.list(for_update=True),
                     previous.template.rate_ids,
                     previous.template.unit_ids,

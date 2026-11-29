@@ -135,6 +135,9 @@ class Store:
     tax_rates: list[TaxRate] = field(default_factory=list[TaxRate])
     """In their order; seeded with the presets of the company's country on first use."""
     tax_rates_seeded: bool = False
+    tax_rates_referenced_meanwhile: set[UUID] = field(default_factory=set[UUID])
+    """Rates another transaction refers to without having committed yet: used_ids misses them,
+    the foreign keys of the database do not."""
     tax_rate_locks: int = 0
     """How often the rates were read for a change (locked in the database)."""
     units: list[Unit] = field(default_factory=lambda: list(factories.units().values()))
@@ -247,8 +250,11 @@ class InMemoryCompanyRepository:
         self.company = company
         self.logo = logo
         self.issued_logos = {} if issued_logos is None else issued_logos
+        self.locks = 0
+        """How often the company was read for a change (locked in the database)."""
 
-    def get(self) -> Company | None:
+    def get(self, *, for_update: bool = False) -> Company | None:
+        self.locks += for_update
         return self.company
 
     def save(self, company: Company) -> None:
@@ -319,8 +325,12 @@ class InMemoryTaxRateRepository:
     def update(self, rate: TaxRate) -> None:
         self.data = [rate if other.id == rate.id else other for other in self.data]
 
-    def delete(self, rate_id: UUID) -> None:
+    def delete(self, rate_id: UUID) -> bool:
+        if rate_id in self.store.tax_rates_referenced_meanwhile or rate_id in self.used_ids():
+            # Like the foreign keys of lines and articles.
+            return False
         self.data = [rate for rate in self.data if rate.id != rate_id]
+        return True
 
     def used_ids(self) -> frozenset[UUID]:
         """Return the rates of the saved lines, articles and plans, like the database."""

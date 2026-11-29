@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Connection, Engine, inspect, select, text
@@ -724,3 +725,30 @@ def test_the_units_of_a_company_speak_its_language(
     # The German draft prints what it did.
     view = documents.get(draft)
     assert view.unit_of(view.document.content.lines[0]) == LineUnit("HUR", "Std.")
+
+
+# --- 0030: the start of the fiscal year (ADR 0047) ----------------------------------------
+
+
+@pytest.mark.usefixtures("setup")
+def test_another_start_of_the_fiscal_year_stops_the_downgrade(
+    database_url: str, engine: Engine
+) -> None:
+    downgrade(database_url, "0029")
+    try:
+        with engine.connect() as connection:
+            columns = {column["name"] for column in inspect(connection).get_columns("company")}
+        assert "fiscal_year_start_month" not in columns
+    finally:
+        upgrade(database_url)
+    with SqlUnitOfWork(engine) as uow:
+        company = uow.company.get()
+        assert company is not None
+        assert company.fiscal_year_start_month == 1
+        uow.company.save(replace(company, fiscal_year_start_month=10))
+        uow.commit()
+    with raises_exactly(
+        RuntimeError,
+        "the fiscal year does not begin in January: it needs version 0.16 or later",
+    ):
+        downgrade(database_url, "0029")

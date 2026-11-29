@@ -43,6 +43,22 @@ def company_command(**overrides: object) -> SaveCompany:
     return SaveCompany(**values)  # type: ignore[arg-type]  # test builder
 
 
+def test_saving_the_company_keeps_the_start_of_its_fiscal_year(store: Store) -> None:
+    locks: list[int] = []
+
+    class Spy(InMemoryUnitOfWork):
+        def commit(self) -> None:
+            locks.append(self.company.locks)
+            super().commit()
+
+    handlers = CompanyHandlers(uow=lambda: Spy(store))
+    assert handlers.save(company_command()).fiscal_year_start_month == 1
+    assert store.company is not None
+    store.company = replace(store.company, fiscal_year_start_month=10)
+    assert handlers.save(company_command(name="Muster AG")).fiscal_year_start_month == 10
+    assert locks == [1, 1]
+
+
 def account_command(**overrides: object) -> SaveBankAccount:
     values: dict[str, object] = {
         "currency": Currency.CHF,

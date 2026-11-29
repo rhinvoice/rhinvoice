@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from rhinvoice.application.catalog.handlers import ArticleHandlers, SaveArticle
 from rhinvoice.application.document.handlers import DocumentHandlers, DraftInput, LineInput
+from rhinvoice.application.errors import ConflictError
 from rhinvoice.application.tax.handlers import TaxRateHandlers
 from rhinvoice.domain.document.document import DocumentType
 from rhinvoice.domain.document.lines import LineKind
@@ -18,7 +19,9 @@ from rhinvoice.domain.shared.clock import FixedClock
 from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.tax.presets import EXEMPT, REDUCED, STANDARD, ZERO
 from rhinvoice.domain.tax.tax_rate import RateCategory, RateValue, TaxRate
+from rhinvoice.infrastructure.db.repositories.tax import SqlTaxRateRepository
 from rhinvoice.infrastructure.db.uow import SqlUnitOfWork
+from tests.helpers import raises_exactly
 from tests.integration.test_document_persistence import setup
 from tests.integration.test_recurring_persistence import TEMPLATE, plan
 from tests.unit.domain import factories
@@ -53,7 +56,7 @@ def test_rates_keep_their_order_and_values(engine: Engine) -> None:
         assert uow.tax_rates.list(for_update=True) == [AVERAGE, exempt]
         renamed = replace(AVERAGE, name="Landwirtschaft", hidden=False)
         uow.tax_rates.update(renamed)
-        uow.tax_rates.delete(exempt.id)
+        assert uow.tax_rates.delete(exempt.id) is True
         uow.tax_rates.add(exempt)
         uow.commit()
     with SqlUnitOfWork(engine) as uow:
@@ -100,8 +103,41 @@ def test_rates_in_use_cannot_be_deleted(
         }
     assert [view.in_use for view in rates.rates()] == [True, True, False, False, True]
     rates.delete(factories.rate_id(ZERO))
-    # The database refuses what a caller should have checked.
+    # The foreign keys refuse what a caller should have checked; the transaction goes on.
     for used in (STANDARD, EXEMPT):
-        with SqlUnitOfWork(engine) as uow, pytest.raises(IntegrityError):
-            uow.tax_rates.delete(factories.rate_id(used))
+        with SqlUnitOfWork(engine) as uow:
+            assert uow.tax_rates.delete(factories.rate_id(used)) is False
+            assert factories.rate_id(used) in {rate.id for rate in uow.tax_rates.list()}
+            uow.commit()
     assert TEMPLATE.rate_ids == (factories.rate_id(REDUCED),)
+
+
+def test_a_rate_used_meanwhile_is_kept(
+    engine: Engine,
+    setup: tuple[DocumentHandlers, UUID, FixedClock],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A line saved while the rate is deleted: its foreign key refuses the delete."""
+    documents, customer, clock = setup
+    hours = LineInput(kind=LineKind.ITEM, description="Beratung", unit_price="80")
+    documents.create(DocumentType.INVOICE, DraftInput(customer_id=customer, lines=(hours,)))
+    ArticleHandlers(uow=lambda: SqlUnitOfWork(engine), clock=clock).create(
+        SaveArticle(name="Kurs", tax_rate_id=factories.rate_id(EXEMPT))
+    )
+
+    # The draft and the article came after the delete looked for references.
+    def no_references(_self: SqlTaxRateRepository) -> frozenset[UUID]:
+        return frozenset()
+
+    monkeypatch.setattr(SqlTaxRateRepository, "used_ids", no_references)
+    rates = TaxRateHandlers(uow=lambda: SqlUnitOfWork(engine))
+    for used in (STANDARD, EXEMPT):
+        with raises_exactly(
+            ConflictError, "documents, articles or recurring plans use the rate; hide it instead"
+        ):
+            rates.delete(factories.rate_id(used))
+    rates.delete(factories.rate_id(ZERO))
+    with SqlUnitOfWork(engine) as uow:
+        stored = {rate.id for rate in uow.tax_rates.list()}
+    assert {factories.rate_id(STANDARD), factories.rate_id(EXEMPT)} <= stored
+    assert factories.rate_id(ZERO) not in stored

@@ -524,9 +524,13 @@ def test_plans_keep_their_hidden_rates(recurring: RecurringHandlers, store: Stor
     books = replace(HOSTING, tax_rate_id=reduced)
     template = DraftInput(customer_id=CUSTOMER, currency=Currency.CHF, lines=(books,))
     plan = recurring.create(save(template=template)).plan
+    assert store.tax_rate_locks == 1
     store.tax_rates = [replace(rate, hidden=rate.id == reduced) for rate in RATES]
-    # The plan keeps the rate when it is saved again and when it writes the invoice.
+    # The plan keeps the rate when it is saved again and when it writes the invoice. The rates
+    # are locked: no foreign key keeps a removal from taking a rate the plan names.
+    locks = store.tax_rate_locks
     assert recurring.update(plan.id, save(template=template)).plan.template.rate_ids == (reduced,)
+    assert store.tax_rate_locks == locks + 1
     [run] = recurring.run_due()
     assert run.document_id is not None
     invoice = store.documents[run.document_id].document

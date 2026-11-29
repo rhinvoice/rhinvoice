@@ -138,6 +138,8 @@ function useOnChanged() {
     void client.invalidateQueries({ queryKey: documentKeys.dashboard });
     void client.invalidateQueries({ queryKey: documentKeys.badDebts });
     void client.invalidateQueries({ queryKey: documentKeys.dunning });
+    // Issuing takes a number: the settings show the counter after it.
+    void client.invalidateQueries({ queryKey: ["number-sequences"] });
   };
 }
 

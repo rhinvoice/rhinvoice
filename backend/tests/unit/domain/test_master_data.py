@@ -26,6 +26,7 @@ def test_company_defaults_and_normalisation() -> None:
     assert company.small_business is False
     assert company.payment_terms_days == 30
     assert company.accent_hue == 250
+    assert company.fiscal_year_start_month == 1
 
 
 @pytest.mark.parametrize(
@@ -56,6 +57,16 @@ def test_company_defaults_and_normalisation() -> None:
         ),
         ({"accent_hue": -1}, "accent_hue", "accent hue must be between 0 and 359"),
         ({"accent_hue": 360}, "accent_hue", "accent hue must be between 0 and 359"),
+        (
+            {"fiscal_year_start_month": 0},
+            "fiscal_year_start_month",
+            "the fiscal year must start in a month from 1 to 12",
+        ),
+        (
+            {"fiscal_year_start_month": 13},
+            "fiscal_year_start_month",
+            "the fiscal year must start in a month from 1 to 12",
+        ),
     ],
 )
 def test_company_validation(overrides: dict[str, object], field: str, message: str) -> None:
@@ -67,6 +78,7 @@ def test_company_validation(overrides: dict[str, object], field: str, message: s
 def test_company_boundaries_are_valid() -> None:
     assert factories.company(payment_terms_days=0, accent_hue=0).accent_hue == 0
     assert factories.company(payment_terms_days=365, accent_hue=359).payment_terms_days == 365
+    assert factories.company(fiscal_year_start_month=12).fiscal_year_start_month == 12
     for country in ("LI", "DE", "AT"):
         assert factories.company(
             address=factories.address(country=CountryCode(country))

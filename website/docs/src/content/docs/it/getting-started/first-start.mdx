@@ -10,9 +10,12 @@ faq:
     a: In Impostazioni, Numerazioni, imposti il prossimo contatore della numerazione delle fatture. L’anteprima mostra il numero successivo prima di salvare.
   - q: Posso saltare la configurazione?
     a: Sì. Configura più tardi chiude la procedura guidata; il passo resta aperto nella lista di controllo della panoramica. Può anche nascondere la lista di controllo.
+  - q: I numeri di fattura possono seguire il mio esercizio?
+    a: "Sì. In Impostazioni, Numerazioni, scelga il mese in L’esercizio inizia a. Le numerazioni con Azzera ogni anno ricominciano allora in quel mese; {YYYY}{YY+1}-{NNN} dà numeri come 202627-001."
 ---
 
 import Faq from "../../../../components/Faq.astro";
+import Since from "../../../../components/Since.astro";
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 Al primo avvio Rhinvoice chiede, in una procedura guidata in due passi, il **Paese** e l’**azienda**. Poi una lista di controllo nella panoramica La guida attraverso il resto: conto bancario, numerazioni, clienti, la prima fattura e i backup. Tutto si può cambiare in seguito in *Impostazioni*.
@@ -61,10 +64,12 @@ I documenti emessi mantengono le coordinate bancarie con cui sono stati emessi. 
 
 In *Impostazioni → Numerazioni* vede gli schemi di fatture, offerte, fatture di storno, clienti e articoli. I numeri di fattura vengono assegnati solo all’emissione, senza lacune e univoci. Gli schemi predefiniti sono `R{YYYY}{NNNN}` per le fatture (p. es. R20260001), `A{YYYY}{NNNN}` per le offerte e `S{YYYY}{NNNN}` per le fatture di storno, ciascuno ricomincia ogni anno.
 
-- *Schema*: `{YYYY}` anno, `{YY}` anno a due cifre, `{MM}` mese, `{DD}` giorno, `{NNNN}` contatore (il numero di N è il numero minimo di cifre).
+- *Schema*: `{YYYY}` anno, `{YY}` anno a due cifre, `{YYYY+1}` e `{YY+1}` anno successivo, `{MM}` mese, `{DD}` giorno, `{NNNN}` contatore (il numero di N è il numero minimo di cifre).
 - *Prossimo contatore*: per continuare senza lacune dal programma precedente.
-- *Azzera ogni anno*: richiede `{YYYY}` o `{YY}` nello schema, altrimenti i numeri si ripetono.
+- *Azzera ogni anno*: richiede un anno come `{YYYY}` o `{YY}` nello schema, altrimenti i numeri si ripetono.
 - *Prossimo numero*: mostra il numero che riceverà il prossimo documento.
+
+*L’esercizio inizia a* stabilisce il mese in cui inizia il Suo esercizio, per esempio ottobre. Le numerazioni con *Azzera ogni anno* ricominciano allora il primo giorno di quel mese, e `{YYYY}` e `{YY}` indicano l’anno in cui l’esercizio è iniziato. Con `{YYYY}{YY+1}-{NNN}` le fatture dal 1° ottobre 2026 al 30 settembre 2027 ricevono i numeri 202627-001, 202627-002 e così via, dal 1° ottobre 2027 202728-001. L’impostazione predefinita è gennaio, cioè l’anno civile. Cambiare il mese da solo non azzera nessun contatore: l’esercizio in corso continua a contare, il prossimo azzeramento segue con l’esercizio successivo. Cambi il mese preferibilmente all’inizio di un esercizio. <Since version="0.16.0" />
 
 Se passa da un altro programma, veda anche [Clienti e articoli](/docs/it/moving/customers-and-articles/) e [Riprendere le vecchie fatture](/docs/it/moving/old-invoices/).
 

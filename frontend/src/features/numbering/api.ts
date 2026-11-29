@@ -30,3 +30,20 @@ export function useSaveSequence(kind: SequenceKind) {
     onSuccess: () => client.invalidateQueries({ queryKey: ["number-sequences"] }),
   });
 }
+
+export type FiscalYear = components["schemas"]["FiscalYearSchema"];
+
+export const fiscalYearQuery = queryOptions({
+  queryKey: ["number-sequences", "fiscal-year"],
+  queryFn: () => unwrap(api.GET("/api/number-sequences/fiscal-year")),
+});
+
+export function useSaveFiscalYear() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FiscalYear) =>
+      unwrap(api.PUT("/api/number-sequences/fiscal-year", { body })),
+    // The next numbers of every sequence follow the new fiscal year.
+    onSuccess: () => client.invalidateQueries({ queryKey: ["number-sequences"] }),
+  });
+}

@@ -753,20 +753,24 @@ export const it: Catalog<MessageKey> = {
   "numbering.kind.article": "Articoli",
   "numbering.pattern": "Schema",
   "numbering.patternHint":
-    "{YYYY} anno, {YY} anno a due cifre, {MM} mese, {DD} giorno, {NNNN} contatore (numero di N = cifre minime).",
+    "{YYYY} anno, {YY} anno a due cifre, {YYYY+1} e {YY+1} anno successivo, {MM} mese, {DD} giorno, {NNNN} contatore (numero di N = cifre minime).",
   "numbering.nextValue": "Prossimo contatore",
   "numbering.nextValueHint": "Per proseguire senza interruzioni da un programma precedente.",
   "numbering.startValue": "Valore iniziale dopo il cambio d’anno",
   "numbering.yearlyReset": "Azzera ogni anno",
   "numbering.preview": "Prossimo numero",
   "numbering.saved": "Numerazione salvata.",
+  "numbering.fiscalYearStart": "L’esercizio inizia a",
+  "numbering.fiscalYearStartHint":
+    "Le numerazioni con «Azzera ogni anno» ricominciano allora da capo. {YYYY} e {YY} indicano l’anno in cui inizia l’esercizio.",
+  "numbering.fiscalYearSaved": "Inizio dell’esercizio salvato.",
   "numbering.problem.length": "Lo schema deve contenere da 1 a 40 caratteri.",
   "numbering.problem.placeholder":
-    "Segnaposto sconosciuto. Sono ammessi {YYYY}, {YY}, {MM}, {DD} e {N…}.",
+    "Segnaposto sconosciuto. Sono ammessi {YYYY}, {YY}, {YYYY+1}, {YY+1}, {MM}, {DD} e {N…}.",
   "numbering.problem.counter": "Lo schema richiede esattamente un contatore come {NNNN}.",
   "numbering.problem.characters": "Sono ammessi lettere, cifre e - _ / . oltre ai segnaposto.",
   "numbering.problem.year":
-    "Con l’azzeramento annuale lo schema richiede {YYYY} o {YY}, altrimenti i numeri si ripetono.",
+    "Con l’azzeramento annuale lo schema richiede un anno come {YYYY} o {YY}, altrimenti i numeri si ripetono.",
   "shortcuts.newQuote": "Nuova offerta",
   "shortcuts.newCustomer": "Nuovo cliente",
   "shortcuts.newArticle": "Nuovo articolo",
@@ -1193,6 +1197,12 @@ export const it: Catalog<MessageKey> = {
   "documents.sendTitle": "Finalizzare l’offerta?",
   "documents.sendDescription":
     "L’offerta riceve il suo numero e in seguito non può più essere modificata. Per le modifiche occorre una nuova offerta (Duplica).",
+  "documents.firstOfYear.invoice": "Prima fattura {period}. Riceve il numero {number}.",
+  "documents.firstOfYear.quote": "Prima offerta {period}. Riceve il numero {number}.",
+  "documents.firstOfYear.cancellation":
+    "Prima fattura di storno {period}. Riceve il numero {number}.",
+  "documents.firstOfYear.calendarYear": "dell’anno {year}",
+  "documents.firstOfYear.fiscalYear": "dell’esercizio {year}",
   "documents.issuedToast": "Fattura {number} emessa.",
   "documents.sentToast": "Offerta {number} finalizzata.",
   "documents.draftSaved": "Bozza salvata.",

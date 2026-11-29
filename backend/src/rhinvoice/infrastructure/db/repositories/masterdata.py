@@ -112,8 +112,11 @@ class SqlCompanyRepository:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
 
-    def get(self) -> Company | None:
-        row = self._connection.execute(select(company_table)).mappings().first()
+    def get(self, *, for_update: bool = False) -> Company | None:
+        statement = select(company_table)
+        if for_update:
+            statement = statement.with_for_update()
+        row = self._connection.execute(statement).mappings().first()
         if row is None:
             return None
         return Company(
@@ -132,6 +135,7 @@ class SqlCompanyRepository:
             cash_rounding=row["cash_rounding"],
             payment_terms_days=row["payment_terms_days"],
             accent_hue=row["accent_hue"],
+            fiscal_year_start_month=row["fiscal_year_start_month"],
         )
 
     def save(self, company: Company) -> None:
@@ -151,6 +155,7 @@ class SqlCompanyRepository:
             "cash_rounding": company.cash_rounding,
             "payment_terms_days": company.payment_terms_days,
             "accent_hue": company.accent_hue,
+            "fiscal_year_start_month": company.fiscal_year_start_month,
         }
         statement = pg_insert(company_table).values(values)
         self._connection.execute(

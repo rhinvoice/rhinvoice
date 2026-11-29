@@ -754,21 +754,25 @@ export const de = {
   "numbering.kind.article": "Artikel",
   "numbering.pattern": "Muster",
   "numbering.patternHint":
-    "{YYYY} Jahr, {YY} Jahr zweistellig, {MM} Monat, {DD} Tag, {NNNN} Zähler (Anzahl N = Mindeststellen).",
+    "{YYYY} Jahr, {YY} Jahr zweistellig, {YYYY+1} und {YY+1} Folgejahr, {MM} Monat, {DD} Tag, {NNNN} Zähler (Anzahl N = Mindeststellen).",
   "numbering.nextValue": "Nächster Zähler",
   "numbering.nextValueHint": "Zum nahtlosen Anschluss an ein bisheriges Programm.",
   "numbering.startValue": "Startwert nach Jahreswechsel",
   "numbering.yearlyReset": "Jährlich zurücksetzen",
   "numbering.preview": "Nächste Nummer",
   "numbering.saved": "Nummernkreis gespeichert.",
+  "numbering.fiscalYearStart": "Geschäftsjahr beginnt im",
+  "numbering.fiscalYearStartHint":
+    "Nummernkreise mit «Jährlich zurücksetzen» beginnen dann wieder von vorne. {YYYY} und {YY} stehen für das Jahr, in dem das Geschäftsjahr beginnt.",
+  "numbering.fiscalYearSaved": "Beginn des Geschäftsjahrs gespeichert.",
   "numbering.problem.length": "Das Muster muss 1 bis 40 Zeichen lang sein.",
   "numbering.problem.placeholder":
-    "Unbekannter Platzhalter. Erlaubt sind {YYYY}, {YY}, {MM}, {DD} und {N…}.",
+    "Unbekannter Platzhalter. Erlaubt sind {YYYY}, {YY}, {YYYY+1}, {YY+1}, {MM}, {DD} und {N…}.",
   "numbering.problem.counter": "Das Muster braucht genau einen Zähler wie {NNNN}.",
   "numbering.problem.characters":
     "Erlaubt sind Buchstaben, Ziffern und - _ / . sowie die Platzhalter.",
   "numbering.problem.year":
-    "Bei jährlichem Zurücksetzen braucht das Muster {YYYY} oder {YY}, sonst wiederholen sich Nummern.",
+    "Bei jährlichem Zurücksetzen braucht das Muster ein Jahr wie {YYYY} oder {YY}, sonst wiederholen sich Nummern.",
   "shortcuts.newQuote": "Neues Angebot",
   "shortcuts.newCustomer": "Neuer Kunde",
   "shortcuts.newArticle": "Neuer Artikel",
@@ -1196,6 +1200,12 @@ export const de = {
   "documents.sendTitle": "Angebot fertigstellen?",
   "documents.sendDescription":
     "Das Angebot erhält seine Nummer und kann danach nicht mehr geändert werden. Änderungen erfordern ein neues Angebot (Duplizieren).",
+  "documents.firstOfYear.invoice": "Erste Rechnung im {period}. Sie erhält die Nummer {number}.",
+  "documents.firstOfYear.quote": "Erstes Angebot im {period}. Es erhält die Nummer {number}.",
+  "documents.firstOfYear.cancellation":
+    "Erste Stornorechnung im {period}. Sie erhält die Nummer {number}.",
+  "documents.firstOfYear.calendarYear": "Jahr {year}",
+  "documents.firstOfYear.fiscalYear": "Geschäftsjahr {year}",
   "documents.issuedToast": "Rechnung {number} ausgestellt.",
   "documents.sentToast": "Angebot {number} fertiggestellt.",
   "documents.draftSaved": "Entwurf gespeichert.",

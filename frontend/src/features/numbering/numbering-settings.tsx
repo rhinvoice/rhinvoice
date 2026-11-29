@@ -1,33 +1,39 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { useSubmitOnce } from "@/components/use-run-once";
+import { useRunOnce, useSubmitOnce } from "@/components/use-run-once";
 import { useI18n } from "@/components/i18n/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useDebouncedValue } from "@/components/use-debounced-value";
 import {
+  fiscalYearQuery,
   sequencePreviewQuery,
   sequencesQuery,
+  useSaveFiscalYear,
   useSaveSequence,
   type Sequence,
 } from "@/features/numbering/api";
 import { FormAlert } from "@/features/shared/form-alert";
 import { applyServerErrors } from "@/features/shared/server-errors";
 import { useErrorMessage } from "@/features/shared/use-error-message";
+import { formatMonthName } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import { patternProblem } from "@/lib/validation/number-pattern";
 import { useUnsavedChanges } from "@/features/shared/use-unsaved-changes";
 
 const MAX_COUNTER = 999_999_999_999;
+const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 function sequenceSchema(t: T) {
   const counter = z
@@ -78,6 +84,7 @@ export function NumberingSettings() {
         <p className="text-sm text-muted-foreground">{t("numbering.description")}</p>
       </div>
       <FormAlert message={sequences.isError ? errorMessage(sequences.error) : null} />
+      <FiscalYearCard />
       {sequences.data === undefined ? (
         sequences.isPending ? (
           <Skeleton className="h-48 w-full" />
@@ -86,6 +93,53 @@ export function NumberingSettings() {
         sequences.data.map((sequence) => <SequenceCard key={sequence.kind} sequence={sequence} />)
       )}
     </div>
+  );
+}
+
+/** The month the fiscal year begins in; saved on choosing, the numbers follow it (ADR 0047). */
+function FiscalYearCard() {
+  const { t, locale } = useI18n();
+  const errorMessage = useErrorMessage();
+  const fiscalYear = useQuery(fiscalYearQuery);
+  const save = useSaveFiscalYear();
+  const once = useRunOnce();
+  const [failure, setFailure] = useState<string | null>(null);
+  const saved = fiscalYear.data?.start_month;
+  return (
+    <Card>
+      <FormAlert
+        message={failure ?? (fiscalYear.isError ? errorMessage(fiscalYear.error) : null)}
+      />
+      <Field
+        label={t("numbering.fiscalYearStart")}
+        description={t("numbering.fiscalYearStartHint")}
+      >
+        <NativeSelect
+          id="fiscal-year-start"
+          value={saved ?? ""}
+          disabled={saved === undefined || once.busy}
+          onChange={(event) => {
+            const month = Number(event.target.value);
+            setFailure(null);
+            void once.run(async () => {
+              try {
+                await save.mutateAsync({ start_month: month });
+                toast.success(t("numbering.fiscalYearSaved"));
+              } catch (caught) {
+                setFailure(errorMessage(caught) ?? "");
+              }
+            });
+          }}
+        >
+          {saved === undefined ? <option value="" /> : null}
+          {MONTHS.map((month) => (
+            <option key={month} value={month}>
+              {formatMonthName(month, locale)}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+    </Card>
   );
 }
 

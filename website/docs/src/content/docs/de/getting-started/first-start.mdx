@@ -10,9 +10,12 @@ faq:
     a: Unter Einstellungen, Nummernkreise setzen Sie beim Nummernkreis der Rechnungen den nächsten Zähler. Die Vorschau zeigt die nächste Nummer, bevor Sie speichern.
   - q: Kann ich die Einrichtung überspringen?
     a: Ja. Später einrichten schliesst den Assistenten, der Schritt bleibt in der Checkliste der Übersicht offen. Die Checkliste können Sie auch ausblenden.
+  - q: Können die Rechnungsnummern meinem Geschäftsjahr folgen?
+    a: "Ja. Wählen Sie unter Einstellungen, Nummernkreise bei Geschäftsjahr beginnt im den Monat. Nummernkreise mit Jährlich zurücksetzen beginnen dann in diesem Monat neu; {YYYY}{YY+1}-{NNN} ergibt Nummern wie 202627-001."
 ---
 
 import Faq from "../../../../components/Faq.astro";
+import Since from "../../../../components/Since.astro";
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 Beim ersten Start fragt Rhinvoice in einem Assistenten mit zwei Schritten nach dem **Land** und der **Firma**. Danach führt eine Checkliste in der Übersicht durch den Rest: Bankkonto, Nummernkreise, Kunden, die erste Rechnung und Backups. Alles lässt sich später unter *Einstellungen* ändern.
@@ -61,10 +64,12 @@ Bereits ausgestellte Dokumente behalten ihre Kontoangaben. Ändern oder löschen
 
 Unter *Einstellungen → Nummernkreise* sehen Sie die Muster für Rechnungen, Angebote, Stornorechnungen, Kunden und Artikel. Rechnungsnummern werden erst beim Ausstellen vergeben, lückenlos und eindeutig. Voreingestellt sind `R{YYYY}{NNNN}` für Rechnungen (z. B. R20260001), `A{YYYY}{NNNN}` für Angebote und `S{YYYY}{NNNN}` für Stornorechnungen, jeweils mit jährlichem Neubeginn.
 
-- *Muster*: `{YYYY}` Jahr, `{YY}` Jahr zweistellig, `{MM}` Monat, `{DD}` Tag, `{NNNN}` Zähler (Anzahl N = Mindeststellen).
+- *Muster*: `{YYYY}` Jahr, `{YY}` Jahr zweistellig, `{YYYY+1}` und `{YY+1}` Folgejahr, `{MM}` Monat, `{DD}` Tag, `{NNNN}` Zähler (Anzahl N = Mindeststellen).
 - *Nächster Zähler*: damit die Nummern ohne Lücke an Ihr bisheriges Programm anschliessen.
-- *Jährlich zurücksetzen*: braucht `{YYYY}` oder `{YY}` im Muster, sonst wiederholen sich Nummern.
+- *Jährlich zurücksetzen*: braucht ein Jahr wie `{YYYY}` oder `{YY}` im Muster, sonst wiederholen sich Nummern.
 - *Nächste Nummer*: zeigt, welche Nummer das nächste Dokument bekommt.
+
+*Geschäftsjahr beginnt im* legt den Monat fest, in dem Ihr Geschäftsjahr beginnt, zum Beispiel Oktober. Nummernkreise mit *Jährlich zurücksetzen* beginnen dann am ersten Tag dieses Monats wieder von vorne, und `{YYYY}` und `{YY}` stehen für das Jahr, in dem das Geschäftsjahr begonnen hat. Mit `{YYYY}{YY+1}-{NNN}` erhalten die Rechnungen vom 1. Oktober 2026 bis 30. September 2027 die Nummern 202627-001, 202627-002 und so weiter, ab dem 1. Oktober 2027 202728-001. Voreingestellt ist Januar, also das Kalenderjahr. Ein anderer Monat setzt für sich allein keinen Zähler zurück: Das laufende Geschäftsjahr zählt weiter, der nächste Neubeginn folgt mit dem nächsten Geschäftsjahr. Ändern Sie den Monat am besten zu Beginn eines Geschäftsjahrs. <Since version="0.16.0" />
 
 Wechseln Sie von einem anderen Programm, lesen Sie auch [Kunden und Artikel übernehmen](/docs/de/moving/customers-and-articles/) und [Alte Rechnungen übernehmen](/docs/de/moving/old-invoices/).
 

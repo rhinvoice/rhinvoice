@@ -718,20 +718,24 @@ export const en: Catalog<MessageKey> = {
   "numbering.kind.article": "Articles",
   "numbering.pattern": "Pattern",
   "numbering.patternHint":
-    "{YYYY} year, {YY} two-digit year, {MM} month, {DD} day, {NNNN} counter (number of N = minimum digits).",
+    "{YYYY} year, {YY} two-digit year, {YYYY+1} and {YY+1} following year, {MM} month, {DD} day, {NNNN} counter (number of N = minimum digits).",
   "numbering.nextValue": "Next counter",
   "numbering.nextValueHint": "To continue seamlessly from a previous program.",
   "numbering.startValue": "Start value after year change",
   "numbering.yearlyReset": "Reset every year",
   "numbering.preview": "Next number",
   "numbering.saved": "Number sequence saved.",
+  "numbering.fiscalYearStart": "Fiscal year starts in",
+  "numbering.fiscalYearStartHint":
+    "Number sequences with “Reset every year” then start again from the beginning. {YYYY} and {YY} stand for the year in which the fiscal year begins.",
+  "numbering.fiscalYearSaved": "Start of the fiscal year saved.",
   "numbering.problem.length": "The pattern must have 1 to 40 characters.",
   "numbering.problem.placeholder":
-    "Unknown placeholder. Allowed are {YYYY}, {YY}, {MM}, {DD} and {N…}.",
+    "Unknown placeholder. Allowed are {YYYY}, {YY}, {YYYY+1}, {YY+1}, {MM}, {DD} and {N…}.",
   "numbering.problem.counter": "The pattern needs exactly one counter such as {NNNN}.",
   "numbering.problem.characters": "Allowed are letters, digits and - _ / . plus the placeholders.",
   "numbering.problem.year":
-    "A yearly reset needs {YYYY} or {YY} in the pattern, otherwise numbers repeat.",
+    "A yearly reset needs a year such as {YYYY} or {YY} in the pattern, otherwise numbers repeat.",
   "shortcuts.newQuote": "New quote",
   "shortcuts.newCustomer": "New customer",
   "shortcuts.newArticle": "New article",
@@ -1148,6 +1152,12 @@ export const en: Catalog<MessageKey> = {
   "documents.sendTitle": "Finalise the quote?",
   "documents.sendDescription":
     "The quote gets its number and can no longer be changed. Changes require a new quote (duplicate).",
+  "documents.firstOfYear.invoice": "First invoice of {period}. It gets the number {number}.",
+  "documents.firstOfYear.quote": "First quote of {period}. It gets the number {number}.",
+  "documents.firstOfYear.cancellation":
+    "First cancellation invoice of {period}. It gets the number {number}.",
+  "documents.firstOfYear.calendarYear": "{year}",
+  "documents.firstOfYear.fiscalYear": "the fiscal year {year}",
   "documents.issuedToast": "Invoice {number} issued.",
   "documents.sentToast": "Quote {number} finalised.",
   "documents.draftSaved": "Draft saved.",

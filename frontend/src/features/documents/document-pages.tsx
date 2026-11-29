@@ -89,6 +89,7 @@ import { printPage } from "@/features/documents/print-page";
 import { BackLink } from "@/features/shared/back-link";
 import { companyQuery, type Company } from "@/features/shared/company-api";
 import { DocumentStatusBadge } from "@/features/shared/document-status";
+import { FirstOfYearHint } from "@/features/shared/first-of-year-hint";
 import { FormAlert } from "@/features/shared/form-alert";
 import { SendMailDialog } from "@/features/shared/send-mail-dialog";
 import { textTemplatesQuery } from "@/features/shared/texts-api";
@@ -797,6 +798,7 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
                 : t("documents.deleteDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {asked === "cancel" ? <FirstOfYearHint kind="cancellation" on="" /> : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction

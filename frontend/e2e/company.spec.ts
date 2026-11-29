@@ -160,7 +160,7 @@ test("number sequences show a live preview", async ({ page }) => {
   await invoices.getByRole("textbox", { name: "Muster" }).fill("{NNNN}");
   await expect(
     invoices.getByText(
-      "Bei jährlichem Zurücksetzen braucht das Muster {YYYY} oder {YY}, sonst wiederholen sich Nummern.",
+      "Bei jährlichem Zurücksetzen braucht das Muster ein Jahr wie {YYYY} oder {YY}, sonst wiederholen sich Nummern.",
     ),
   ).toBeVisible();
   await invoices.getByRole("textbox", { name: "Muster" }).fill("R{YYYY}{NNNN}");

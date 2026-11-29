@@ -91,6 +91,7 @@ import { printPage } from "@/features/documents/print-page";
 import { bankAccountsQuery, type Company } from "@/features/shared/company-api";
 import { DOCUMENT_LANGUAGES } from "@/features/shared/document-languages";
 import { useEditorSheets } from "@/features/shared/editor-sheets";
+import { FirstOfYearHint } from "@/features/shared/first-of-year-hint";
 import { FormAlert } from "@/features/shared/form-alert";
 import { applyServerErrors } from "@/features/shared/server-errors";
 import { textTemplatesQuery } from "@/features/shared/texts-api";
@@ -916,6 +917,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
               {type === "quote" ? t("documents.sendDescription") : t("documents.issueDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <FirstOfYearHint kind={type} on={values.issue_date} />
           {eInvoiceProblems.length > 0 ? (
             <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
               <EInvoiceProblems label={t("eInvoice.issueWarning")} problems={eInvoiceProblems} />

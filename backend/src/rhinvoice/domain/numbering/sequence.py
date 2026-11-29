@@ -26,9 +26,9 @@ MAX_PATTERN_LENGTH = 40
 MAX_COUNTER = 10**12
 _PLACEHOLDER = re.compile(r"\{([A-Z]+(?:\+1)?)\}")
 _ALLOWED_LITERAL = re.compile(r"^[A-Za-z0-9\-_/.]*$")
-_YEAR_PLACEHOLDERS = frozenset({"YYYY", "YY", "YYYY+1", "YY+1"})
+YEAR_PLACEHOLDERS = frozenset({"YYYY", "YY", "YYYY+1", "YY+1"})
 """The fiscal year and the year after it (``{YYYY}{YY+1}`` gives 202627 for 2026/27)."""
-_DATE_PLACEHOLDERS = _YEAR_PLACEHOLDERS | {"MM", "DD"}
+_DATE_PLACEHOLDERS = YEAR_PLACEHOLDERS | {"MM", "DD"}
 
 
 class SequenceKind(StrEnum):
@@ -75,7 +75,7 @@ def validate_pattern(pattern: str, *, yearly_reset: bool) -> None:
             "pattern",
             "pattern may only contain letters, digits and - _ / . besides placeholders",
         )
-    if yearly_reset and not _YEAR_PLACEHOLDERS & set(placeholders):
+    if yearly_reset and not YEAR_PLACEHOLDERS & set(placeholders):
         raise ValidationError(
             "pattern",
             "a yearly reset needs a year such as {YYYY} or {YY} in the pattern,"

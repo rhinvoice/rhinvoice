@@ -291,8 +291,9 @@ def test_the_start_of_the_fiscal_year_needs_a_company(
     handlers: NumberingHandlers, store: Store
 ) -> None:
     assert handlers.fiscal_year_start() == JANUARY
-    with raises_exactly(ValidationError, "please set up the company first"):
+    with raises_exactly(ValidationError, "please set up the company first") as error:
         handlers.set_fiscal_year_start(OCTOBER)
+    assert error.value.details == {"fiscal_year_start_month": "please set up the company first"}
     october(store)
     assert handlers.fiscal_year_start() == OCTOBER
 

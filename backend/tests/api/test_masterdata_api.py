@@ -329,6 +329,8 @@ def test_fiscal_year(user_client: TestClient) -> None:
     assert wrong.status_code == 422
     unknown = user_client.get("/api/number-sequences/offer/next")
     assert unknown.status_code == 422
+    customers = user_client.get("/api/number-sequences/customer/next")
+    assert customers.status_code == 422
 
 
 def test_reference_data(user_client: TestClient) -> None:

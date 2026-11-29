@@ -280,11 +280,38 @@ def test_next_number_tells_a_new_fiscal_year(handlers: NumberingHandlers, store:
     assert store.sequences[SequenceKind.INVOICE].next_value == 2
 
 
-def test_next_number_passes_over_numbers_in_use(handlers: NumberingHandlers, store: Store) -> None:
-    customer = factories.customer(number="1001")
+def test_next_number_passes_over_numbers_in_use(
+    handlers: NumberingHandlers, store: Store, clock: FixedClock
+) -> None:
+    store.company = factories.company()
+    account = factories.bank_account(is_default=True)
+    store.bank_accounts[account.id] = account
+    customer = factories.customer()
     store.customers[customer.id] = customer
-    next_customer = handlers.next_number(SequenceKind.CUSTOMER)
-    assert (next_customer.number, next_customer.start_month) == ("1002", JANUARY)
+    documents = DocumentHandlers(uow=lambda: InMemoryUnitOfWork(store), clock=clock)
+    line = LineInput(kind=LineKind.ITEM, description="Beratung", unit_price="100")
+    invoice = documents.create(
+        DocumentType.INVOICE, DraftInput(customer_id=customer.id, lines=(line,))
+    )
+    documents.issue(invoice.document.id)
+    # Set back by hand: the issued number is passed over, as when issuing.
+    store.sequences[SequenceKind.INVOICE] = NumberSequence.default(SequenceKind.INVOICE)
+    next_invoice = handlers.next_number(SequenceKind.INVOICE)
+    assert (next_invoice.number, next_invoice.start_month) == ("R20260002", JANUARY)
+    message = "the date is before the last issued document (2026-03-09)"
+    with raises_exactly(ValidationError, message) as error:
+        handlers.next_number(SequenceKind.INVOICE, date(2026, 3, 8))
+    assert error.value.details == {"on": message}
+
+
+def test_next_number_is_for_documents_dated_from_the_last_one(
+    handlers: NumberingHandlers,
+) -> None:
+    with raises_exactly(ValidationError, "only documents are numbered by their date") as error:
+        handlers.next_number(SequenceKind.CUSTOMER)
+    assert error.value.details == {"kind": "only documents are numbered by their date"}
+    # Nothing issued yet: any date.
+    assert handlers.next_number(SequenceKind.QUOTE, date(2025, 1, 1)).number == "A20250001"
 
 
 def test_the_start_of_the_fiscal_year_needs_a_company(
@@ -313,13 +340,14 @@ def test_a_new_start_month_carries_the_sequences_over(store: Store, clock: Fixed
 
     handlers = NumberingHandlers(uow=lambda: Spy(store), clock=clock)
     assert handlers.set_fiscal_year_start(OCTOBER) == OCTOBER
-    assert locked == [(1, [SequenceKind.INVOICE, SequenceKind.CUSTOMER])]
+    assert locked == [(1, list(SequenceKind))]
     assert store.company is not None
     assert store.company.fiscal_year_start_month == OCTOBER
     # On 9 March 2026 the fiscal year 2025/26 runs on: no reset, the counter goes on.
     invoices = store.sequences[SequenceKind.INVOICE]
     assert invoices.last_year == 2025
-    assert SequenceKind.QUOTE not in store.sequences
+    # Kinds without a number yet get their row, so that nothing counts by the old month.
+    assert store.sequences[SequenceKind.QUOTE].last_year is None
     view = {v.sequence.kind: v for v in handlers.list()}[SequenceKind.INVOICE]
     assert view.next_number == "R20250002"
     # The same month again changes nothing.

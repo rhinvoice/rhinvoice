@@ -136,8 +136,17 @@ class NumberingHandlers:
 
     def next_number(self, kind: SequenceKind, on: date | None = None) -> NextNumber:
         """Tell the number the next document of ``kind`` dated ``on`` (default today) gets."""
+        if kind not in DOCUMENT_KINDS:
+            raise ValidationError("kind", "only documents are numbered by their date")
         day = on or self.clock.today()
         with self.uow() as uow:
+            # Like issuing: no date before the last issued document. An earlier fiscal year
+            # would only walk through the numbers it used.
+            latest = uow.documents.latest_issue_date(DocumentType(kind.value))
+            if latest is not None and day < latest:
+                raise ValidationError(
+                    "on", f"the date is before the last issued document ({latest.isoformat()})"
+                )
             stored = {sequence.kind: sequence for sequence in uow.sequences.list()}
             start_month = fiscal_start_month(uow)
             sequence = stored.get(kind) or NumberSequence.default(kind)
@@ -165,13 +174,13 @@ class NumberingHandlers:
             previous = company.fiscal_year_start_month
             if month != previous:
                 today = self.clock.today()
-                stored = {sequence.kind for sequence in uow.sequences.list()}
+                # Every kind, missing rows created by the lock: a first allocation meanwhile
+                # waits for the new month instead of counting by the old one.
                 for kind in SequenceKind:
-                    if kind in stored:
-                        sequence = uow.sequences.lock(kind)
-                        uow.sequences.save(
-                            sequence.with_start_month(previous=previous, new=month, today=today)
-                        )
+                    sequence = uow.sequences.lock(kind)
+                    uow.sequences.save(
+                        sequence.with_start_month(previous=previous, new=month, today=today)
+                    )
                 uow.company.save(changed)
                 uow.commit()
         return month

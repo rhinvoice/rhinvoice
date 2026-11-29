@@ -17,6 +17,10 @@ before 1.0, minor versions may contain breaking changes.
 - Issuing an invoice, finalising a quote or cancelling an invoice says when the document is the
   first of a new year and which number it gets.
 
+### Fixed
+- Deleting a tax rate that a draft or an article started to use at the same moment no longer
+  ends in a server error; the rate stays, with the usual hint to hide it instead (#105).
+
 ## [0.15.0] – 2026-11-19
 
 ### Added

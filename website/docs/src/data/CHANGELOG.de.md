@@ -18,6 +18,11 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 - Beim Ausstellen einer Rechnung, Fertigstellen eines Angebots oder Stornieren einer Rechnung
   sagt der Dialog, wenn das Dokument das erste eines neuen Jahres ist, und nennt seine Nummer.
 
+### Behoben
+- Das Löschen eines Steuersatzes, den ein Entwurf oder Artikel im selben Moment zu verwenden
+  begann, endet nicht mehr mit einem Serverfehler; der Satz bleibt, mit dem üblichen Hinweis,
+  ihn stattdessen auszublenden (#105).
+
 ## [0.15.0] – 2026-11-19
 
 ### Neu

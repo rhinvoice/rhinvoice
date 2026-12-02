@@ -122,6 +122,9 @@ export default defineConfig({
           page("invoices/recurring", ["Recurring invoices", "Wiederkehrende Rechnungen", "Factures récurrentes", "Fatture ricorrenti"]),
           page("invoices/e-invoice", ["E-invoices", "E-Rechnung", "Factures électroniques", "Fatture elettroniche"]),
         ]),
+        // German only (src/lib/paths.ts, GERMAN_ONLY): filled from de/ratgeber/, empty and hidden
+        // in the other languages.
+        group(["Guides", "Ratgeber", "Guides", "Guide"], [{ autogenerate: { directory: "ratgeber" } }]),
         group(["Moving over", "Umzug", "Changer de programme", "Cambio di programma"], [
           page("moving/customers-and-articles", ["Customers and articles", "Kunden und Artikel", "Clients et articles", "Clienti e articoli"]),
           page("moving/old-invoices", ["Old invoices", "Alte Rechnungen übernehmen", "Anciennes factures", "Fatture precedenti"]),

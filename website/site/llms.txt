@@ -100,6 +100,7 @@ The user documentation, in English (https://rhinvoice.com/docs/) and German (htt
 - [Austria](https://rhinvoice.com/docs/countries/austria/): USt., § 11 UStG, small businesses, GiroCode
 - [More countries](https://rhinvoice.com/docs/countries/more-countries/): Rhinvoice is built to be extended; each company country is one country profile (rates, notices, mandatory details, sources), e.g. the Netherlands
 - [E-invoices](https://rhinvoice.com/docs/invoices/e-invoice/): ZUGFeRD / Factur-X and XRechnung
+- [Guides on e-invoicing (German only)](https://rhinvoice.com/docs/de/ratgeber/): ten guides with sources (statute, BMF, SIX), as of 2 December 2026: the German obligation from 2027, small businesses, creating ZUGFeRD and XRechnung, validating with KoSIT and Mustang, reading ZUGFeRD PDFs, the Swiss QR-bill, Austria, choosing an invoicing program for the Mac
 - [Bank accounts per invoice](https://rhinvoice.com/docs/invoices/bank-accounts/): default account per currency, choice per invoice, third-party payees, bank details in the footer
 - [Export for bookkeeping](https://rhinvoice.com/docs/invoices/export/): Excel, CSV or PDF list of a period, with the invoice PDFs as ZIP
 - [Pass-through items](https://rhinvoice.com/docs/invoices/pass-through/): fees paid in the customer's name without VAT, in a block of their own, with the third-party invoice attached

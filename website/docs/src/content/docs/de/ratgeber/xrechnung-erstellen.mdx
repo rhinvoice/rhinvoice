@@ -1,0 +1,102 @@
+---
+title: "XRechnung erstellen: Leitweg-ID, Pflichtfelder, B2B"
+description: "XRechnung kostenlos erstellen: was die Leitweg-ID ist, welche Felder Pflicht sind und was Sie ohne Leitweg-ID bei Geschäftskunden eintragen. Stand Dezember 2026."
+sidebar:
+  label: XRechnung erstellen
+  order: 3
+faq:
+  - q: Was ist eine XRechnung?
+    a: Der deutsche Standard für E-Rechnungen, eine reine XML-Datei nach EN 16931 mit zusätzlichen deutschen Regeln. Behörden des Bundes verlangen sie grundsätzlich (§ 4 ERechV). Aktuell ist Version 3.0.x.
+  - q: Kann ich eine XRechnung ohne Leitweg-ID erstellen?
+    a: Ja, für Geschäftskunden. Das Feld Käuferreferenz (BT-10) muss gefüllt sein, eine Leitweg-ID braucht es dafür nicht. Tragen Sie zum Beispiel die Bestellnummer oder eine Referenz des Kunden ein. Behörden brauchen dagegen ihre Leitweg-ID.
+  - q: Woher bekomme ich die Leitweg-ID?
+    a: Von der Behörde, die Ihnen den Auftrag erteilt, etwa im Auftrag oder in der Bestellung. Fehlt sie, fragen Sie dort nach. Die Leitweg-ID leitet die Rechnung an die richtige Stelle.
+  - q: Muss ich auch kleine Beträge an Behörden als XRechnung schicken?
+    a: Beim Bund sind Direktaufträge bis 1.000 EUR ausgenommen (§ 3 Abs. 3 ERechV). Länder und Gemeinden haben eigene Regeln, fragen Sie bei der Behörde nach.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine **XRechnung** ist eine reine XML-Datei nach der europäischen Norm EN 16931 mit zusätzlichen deutschen Regeln. Behörden des Bundes verlangen sie grundsätzlich, mit einer **Leitweg-ID** als Adresse. Für Geschäftskunden geht sie auch **ohne Leitweg-ID**: Dann tragen Sie eine andere Käuferreferenz ein, etwa die Bestellnummer.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite fasst die Regeln in Deutschland zusammen, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## Welche Version gilt?
+
+Gültig ist **XRechnung 3.0.x**. Die Koordinierungsstelle für IT-Standards (KoSIT) gibt an, dass Version 3.0 mindestens bis 31. Juli 2027 in Kraft bleibt. Eine Version 4.0 ist angekündigt ([KoSIT, Versionen und Bundles](https://xeinkauf.de/xrechnung/versionen-und-bundles/)).
+
+Eine XRechnung gibt es in zwei Syntaxen, UBL und CII. Inhaltlich sind beide gleich.
+
+## Die Leitweg-ID
+
+Die Leitweg-ID ist die Adresse der Behörde, die die Rechnung erhalten soll. Die E-Rechnungsverordnung des Bundes verlangt sie in jeder Rechnung an den Bund, zusammen mit der Bankverbindung, den Zahlungsbedingungen und Ihrer E-Mail-Adresse ([§ 5 Abs. 1 ERechV](https://www.gesetze-im-internet.de/erechv/__5.html)). Hat Ihnen die Behörde eine Lieferantennummer oder Bestellnummer genannt, gehört auch sie in die Rechnung (§ 5 Abs. 2 ERechV).
+
+Sie bekommen die Leitweg-ID von der Behörde, die den Auftrag erteilt. In der XRechnung steht sie im Feld **Käuferreferenz** (BT-10).
+
+## XRechnung ohne Leitweg-ID
+
+Für Geschäftskunden brauchen Sie keine Leitweg-ID. Die Spezifikation der XRechnung sagt: «Soll XRechnung in anderen Bereichen als B2G verwendet werden (bspw. B2B), dann können hier ebenfalls eigene Käuferreferenzen verwendet werden. Die Verwendung einer Leitweg-ID ist dazu nicht notwendig.»
+
+Das Feld BT-10 muss trotzdem gefüllt sein (Regel BR-DE-15). Tragen Sie ein, was Ihr Kunde wünscht:
+
+- seine **Bestellnummer**
+- eine **Kostenstelle** oder ein Projekt
+- den Namen der **Ansprechperson**
+
+Fehlt die Käuferreferenz, ist das umsatzsteuerlich unbeachtlich (BMF-Schreiben vom 15. Oktober 2025, Rn. 35a). Ein Rechnungsportal oder das Programm des Kunden kann die Datei aber ablehnen.
+
+## Pflichtfelder der XRechnung
+
+Neben den Pflichtangaben nach [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) verlangt die XRechnung zusätzliche Felder. Die wichtigsten Regeln:
+
+| Regel | Was fehlt | Was Sie eintragen |
+|---|---|---|
+| BR-DE-15 | Käuferreferenz (BT-10) | Leitweg-ID oder eine Referenz des Kunden |
+| BR-DE-2, BR-DE-5 bis 7 | Kontakt des Verkäufers | Ansprechperson, Telefon und E-Mail Ihrer Firma |
+| BR-DE-1 | Zahlungsangaben | Zahlungsart, bei Überweisung Ihre IBAN |
+| BR-DE-16 | Steuerkennung des Verkäufers | USt-IdNr. oder Steuernummer |
+| BR-CO-25 | Fälligkeit | Fälligkeitsdatum oder Zahlungsbedingungen |
+
+Die genauen Texte der Regeln stehen in den Prüfregeln der KoSIT ([xrechnung-schematron](https://github.com/itplr-kosit/xrechnung-schematron)). Was die Meldungen bedeuten: [E-Rechnung prüfen](/docs/de/ratgeber/e-rechnung-pruefen/).
+
+## Schritt für Schritt an eine Behörde
+
+<Steps>
+
+1. **Leitweg-ID erfragen** und beim Kunden hinterlegen.
+
+2. **Stammdaten prüfen**: Telefon und E-Mail Ihrer Firma, Bankverbindung, USt-IdNr. oder Steuernummer.
+
+3. **Rechnung ausstellen** und die XRechnung als XML-Datei erzeugen.
+
+4. **Prüfen** mit dem KoSIT-Validator. Ein Bericht ohne Fehler heisst, dass die Datei die Regeln der XRechnung erfüllt.
+
+5. **Einreichen.** Der Bund nimmt Rechnungen über seine Rechnungseingangsplattformen an, ZRE und OZG-RE ([§ 4 Abs. 3 ERechV](https://www.gesetze-im-internet.de/erechv/__4.html)). Länder und Gemeinden haben eigene Portale, die Behörde nennt Ihnen den Weg.
+
+</Steps>
+
+Direktaufträge des Bundes bis 1.000 EUR sind von der Pflicht zur elektronischen Rechnung ausgenommen ([§ 3 Abs. 3 ERechV](https://www.gesetze-im-internet.de/erechv/__3.html)).
+
+## XRechnung oder ZUGFeRD?
+
+| | XRechnung | ZUGFeRD (EN 16931) |
+|---|---|---|
+| Datei | nur XML | PDF/A-3 mit eingebetteter XML |
+| für Menschen lesbar | nur mit einem Anzeigeprogramm | ja, als PDF |
+| üblich bei | Behörden | Geschäftskunden |
+| E-Rechnung nach § 14 UStG | ja | ja |
+
+Für Geschäftskunden ist ZUGFeRD oft bequemer, weil der Kunde ein gewohntes PDF bekommt: [ZUGFeRD-Rechnung erstellen](/docs/de/ratgeber/zugferd-rechnung-erstellen/).
+
+## XRechnung mit Rhinvoice
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm. Zu jeder ausgestellten Rechnung laden Sie die **XRechnung 3.0** (Syntax CII) als XML-Datei herunter. Die Leitweg-ID tragen Sie einmal beim Kunden ein, im Feld *Leitweg-ID oder feste Käuferreferenz*. Fehlt sie, nimmt Rhinvoice die *Referenz* der Rechnung. Was der XRechnung fehlt, nennt Rhinvoice vor dem Ausstellen. Bei jeder Änderung am Programm prüft der KoSIT-Validator Musterrechnungen für jeden Steuerfall. Rechnungen an Behörden reichen Sie selbst über das Portal ein, Rhinvoice versendet nicht über Peppol. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Details: [E-Rechnung in Rhinvoice](/docs/de/invoices/e-invoice/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

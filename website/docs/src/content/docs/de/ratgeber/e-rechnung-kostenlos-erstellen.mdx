@@ -1,0 +1,96 @@
+---
+title: "E-Rechnung kostenlos erstellen: so geht es"
+description: "E-Rechnung kostenlos erstellen, als ZUGFeRD oder XRechnung: welche Angaben nötig sind, warum ein normales PDF nicht reicht, Schritt für Schritt."
+sidebar:
+  label: E-Rechnung kostenlos erstellen
+  order: 1
+faq:
+  - q: Kann ich eine E-Rechnung kostenlos erstellen?
+    a: Ja. Sie brauchen ein Programm, das eine XRechnung oder eine ZUGFeRD-Rechnung im Profil EN 16931 erzeugt. Es gibt kostenlose Open-Source-Programme dafür. Ein Textprogramm oder ein normales PDF reicht nicht.
+  - q: Kann ich aus einem PDF eine E-Rechnung machen?
+    a: Nicht einfach durch Umwandeln. Eine E-Rechnung braucht die Rechnungsdaten als strukturierte XML-Datei. Diese Daten müssen aus Ihrem Rechnungsprogramm kommen oder neu erfasst werden. Bei ZUGFeRD steckt die XML-Datei im PDF und zählt bei Abweichungen vor dem Bild.
+  - q: Welches Format soll ich wählen, ZUGFeRD oder XRechnung?
+    a: Für Geschäftskunden meist ZUGFeRD im Profil EN 16931. Der Kunde bekommt ein normales PDF, seine Buchhaltung liest die Daten direkt. Behörden verlangen in der Regel die XRechnung.
+  - q: Muss der Kunde zustimmen, wenn ich eine E-Rechnung schicke?
+    a: Nein. Für eine E-Rechnung an ein inländisches Unternehmen braucht es keine Zustimmung (§ 14 Abs. 1 Satz 5 UStG). Für ein normales PDF ohne E-Rechnung braucht es sie, sie kann aber formlos sein.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine E-Rechnung erstellen Sie kostenlos mit einem Programm, das die Rechnungsdaten als **XRechnung** (XML-Datei) oder als **ZUGFeRD-Rechnung** (PDF mit eingebetteter XML-Datei) ausgibt, nach der europäischen Norm **EN 16931**. Ein PDF aus einem Textprogramm ist keine E-Rechnung, auch wenn es elektronisch verschickt wird. Unten finden Sie die nötigen Angaben und die Schritte von der ersten Rechnung bis zur Aufbewahrung.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite fasst die Regeln in Deutschland zusammen, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## Was eine E-Rechnung ist
+
+Das Gesetz sagt: «Eine elektronische Rechnung ist eine Rechnung, die in einem strukturierten elektronischen Format ausgestellt, übermittelt und empfangen wird und eine elektronische Verarbeitung ermöglicht.» ([§ 14 Abs. 1 Satz 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)) Das Format muss der Norm EN 16931 entsprechen.
+
+| Datei | E-Rechnung? |
+|---|---|
+| XRechnung (XML-Datei) | ja |
+| ZUGFeRD ab Version 2.0.1, zum Beispiel im Profil EN 16931 oder XRECHNUNG | ja |
+| ZUGFeRD in den Profilen MINIMUM oder BASIC-WL | nein |
+| PDF aus Word, einer Tabelle oder einem Rechnungsprogramm ohne eingebettete Daten | nein, das ist eine «sonstige Rechnung» |
+| eingescannte Papierrechnung, Foto | nein |
+
+Quelle für die ZUGFeRD-Profile: BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.1 Abs. 14 UStAE.
+
+Ab wann Sie E-Rechnungen ausstellen müssen, steht unter [E-Rechnung Pflicht 2027](/docs/de/ratgeber/e-rechnung-pflicht-2027/). Kleinunternehmer müssen es nie: [E-Rechnung für Kleinunternehmer](/docs/de/ratgeber/e-rechnung-kleinunternehmer/).
+
+## E-Rechnung aus einem PDF erstellen?
+
+Ein fertiges PDF lässt sich nicht einfach in eine E-Rechnung umwandeln. Die E-Rechnung besteht aus **Daten in festen Feldern**: Rechnungsnummer, Datum, Käufer, jede Position mit Menge, Preis und Steuersatz, Summen pro Steuersatz, Bankverbindung. Ein PDF enthält diese Daten nur als Bild oder Text, ohne Feldnamen.
+
+Wer aus einem PDF eine E-Rechnung machen will, muss die Daten deshalb noch einmal erfassen oder sie direkt aus dem Rechnungsprogramm nehmen. Bei ZUGFeRD gilt dabei: Weichen PDF-Bild und XML-Daten voneinander ab, gehen die XML-Daten vor (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.4 Abs. 3 UStAE). Bild und Daten sollten deshalb aus derselben Quelle stammen. Am sichersten erstellt das Rechnungsprogramm beides in einem Schritt.
+
+## Welche Angaben eine E-Rechnung braucht
+
+Eine E-Rechnung enthält dieselben **Pflichtangaben** wie jede Rechnung ([§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)), alle im strukturierten Teil:
+
+- vollständiger Name und Anschrift von Ihnen und vom Kunden
+- Ihre Steuernummer oder USt-IdNr.
+- Ausstellungsdatum und fortlaufende Rechnungsnummer
+- Menge und Art der Lieferung oder Umfang und Art der Leistung
+- Datum der Leistung
+- Entgelt nach Steuersätzen getrennt, Steuersatz und Steuerbetrag, oder ein Hinweis auf die Steuerbefreiung
+
+Die Norm EN 16931 verlangt einige Angaben zusätzlich, zum Beispiel einen **Grund bei steuerbefreiten Positionen** und **Fälligkeit oder Zahlungsbedingungen**, wenn ein Betrag offen ist. Für die XRechnung kommen weitere hinzu: eine **Käuferreferenz** (bei Behörden die Leitweg-ID), Ihre **E-Mail und Telefonnummer** und die **Zahlungsangaben**. Mehr dazu: [XRechnung erstellen](/docs/de/ratgeber/xrechnung-erstellen/).
+
+## Schritt für Schritt
+
+<Steps>
+
+1. **Stammdaten vollständig machen.** Ihre Adresse, USt-IdNr. oder Steuernummer, E-Mail, Telefon und Bankverbindung. Bei Kunden die vollständige Adresse und, bei Behörden, die Leitweg-ID.
+
+2. **Format wählen.** Für Geschäftskunden ZUGFeRD im Profil EN 16931: Der Kunde sieht ein gewohntes PDF, seine Buchhaltung liest die Daten. Für Behörden die XRechnung. Mehr zu ZUGFeRD: [ZUGFeRD-Rechnung erstellen](/docs/de/ratgeber/zugferd-rechnung-erstellen/).
+
+3. **Rechnung erstellen.** Positionen, Steuersätze und Leistungsdatum erfassen und die Rechnung ausstellen. Das Programm erzeugt PDF und XML aus denselben Daten.
+
+4. **Prüfen.** Testen Sie die ersten Rechnungen mit einem kostenlosen Prüfprogramm wie dem KoSIT-Validator oder Mustang. Ein Bericht ohne Fehler zeigt, dass die Datei der Norm entspricht: [E-Rechnung prüfen](/docs/de/ratgeber/e-rechnung-pruefen/).
+
+5. **Verschicken.** Per E-Mail als Anhang genügt. Für eine E-Rechnung an ein inländisches Unternehmen braucht es keine Zustimmung, denn für diese Rechnungen ist die E-Rechnung der gesetzliche Regelfall ([§ 14 Abs. 1 Satz 5 und Abs. 2 Satz 2 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)). Behörden nehmen Rechnungen meist über ihr eigenes Portal an.
+
+6. **Aufbewahren.** Bewahren Sie die E-Rechnung acht Jahre unverändert auf ([§ 14b Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html)), mindestens ihren strukturierten Teil (BMF-Schreiben vom 15. Oktober 2025, Rn. 60).
+
+</Steps>
+
+## Worauf Sie bei kostenloser Software achten
+
+- **Profil EN 16931 oder XRechnung.** Programme, die nur MINIMUM oder BASIC-WL schreiben, erzeugen keine E-Rechnung im Sinn des Gesetzes.
+- **Aktuelle Version.** Gültig ist XRechnung 3.0.x, mindestens bis 31. Juli 2027 ([KoSIT, Versionen und Bundles](https://xeinkauf.de/xrechnung/versionen-und-bundles/)).
+- **Geprüfte Ausgabe.** Fragen Sie, ob und womit das Programm seine Dateien prüft.
+- **Unveränderbarkeit.** Eine ausgestellte Rechnung darf sich nicht mehr ändern. Korrekturen gehen über eine Stornorechnung.
+- **Ihre Daten bleiben Ihre.** Achten Sie auf einen Export und ein Backup, damit Sie Ihre Rechnungen acht Jahre lang lesen können, auch wenn Sie das Programm wechseln.
+
+## Kostenlos mit Rhinvoice
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm (Lizenz AGPL) für Deutschland, Österreich, die Schweiz und Liechtenstein. Es läuft auf Ihrem eigenen Computer unter Windows und macOS oder mit Docker auf einem Server. Jedes PDF einer ausgestellten Rechnung ist ein PDF/A-3b mit eingebetteter **ZUGFeRD-Rechnung im Profil EN 16931**. Für Behörden laden Sie zusätzlich die **XRechnung 3.0** als XML herunter. Fehlt eine Angabe für die E-Rechnung, nennt Rhinvoice sie vor dem Ausstellen. Bei jeder Änderung am Programm prüfen der KoSIT-Validator und Mustang Musterrechnungen für jeden Steuerfall. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Wie Rhinvoice E-Rechnungen erstellt: [E-Rechnung in Rhinvoice](/docs/de/invoices/e-invoice/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

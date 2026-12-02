@@ -91,8 +91,20 @@ def wait_for_rows(window: Any) -> int:  # noqa: ANN401 - pywebview's window
     return rows
 
 
+def wait_for_page(window: Any) -> bool:  # noqa: ANN401 - pywebview's window
+    """Wait until the page has loaded; a script run before that never reaches the server."""
+    deadline = time.monotonic() + WAIT_SECONDS
+    while time.monotonic() < deadline:
+        if evaluate(window, "document.readyState") == "complete":
+            return True
+        time.sleep(1)
+    return False
+
+
 def check(window: Any, address: str, email: str, password: str) -> str | None:  # noqa: ANN401
     """Return what is wrong, None if every row leads to its own document."""
+    if not wait_for_page(window):
+        return f"the login page did not load within {WAIT_SECONDS} s"
     credentials = json.dumps({"email": email, "password": password})
     status = evaluate(window, LOG_IN % credentials)
     if status != 200:  # noqa: PLR2004 - HTTP

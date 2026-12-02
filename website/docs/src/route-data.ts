@@ -5,7 +5,7 @@
  */
 import { defineRouteMiddleware, type StarlightRouteData } from "@astrojs/starlight/route-data";
 
-import { LANGUAGES, languageOf } from "./lib/paths";
+import { isGermanOnly, LANGUAGES, languageOf } from "./lib/paths";
 import { words } from "./lib/ui";
 
 const SITE = "https://rhinvoice.com";
@@ -43,7 +43,7 @@ function currentGroup(entries: Entry[]): Group | undefined {
   return undefined;
 }
 
-function structuredData(route: StarlightRouteData, url: string): object[] {
+function structuredData(route: StarlightRouteData, url: string, guide: boolean): object[] {
   const { entry, lang, siteTitleHref, lastUpdated } = route;
   const docsHome = new URL(siteTitleHref, SITE).href;
   const { docsName } = words(lang);
@@ -60,7 +60,8 @@ function structuredData(route: StarlightRouteData, url: string): object[] {
   const data: object[] = [
     {
       "@context": "https://schema.org",
-      "@type": "TechArticle",
+      // A guide explains a topic and mentions Rhinvoice; the other pages document Rhinvoice.
+      "@type": guide ? "Article" : "TechArticle",
       headline: entry.data.title,
       description: entry.data.description,
       inLanguage: lang,
@@ -68,7 +69,7 @@ function structuredData(route: StarlightRouteData, url: string): object[] {
       ...(lastUpdated === undefined ? {} : { dateModified: lastUpdated.toISOString() }),
       author: PUBLISHER,
       publisher: PUBLISHER,
-      about: SOFTWARE,
+      ...(guide ? { mentions: SOFTWARE } : { about: SOFTWARE }),
       isPartOf: { "@type": "WebSite", name: docsName, url: docsHome },
     },
     {
@@ -109,8 +110,15 @@ export const onRequest = defineRouteMiddleware((context) => {
       tag.attrs.content = ogLocale;
     }
   }
+  const germanOnly = isGermanOnly(context.url.pathname);
+  if (germanOnly) {
+    // Starlight names the page in every language; a German-only page has no twin to point to.
+    route.head = route.head.filter(
+      (tag) => !(tag.tag === "link" && tag.attrs?.rel === "alternate" && tag.attrs.hreflang !== "de"),
+    );
+  }
   route.head.push(
-    ...LANGUAGES.filter((other) => other !== lang).map((other) => ({
+    ...LANGUAGES.filter((other) => other !== lang && !germanOnly).map((other) => ({
       tag: "meta" as const,
       attrs: { property: "og:locale:alternate", content: words(other).ogLocale },
     })),
@@ -120,7 +128,7 @@ export const onRequest = defineRouteMiddleware((context) => {
       tag: "script",
       attrs: { type: "application/ld+json" },
       // "<" never reaches the HTML parser as a tag start inside the script.
-      content: JSON.stringify(structuredData(route, url)).replaceAll("<", "\\u003c"),
+      content: JSON.stringify(structuredData(route, url, germanOnly)).replaceAll("<", "\\u003c"),
     },
   );
 });

@@ -32,6 +32,9 @@ DESCRIPTION_RANGE = (110, 170)
 FAQ_MIN = 3
 # Languages below /docs/<code>/: every English page exists in each of them too.
 LANGUAGES = {"de": "German", "fr": "French", "it": "Italian"}
+# Folders below de/ that exist in German only (GERMAN_ONLY in src/lib/paths.ts): the guides on
+# e-invoicing explain the law, and an unchecked translation of legal text is a risk.
+GERMAN_ONLY = ("ratgeber",)
 # Drafts are not published.
 FORBIDDEN = re.compile(r"\b(TODO|TBD|lorem)\b", re.IGNORECASE)
 
@@ -83,7 +86,8 @@ def check_content() -> list[str]:
         translated = in_language(lang)
         for missing in sorted(english - translated):
             problems.append(f"{lang}/{missing}: the {LANGUAGES[lang]} page is missing")
-        for missing in sorted(translated - english):
+        german_only = {p for p in translated if lang == "de" and p.parts[0] in GERMAN_ONLY}
+        for missing in sorted(translated - english - german_only):
             problems.append(f"{lang}/{missing}: the English page is missing")
     for page in pages:
         name = page.relative_to(CONTENT)

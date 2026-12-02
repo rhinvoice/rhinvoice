@@ -1,0 +1,128 @@
+---
+title: "E-Rechnung prüfen: kostenlose Validatoren und Meldungen"
+description: E-Rechnung kostenlos prüfen mit KoSIT-Validator und Mustang, auch ZUGFeRD-PDFs. Was Meldungen wie BR-DE-15 oder BR-CO-10 bedeuten und welche Fehler zählen.
+sidebar:
+  label: E-Rechnung prüfen
+  order: 6
+faq:
+  - q: Wie kann ich eine E-Rechnung kostenlos prüfen?
+    a: Mit dem KoSIT-Validator für XRechnung und EN 16931 oder mit Mustang für ZUGFeRD-PDFs. Beide sind kostenlos und Open Source und laufen mit Java auf Ihrem Computer. Ihre Rechnung verlässt dabei den Computer nicht.
+  - q: Ist eine E-Rechnung mit Fehlern im Prüfbericht ungültig?
+    a: Nicht immer. Ist die Datei technisch kaputt, ist sie keine E-Rechnung. Ein Verstoss gegen eine Geschäftsregel zählt umsatzsteuerlich nur, wenn eine Pflichtangabe nach § 14 Abs. 4 UStG betroffen ist (BMF-Schreiben vom 15. Oktober 2025, Rn. 35a). Der Empfänger kann die Datei trotzdem ablehnen.
+  - q: Was bedeutet BR-DE-15?
+    a: Die XRechnung hat keine Käuferreferenz (BT-10). Tragen Sie bei Behörden die Leitweg-ID ein, bei Geschäftskunden eine Referenz wie die Bestellnummer.
+  - q: Prüft Mustang auch das PDF?
+    a: Ja. Mustang prüft bei einer ZUGFeRD-Rechnung die eingebettete XML-Datei und, mit veraPDF, ob das PDF ein gültiges PDF/A-3 ist.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine E-Rechnung prüfen Sie kostenlos mit zwei Open-Source-Programmen: dem **KoSIT-Validator** für XRechnung und EN 16931 und **Mustang** für ZUGFeRD-PDFs. Beide melden jeden Verstoss mit einer Regelnummer wie `BR-DE-15`. Unten steht, wie Sie sie verwenden und was die häufigsten Meldungen bedeuten.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite beschreibt die Prüfprogramme und die Regeln in Deutschland, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## Die zwei Prüfprogramme
+
+| | KoSIT-Validator | Mustang |
+|---|---|---|
+| prüft | XRechnung und EN 16931 (XML) | ZUGFeRD und Factur-X (PDF und XML), XRechnung |
+| prüft das PDF/A-3 | nein | ja, mit veraPDF |
+| Herausgeber | Koordinierungsstelle für IT-Standards (KoSIT) | Open-Source-Projekt Mustang |
+| Quelle | [itplr-kosit/validator](https://github.com/itplr-kosit/validator) mit der [Konfiguration für XRechnung](https://github.com/itplr-kosit/validator-configuration-xrechnung) | [mustangproject.org](https://www.mustangproject.org/) |
+
+Beide laufen mit **Java** auf Ihrem eigenen Computer. Die Rechnung wird dabei nicht hochgeladen.
+
+## XRechnung mit dem KoSIT-Validator prüfen
+
+<Steps>
+
+1. Installieren Sie Java, falls es fehlt.
+
+2. Laden Sie den Validator (eine `.jar`-Datei) und die Konfiguration für XRechnung von GitHub und entpacken Sie die Konfiguration in denselben Ordner.
+
+3. Prüfen Sie Ihre Rechnung im Terminal:
+
+   ```bash
+   java -jar validator.jar -s scenarios.xml -r . -h rechnung.xml
+   ```
+
+   Ersetzen Sie `validator.jar` durch den Namen der geladenen Datei.
+
+4. Öffnen Sie den HTML-Bericht, der neben der Rechnung entsteht. Er empfiehlt, die Datei anzunehmen oder abzulehnen, und listet jede Meldung mit Regelnummer und Text.
+
+</Steps>
+
+## ZUGFeRD-PDF mit Mustang prüfen
+
+<Steps>
+
+1. Laden Sie das Kommandozeilenprogramm von [mustangproject.org](https://www.mustangproject.org/).
+
+2. Prüfen Sie das PDF:
+
+   ```bash
+   java -jar Mustang-CLI.jar --action validate --source rechnung.pdf
+   ```
+
+   Ersetzen Sie `Mustang-CLI.jar` durch den Namen der geladenen Datei.
+
+3. Mustang listet die Meldungen zum PDF/A-3 und zur XML-Datei und fasst am Ende zusammen, ob die Datei gültig ist.
+
+</Steps>
+
+## Was die Meldungen bedeuten
+
+Die Regelnummer sagt, woher eine Regel stammt:
+
+| Beginn | Herkunft |
+|---|---|
+| `BR-` und `BR-CO-` | Grundregeln der Norm EN 16931 |
+| `BR-S-`, `BR-E-`, `BR-AE-`, `BR-O-` … | Regeln je Steuerkategorie (normal, steuerbefreit, Reverse Charge, nicht steuerbar) |
+| `BR-DE-` | deutsche Zusatzregeln der XRechnung |
+| `PEPPOL-EN16931-R` | Regeln des Peppol-Netzwerks |
+
+Die häufigsten Meldungen:
+
+| Regel | Bedeutung | Was Sie tun |
+|---|---|---|
+| BR-DE-15 | Käuferreferenz (BT-10) fehlt | Leitweg-ID oder Referenz des Kunden eintragen: [XRechnung erstellen](/docs/de/ratgeber/xrechnung-erstellen/) |
+| BR-DE-1 | Zahlungsangaben (BG-16) fehlen | Zahlungsart und IBAN angeben |
+| BR-DE-2, BR-DE-5 bis 7 | Kontakt des Verkäufers fehlt | Ansprechperson, Telefon, E-Mail Ihrer Firma ergänzen |
+| BR-DE-16 | USt-IdNr. oder Steuernummer des Verkäufers fehlt | in den Firmendaten ergänzen |
+| BR-CO-10 | Summe der Positionen stimmt nicht mit der Nettosumme überein | Rechenweg im Programm prüfen |
+| BR-CO-15 | Brutto ist nicht Netto plus Steuer | Rundung prüfen, die Steuer wird pro Steuersatz gerechnet |
+| BR-CO-17 | Steuerbetrag passt nicht zu Bemessungsgrundlage mal Satz | Rundung auf zwei Stellen pro Steuersatz |
+| BR-CO-25 | Fälligkeit fehlt bei offenem Betrag | Fälligkeitsdatum oder Zahlungsbedingungen angeben |
+| BR-16 | keine Position | mindestens eine Position erfassen |
+| BR-E-10 | steuerbefreit ohne Grund | Befreiungsgrund angeben, bei Kleinunternehmern den Hinweis auf § 19 UStG |
+| BR-AE-10 | Reverse Charge ohne Grund | Befreiungsgrund «Reverse charge» angeben |
+
+Die genauen Texte stehen in den Regeldateien der [KoSIT](https://github.com/itplr-kosit/xrechnung-schematron) und der [EN 16931](https://github.com/ConnectingEurope/eInvoicing-EN16931).
+
+## Welche Fehler zählen?
+
+Das BMF unterscheidet zwei Arten (BMF-Schreiben vom 15. Oktober 2025, Rn. 6a, 6b und 35a):
+
+- **Formatfehler**: Die Datei lässt sich nicht als E-Rechnung lesen, zum Beispiel weil die XML-Datei kaputt ist. Dann ist sie umsatzsteuerlich nur eine «sonstige Rechnung».
+- **Geschäftsregelfehler**: Die Datei ist lesbar, verletzt aber eine Regel. Das zählt nur, wenn eine Pflichtangabe nach [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) betroffen ist. Eine fehlende Käuferreferenz (BT-10) zum Beispiel ist umsatzsteuerlich unbeachtlich.
+
+Der Empfänger oder ein Behördenportal kann eine Datei mit Fehlern trotzdem zurückweisen. Bewahren Sie den Prüfbericht auf, er zeigt später, was die Datei enthielt.
+
+## Wann prüfen?
+
+- Bei den **ersten Rechnungen** mit einem neuen Programm, für jeden Fall, den Sie haben: Inland, Reverse Charge, Kleinunternehmer, mit Rabatt.
+- Wenn ein Kunde eine Rechnung **zurückweist**.
+- Nach einem **Update** des Programms, wenn es Ihnen wichtig ist.
+
+## Wie Rhinvoice prüft
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm. Bei jeder Änderung am Programm laufen Musterrechnungen für jeden Steuerfall durch den **KoSIT-Validator** (EN 16931 und XRechnung) und als PDF durch **Mustang** (ZUGFeRD und PDF/A-3 mit veraPDF). Auch Warnungen gelten dabei als Fehler. Vor dem Ausstellen nennt Rhinvoice, welche Angabe der E-Rechnung fehlt. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Details: [E-Rechnung in Rhinvoice](/docs/de/invoices/e-invoice/). Weiter: [ZUGFeRD-Rechnung erstellen](/docs/de/ratgeber/zugferd-rechnung-erstellen/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

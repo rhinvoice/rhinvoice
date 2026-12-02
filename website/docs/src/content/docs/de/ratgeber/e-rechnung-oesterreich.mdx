@@ -1,0 +1,84 @@
+---
+title: "E-Rechnung in Österreich: Pflicht an den Bund, B2B freiwillig"
+description: "E-Rechnung in Österreich: seit 2014 Pflicht für Rechnungen an den Bund über USP oder PEPPOL, zwischen Firmen freiwillig. Formate, Zustimmung, Stand Dezember 2026."
+sidebar:
+  label: E-Rechnung in Österreich
+  order: 9
+faq:
+  - q: Gibt es in Österreich eine E-Rechnungspflicht zwischen Firmen?
+    a: Nein, Stand 2. Dezember 2026. Pflicht ist die strukturierte E-Rechnung nur für Rechnungen an Bundesdienststellen. Zwischen Firmen gilt eine elektronische Rechnung, wenn der Empfänger zustimmt (§ 11 Abs. 2 UStG 1994).
+  - q: Wie schicke ich eine E-Rechnung an den Bund?
+    a: Als strukturierte Datei im Format ebInterface oder PEPPOL UBL, hochgeladen über das Unternehmensserviceportal (USP) oder übermittelt über das PEPPOL-Netzwerk. Ein PDF genügt dafür nicht.
+  - q: Muss ich als österreichische Firma deutsche E-Rechnungen empfangen?
+    a: Die deutsche Empfangspflicht gilt für Unternehmen in Deutschland. Rechnet ein deutscher Lieferant an Sie ab, ist das keine inländische Rechnung im Sinn der deutschen Regel, er darf also auch ein PDF schicken.
+  - q: Kommt eine E-Rechnungspflicht durch die EU?
+    a: Die EU-Richtlinie 2025/516 (ViDA) sieht für grenzüberschreitende Leistungen zwischen Unternehmen in der EU ab 2030 E-Rechnungen und digitale Meldungen vor. Einen Termin für eine österreichische Pflicht im Inland gibt es nicht.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+In Österreich ist die strukturierte E-Rechnung **seit 1. Jänner 2014 Pflicht für Rechnungen an Bundesdienststellen**, über das Unternehmensserviceportal (USP) oder PEPPOL. **Zwischen Firmen ist sie freiwillig**: Eine elektronische Rechnung gilt als Rechnung, wenn der Empfänger zustimmt. Eine Pflicht für Rechnungen zwischen Firmen ist nicht beschlossen, Stand 2. Dezember 2026.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite fasst die Regeln in Österreich zusammen, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## Rechnungen an den Bund
+
+«Seit 1. Jänner 2014 ist die e-Rechnung an Bundesdienststellen verpflichtend» ([USP, E-Rechnung an die öffentliche Verwaltung](https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/weitere-informationen-zur-umsatzsteuer/vorsteuerabzug-und-rechnung/e-rechnung-an-die-oeffentliche-verwaltung.html)). Grundlage ist § 5 IKT-Konsolidierungsgesetz.
+
+| Frage | Antwort |
+|---|---|
+| Wer? | Lieferanten von Bundesdienststellen |
+| Was? | Rechnungen ausschliesslich in elektronisch strukturierter Form |
+| Formate | ebInterface oder PEPPOL UBL ([erechnung.gv.at, Formate](https://www.erechnung.gv.at/erb/tec_formats)) |
+| Weg | Upload im USP oder Übermittlung über PEPPOL |
+| ausländische Lieferanten | nach Massgabe der technischen Möglichkeiten |
+
+Ein PDF, auch eines mit eingebetteter ZUGFeRD-Rechnung, genügt für den Bund nicht. Für Länder und Gemeinden fragen Sie bei der Stelle nach, die den Auftrag erteilt.
+
+## Rechnungen zwischen Firmen
+
+Eine elektronische Rechnung ist zulässig, wenn der Empfänger zustimmt: «Als Rechnung gilt auch eine elektronische Rechnung, sofern der Empfänger dieser Art der Rechnungsausstellung zustimmt.» ([§ 11 Abs. 2 UStG 1994](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004873&Paragraf=11)) Die Zustimmung kann formlos sein.
+
+Ein bestimmtes Format schreibt das Gesetz dabei nicht vor. Ein PDF per E-Mail ist ebenso eine elektronische Rechnung wie eine ZUGFeRD-Rechnung. Eine Pflicht zur strukturierten E-Rechnung zwischen Firmen enthält das Gesetz nicht.
+
+Lesen Sie Meldungen über angebliche Termine 2027 oder 2028 für Österreich kritisch. Eine Ankündigung des Finanzministeriums dazu ist uns nicht bekannt.
+
+## Was kommt mit der EU (ViDA)?
+
+Die EU hat 2025 das Paket «MwSt im digitalen Zeitalter» (VAT in the Digital Age, ViDA) beschlossen, [Richtlinie (EU) 2025/516](https://eur-lex.europa.eu/eli/dir/2025/516/oj):
+
+- Mitgliedstaaten dürfen seither eine E-Rechnungspflicht im Inland einführen, ohne die EU um Erlaubnis zu fragen.
+- Für **grenzüberschreitende Leistungen zwischen Unternehmen in der EU** sind ab 2030 E-Rechnungen und digitale Meldungen vorgesehen.
+
+Österreich hat noch keinen nationalen Termin festgelegt.
+
+## Pflichtangaben einer österreichischen Rechnung
+
+Ob auf Papier, als PDF oder als E-Rechnung, die Pflichtangaben sind dieselben ([§ 11 Abs. 1 Z 3 UStG 1994](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004873&Paragraf=11)):
+
+- Name und Anschrift von Ihnen und vom Kunden
+- Menge und handelsübliche Bezeichnung der Waren oder Art und Umfang der Leistung
+- Tag oder Zeitraum der Lieferung oder Leistung
+- Entgelt und Steuersatz, Steuerbetrag
+- Ausstellungsdatum und fortlaufende Nummer
+- Ihre UID
+- bei Rechnungen über 10.000 EUR an inländische Firmen auch die UID des Kunden
+
+Für **Kleinbetragsrechnungen bis 400 EUR** brutto genügen weniger Angaben (§ 11 Abs. 6 UStG 1994). Rechnungen bewahren Sie **sieben Jahre** auf (§ 132 BAO).
+
+## Lieferungen nach Deutschland
+
+Die deutsche Pflicht gilt nur, wenn Lieferant **und** Empfänger in Deutschland ansässig sind ([§ 14 Abs. 2 Satz 2 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)). Eine österreichische Firma muss ihren deutschen Kunden also keine E-Rechnung schicken. Viele deutsche Firmen verarbeiten E-Rechnungen aber automatisch, eine ZUGFeRD-Rechnung erleichtert ihnen das. Wie die deutsche Pflicht aussieht: [E-Rechnung Pflicht 2027](/docs/de/ratgeber/e-rechnung-pflicht-2027/).
+
+## E-Rechnungen mit Rhinvoice in Österreich
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm für Österreich, Deutschland, die Schweiz und Liechtenstein. Eine österreichische Rechnung mit Rhinvoice hat 20 %, 10 % oder 13 % USt., Ihre UID und einen GiroCode. Mit der Oberflächensprache *Deutsch (Österreich)* schreibt Rhinvoice «Jänner». In jedem PDF einer ausgestellten Rechnung steckt eine ZUGFeRD-Rechnung (EN 16931), sofern die nötigen Angaben vollständig sind. **ebInterface und PEPPOL unterstützt Rhinvoice nicht**: Für Rechnungen an den Bund ist es deshalb nicht geeignet. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [at.rhinvoice.com](https://at.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Mehr: [Rechnungen in Österreich](/docs/de/countries/austria/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

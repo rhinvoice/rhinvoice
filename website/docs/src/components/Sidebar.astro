@@ -1,6 +1,7 @@
 ---
 // The navigation as in the first draft: groups under small labels, always open, the countries
 // with their code in front (`attrs: { "data-code": "CH" }` in astro.config.mjs).
+// A group without pages in this language (the German-only guides) is left out.
 // Starlight's own footer of the phone menu; it shows the components overridden here.
 import MobileMenuFooter from "@astrojs/starlight/components/MobileMenuFooter.astro";
 
@@ -18,7 +19,7 @@ function code(link: Link): string | undefined {
 
 <nav class="docs-nav">
   {
-    sidebar.map((entry) =>
+    sidebar.filter((entry) => entry.type === "link" || entry.entries.length > 0).map((entry) =>
       entry.type === "link" ? (
         <ul>
           <li>

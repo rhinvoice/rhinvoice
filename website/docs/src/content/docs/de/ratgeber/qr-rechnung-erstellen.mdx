@@ -1,0 +1,104 @@
+---
+title: "QR-Rechnung erstellen (Schweiz): QR-IBAN, Referenz, Angaben"
+description: "QR-Rechnung in der Schweiz kostenlos erstellen: was in den Zahlteil gehört, QR-IBAN mit QR-Referenz oder IBAN mit SCOR, CHF und EUR, neue Regeln seit November 2026."
+sidebar:
+  label: QR-Rechnung erstellen (Schweiz)
+  order: 8
+faq:
+  - q: Brauche ich für die QR-Rechnung eine QR-IBAN?
+    a: Nein. Mit einer normalen IBAN geht die QR-Rechnung mit Creditor Reference (SCOR, beginnt mit RF) oder ohne Referenz. Eine QR-IBAN brauchen Sie nur, wenn Sie mit der 27-stelligen QR-Referenz arbeiten wollen, und die geht nur in CHF.
+  - q: Kann ich eine QR-Rechnung in Euro erstellen?
+    a: Ja, mit einer normalen IBAN eines Schweizer oder Liechtensteiner Kontos, mit SCOR-Referenz oder ohne Referenz. Seit den Implementation Guidelines 2.4 von SIX (gültig ab 14. November 2026) sind QR-IBAN und QR-Referenz nur noch für CHF vorgesehen.
+  - q: Woran erkenne ich eine QR-IBAN?
+    a: An der Institutsidentifikation, den Stellen 5 bis 9 der IBAN. Liegt sie zwischen 30000 und 31999, ist es eine QR-IBAN. Ihre Bank gibt sie Ihnen zusätzlich zur normalen IBAN.
+  - q: Ist die QR-Rechnung eine E-Rechnung?
+    a: Nein. Die QR-Rechnung ist ein Zahlteil mit QR-Code für die Zahlung. Eine E-Rechnung enthält die ganze Rechnung als strukturierte Daten. In der Schweiz ist die E-Rechnung freiwillig, beides lässt sich aber kombinieren.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine **QR-Rechnung** ist eine Rechnung mit dem **QR-Zahlteil** nach den Implementation Guidelines von SIX. Sie brauchen dafür ein Konto mit **Schweizer oder Liechtensteiner IBAN**, die Währung **CHF oder EUR** und eine strukturierte Adresse. Mit einer **QR-IBAN** verwenden Sie die 27-stellige **QR-Referenz**, nur in CHF. Mit einer normalen **IBAN** die **SCOR-Referenz** (RF…) oder keine Referenz.
+
+<Aside type="note" title="Stand: Dezember 2026">
+Diese Seite folgt den Implementation Guidelines QR-bill von SIX, Version 2.3 und 2.4, Stand 2. Dezember 2026.
+</Aside>
+
+## Seit wann gibt es nur noch die QR-Rechnung?
+
+Die QR-Rechnung hat die roten und orangen Einzahlungsscheine abgelöst. Seit 1. Oktober 2022 werden die alten Einzahlungsscheine nicht mehr verarbeitet ([SIX, QR-Rechnung](https://www.six-group.com/de/products-services/banking-services/payment-standardization/standards/qr-bill.html)).
+
+## Was in den Zahlteil gehört
+
+| Angabe | Regel |
+|---|---|
+| Konto | IBAN oder QR-IBAN, nur mit Länderkennung CH oder LI |
+| Zahlungsempfänger | Name und Adresse, strukturiert |
+| Betrag | optional, mit zwei Nachkommastellen |
+| Währung | nur CHF oder EUR |
+| Zahlungspflichtiger | optional, Name und Adresse, strukturiert |
+| Referenz | QR-Referenz, SCOR-Referenz oder keine |
+| Zusätzliche Informationen | optional, zum Beispiel «Rechnung 2026-0042» |
+
+Der Zahlteil ist 210 × 105 mm gross und steht auf einer eigenen Seite oder unten auf der Rechnung, mit einer Schneidelinie zum Empfangsschein.
+
+### Nur noch strukturierte Adressen
+
+Seit November 2025 sind nur noch **strukturierte Adressen** erlaubt: Strasse, Hausnummer, Postleitzahl und Ort in eigenen Feldern (Adresstyp «S»). Die frühere kombinierte Adresse mit zwei freien Zeilen ist weggefallen ([SIX, Implementation Guidelines QR-bill 2.3](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.3-en.pdf)).
+
+## QR-IBAN oder IBAN?
+
+| Konto | Referenz | Währung |
+|---|---|---|
+| **QR-IBAN** | QR-Referenz (QRR): 26 Ziffern plus Prüfziffer, zusammen 27 | nur CHF |
+| **IBAN** | Creditor Reference (SCOR) nach ISO 11649, beginnt mit `RF` | CHF und EUR |
+| **IBAN** | ohne Referenz, nur mit Mitteilung | CHF und EUR |
+
+- Eine **QR-IBAN** erkennen Sie an der Institutsidentifikation (QR-IID) zwischen **30000 und 31999** an den Stellen 5 bis 9. Mit einer QR-IBAN ist die QR-Referenz Pflicht.
+- Eine **SCOR-Referenz** setzt eine normale IBAN voraus, mit einer QR-IBAN geht sie nicht.
+
+### Neu seit November 2026: Euro nur mit IBAN
+
+Die Implementation Guidelines 2.4 gelten ab 14. November 2026. Für Rechnungen in Euro sind danach nur noch **IBAN mit SCOR-Referenz** und **IBAN ohne Referenz** möglich, die QR-IBAN nur für CHF. Grund ist das Ende von euroSIC. Spätestens nach November 2027 werden QR-Rechnungen in Euro als SEPA-Überweisungen verarbeitet. Version 2.3 bleibt bis November 2027 gültig ([SIX, Implementation Guidelines QR-bill 2.4](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf)).
+
+Stellen Sie Euro-Rechnungen deshalb jetzt schon auf ein Konto mit normaler IBAN um.
+
+## Welche Referenz soll ich nehmen?
+
+- **QR-Referenz**: wenn Ihre Bank Zahlungen automatisch mit Ihrer Buchhaltung abgleicht und Sie nur in CHF fakturieren. Die Referenz enthält meist Ihre Rechnungsnummer.
+- **SCOR-Referenz**: wenn Sie auch in Euro fakturieren oder keine QR-IBAN haben. Sie wird international verstanden, auch von Kunden in der EU.
+- **Ohne Referenz**: für wenige Rechnungen, die Sie von Hand zuordnen. Schreiben Sie die Rechnungsnummer in die Mitteilung.
+
+## Schritt für Schritt
+
+<Steps>
+
+1. **Konto festlegen.** Fragen Sie bei Ihrer Bank nach der QR-IBAN, wenn Sie die QR-Referenz verwenden wollen. Für Euro nehmen Sie die normale IBAN.
+
+2. **Adressen strukturiert erfassen.** Ihre und die des Kunden, mit Strasse, Hausnummer, Postleitzahl und Ort in eigenen Feldern.
+
+3. **Rechnung erstellen.** Das Programm bildet die Referenz aus der Rechnungsnummer und druckt den Zahlteil.
+
+4. **Testen.** Scannen Sie den QR-Code mit Ihrer eigenen Banking-App. Sie zeigt Empfänger, Betrag und Referenz an, ohne dass Sie zahlen müssen.
+
+</Steps>
+
+## MWST-Angaben auf der Rechnung
+
+Die QR-Rechnung regelt nur die Zahlung. Was auf die Rechnung selbst gehört, regelt das Mehrwertsteuergesetz. MWST-pflichtige Firmen nennen unter anderem ihre MWST-Nummer, also die UID mit dem Zusatz MWST, zum Beispiel `CHE-123.456.789 MWST` (Art. 26 Abs. 2 lit. a MWSTG), und die MWST pro Satz. Seit 1. Januar 2024 gelten 8.1 %, 2.6 % und 3.8 % (ESTV). Mehr dazu: [Rechnungen in der Schweiz](/docs/de/countries/switzerland/).
+
+## QR-Rechnung und E-Rechnung
+
+In der Schweiz gibt es **keine allgemeine Pflicht zur E-Rechnung** zwischen Firmen. Die Bundesverwaltung verlangt von ihren Lieferanten seit 1. Januar 2016 E-Rechnungen, wenn der Vertragswert 5000 Franken übersteigt ([Eidgenössische Finanzverwaltung](https://www.efv.admin.ch/efv/de/home/efv/erechnung/e-rechnung-zustellen.html)).
+
+Eine QR-Rechnung lässt sich mit einer E-Rechnung kombinieren: Das PDF trägt den Zahlteil und enthält zugleich eine ZUGFeRD-Rechnung mit den Daten. Wie das aussieht: [ZUGFeRD-Rechnung erstellen](/docs/de/ratgeber/zugferd-rechnung-erstellen/).
+
+## QR-Rechnung mit Rhinvoice
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm für die Schweiz, Liechtenstein, Deutschland und Österreich, entwickelt im St. Galler Rheintal. Jede Rechnung einer Schweizer oder Liechtensteiner Firma bekommt den QR-Zahlteil auf einer eigenen Seite, in CHF oder EUR, mit strukturierten Adressen. Hat das Konto eine QR-IBAN, druckt Rhinvoice die QR-Referenz, sonst die SCOR-Referenz. Beide bildet es aus der Rechnungsnummer. Für Rechnungen in Euro hinterlegen Sie deshalb ein Euro-Konto ohne QR-IBAN. Zusätzlich steckt in jedem PDF eine ZUGFeRD-Rechnung (EN 16931). Rechnungen, Offerten und Zahlteil gibt es auch auf Französisch und Italienisch. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [ch.rhinvoice.com](https://ch.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

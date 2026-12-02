@@ -1,0 +1,98 @@
+---
+title: "ZUGFeRD-Rechnung erstellen: Profile, Aufbau, Prüfung"
+description: "ZUGFeRD-Rechnung kostenlos erstellen: ein PDF/A-3 mit eingebetteter XML-Datei. Welche Profile als E-Rechnung gelten, was drin sein muss, wie Sie prüfen."
+sidebar:
+  label: ZUGFeRD-Rechnung erstellen
+  order: 2
+faq:
+  - q: Was ist eine ZUGFeRD-Rechnung?
+    a: Ein PDF/A-3, in das die Rechnungsdaten als XML-Datei eingebettet sind. Menschen lesen das PDF, Buchhaltungsprogramme die XML-Datei. Factur-X ist dasselbe Format unter seinem französischen Namen.
+  - q: Welche ZUGFeRD-Profile gelten als E-Rechnung?
+    a: ZUGFeRD ab Version 2.0.1, ausser den Profilen MINIMUM und BASIC-WL (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.1 Abs. 14 UStAE). Für Rechnungen an Geschäftskunden ist das Profil EN 16931 üblich.
+  - q: Kann ich ein vorhandenes PDF in eine ZUGFeRD-Rechnung umwandeln?
+    a: Nur wenn Sie die Rechnungsdaten zusätzlich als XML-Datei erzeugen und einbetten. Das PDF muss ausserdem ein PDF/A-3 sein. Weichen PDF und XML voneinander ab, gelten die XML-Daten.
+  - q: Gibt es ZUGFeRD auch als Open Source?
+    a: Ja. Es gibt Open-Source-Rechnungsprogramme, die ZUGFeRD-Rechnungen erstellen, und mit Mustang ein Open-Source-Prüfprogramm. Das Format selbst ist offen dokumentiert und kostenlos bei FeRD erhältlich.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine **ZUGFeRD-Rechnung** ist ein PDF im Archivformat **PDF/A-3**, in das die Rechnungsdaten als **XML-Datei** eingebettet sind. Als E-Rechnung im Sinn von § 14 UStG gilt sie ab ZUGFeRD-Version 2.0.1, ausser in den Profilen MINIMUM und BASIC-WL. Sie erstellen sie mit einem Rechnungsprogramm, das PDF und XML aus denselben Daten erzeugt.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite fasst die Regeln in Deutschland zusammen, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## So ist eine ZUGFeRD-Rechnung aufgebaut
+
+| Teil | Inhalt | Für wen |
+|---|---|---|
+| PDF-Seiten | die gewohnte Rechnung mit Logo, Adressen und Positionen | Menschen |
+| eingebettete XML-Datei | dieselben Angaben in festen Feldern nach EN 16931, Syntax UN/CEFACT CII | Buchhaltungsprogramme |
+
+Die XML-Datei heisst seit ZUGFeRD 2.1 `factur-x.xml`, im Profil XRECHNUNG `xrechnung.xml`. Das PDF muss PDF/A-3 sein, denn nur diese Archivform erlaubt eingebettete Dateien.
+
+**Die XML-Datei ist der führende Teil.** Das BMF schreibt: «Bei einem hybriden Format bilden die im strukturierten Teil vorliegenden Rechnungsdaten den führenden Teil.» Bei Abweichungen gelten die XML-Daten (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.4 Abs. 3 UStAE).
+
+**ZUGFeRD und Factur-X** sind dasselbe Format. Das deutsche Forum elektronische Rechnung Deutschland (FeRD) und das französische FNFE-MPE pflegen es gemeinsam. Aktuell ist ZUGFeRD 2.5 bzw. Factur-X 1.09 ([FeRD](https://www.ferd-net.de/)).
+
+## Welches Profil?
+
+Ein Profil legt fest, wie viele Angaben die XML-Datei enthält.
+
+| Profil | Inhalt | E-Rechnung nach § 14 UStG? |
+|---|---|---|
+| MINIMUM | nur Kopfdaten und Summen, keine Positionen | nein |
+| BASIC-WL | Kopfdaten ohne Positionen | nein |
+| BASIC | mit Positionen, einfache Fälle | ja |
+| EN 16931 (früher COMFORT) | alle Angaben der europäischen Norm | ja |
+| EXTENDED | EN 16931 plus zusätzliche Felder für komplexe Fälle | ja, als Erweiterung der Norm |
+| XRECHNUNG | die deutsche XRechnung im PDF | ja |
+
+Quelle: BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.1 Abs. 14 UStAE: ZUGFeRD ab Version 2.0.1 «ausgenommen die Profile MINIMUM und BASIC-WL» fällt unter die zulässigen Formate.
+
+Für Rechnungen an Geschäftskunden ist **EN 16931** die übliche Wahl. Behörden verlangen meist die reine XRechnung: [XRechnung erstellen](/docs/de/ratgeber/xrechnung-erstellen/).
+
+## Was in die XML-Datei gehört
+
+Alle Pflichtangaben nach [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) müssen im strukturierten Teil stehen, nicht nur auf dem PDF-Bild. Dazu verlangt EN 16931 einige Felder, die auf Papier oft fehlen:
+
+- eine **Kennung Ihrer Firma**: USt-IdNr., Steuernummer oder Registernummer
+- bei steuerbefreiten Positionen einen **Befreiungsgrund**, als Code oder Text, auch bei Kleinunternehmern
+- bei einem offenen Betrag ein **Fälligkeitsdatum** oder **Zahlungsbedingungen**
+- für jede Position einen **Steuersatz** und eine **Steuerkategorie** (zum Beispiel S für normal besteuert, E für steuerbefreit, AE für Reverse Charge)
+- eine **Einheit** pro Menge als Code, etwa `C62` für Stück oder `HUR` für Stunde
+
+## Schritt für Schritt
+
+<Steps>
+
+1. **Programm wählen**, das ZUGFeRD im Profil EN 16931 erstellt. Es muss PDF/A-3 schreiben und die XML-Datei aus denselben Daten bilden wie das PDF.
+
+2. **Stammdaten ergänzen**: USt-IdNr. oder Steuernummer, vollständige Adressen, Bankverbindung, Einheiten Ihrer Artikel.
+
+3. **Rechnung ausstellen.** Danach ändert sich die Rechnung nicht mehr. Korrekturen gehen über eine Stornorechnung, die in der XML-Datei als Gutschrift mit Verweis auf die ursprüngliche Rechnung steht.
+
+4. **Prüfen.** Die ersten Rechnungen prüfen Sie mit Mustang. Es prüft die XML-Datei und das PDF/A-3: [E-Rechnung prüfen](/docs/de/ratgeber/e-rechnung-pruefen/).
+
+5. **Verschicken** wie bisher, als PDF per E-Mail. Der Kunde braucht kein besonderes Programm, um sie zu lesen: [ZUGFeRD-PDF erkennen und lesen](/docs/de/ratgeber/zugferd-pdf-lesen/).
+
+</Steps>
+
+## Häufige Fehler
+
+- **Nur ein PDF mit XML-Anhang**, aber kein PDF/A-3: Prüfprogramme melden das, und manche Empfänger lesen die Datei nicht.
+- **Andere Beträge im PDF als in der XML-Datei**, etwa durch Rundung pro Position statt pro Steuersatz. Dann gilt die XML-Datei, und der Kunde bucht einen anderen Betrag, als er auf dem Papier sieht.
+- **Profil MINIMUM** aus einem alten Programm: Das ist keine E-Rechnung im Sinn von § 14 UStG.
+- **Fehlender Befreiungsgrund** bei Kleinunternehmern oder Reverse Charge: Fehler BR-E-10 bzw. BR-AE-10.
+
+## ZUGFeRD mit Rhinvoice
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm. Jedes PDF einer ausgestellten Rechnung und Stornorechnung ist ein **PDF/A-3b mit eingebetteter `factur-x.xml` im Profil EN 16931**, wenn alle nötigen Angaben vorhanden sind. Fehlt etwas, nennt Rhinvoice es vor dem Ausstellen. Die Beträge der XML-Datei sind genau die Beträge aus dem PDF. Bei jeder Änderung am Programm prüft Mustang Musterrechnungen für jeden Steuerfall als PDF. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Details: [E-Rechnung in Rhinvoice](/docs/de/invoices/e-invoice/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

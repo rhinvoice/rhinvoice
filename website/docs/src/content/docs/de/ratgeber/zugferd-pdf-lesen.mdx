@@ -1,0 +1,93 @@
+---
+title: "ZUGFeRD-PDF erkennen und E-Rechnung kostenlos lesen"
+description: Wie Sie erkennen, ob ein PDF eine ZUGFeRD-Rechnung ist, wo die XML-Datei steckt und wie Sie eine XRechnung kostenlos lesbar machen. Mit Aufbewahrung.
+sidebar:
+  label: ZUGFeRD-PDF erkennen und lesen
+  order: 7
+faq:
+  - q: Woran erkenne ich eine ZUGFeRD-Rechnung?
+    a: Am Anhang im PDF. Öffnen Sie in Ihrem PDF-Programm die Liste der Anhänge oder Dateien. Steht dort factur-x.xml, zugferd-invoice.xml oder xrechnung.xml, ist es eine ZUGFeRD-Rechnung. Von aussen sieht sie aus wie jedes PDF.
+  - q: Wie lese ich eine XRechnung kostenlos?
+    a: Eine XRechnung ist eine XML-Datei ohne Seitenbild. Machen Sie sie mit der kostenlosen Visualisierung der KoSIT lesbar, oder mit Ihrem Buchhaltungsprogramm, wenn es E-Rechnungen einliest.
+  - q: Reicht es, die ZUGFeRD-Rechnung auszudrucken und abzulegen?
+    a: Nein. Bewahren Sie die E-Rechnung acht Jahre so auf, wie Sie sie erhalten haben, mindestens den strukturierten Teil (BMF-Schreiben vom 15. Oktober 2025, Rn. 60). Bei ZUGFeRD ist das am einfachsten das ganze PDF.
+  - q: Was gilt, wenn PDF und XML verschiedene Beträge zeigen?
+    a: Dann gelten die Daten der XML-Datei (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.4 Abs. 3 UStAE). Fragen Sie beim Lieferanten nach, bevor Sie zahlen.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Eine **ZUGFeRD-Rechnung** sieht aus wie ein gewöhnliches PDF. Sie erkennen sie an einer **eingebetteten XML-Datei**, meist `factur-x.xml`, die Ihr PDF-Programm in der Liste der Anhänge zeigt. Das PDF lesen Sie wie jedes andere. Eine **XRechnung** dagegen ist eine reine XML-Datei: Die machen Sie mit einer kostenlosen Visualisierung lesbar.
+
+<Aside type="note" title="Stand: Dezember 2026, keine Rechtsberatung">
+Diese Seite beschreibt E-Rechnungen nach den Regeln in Deutschland, Stand 2. Dezember 2026. Sie ersetzt keine Steuerberatung.
+</Aside>
+
+## Ist dieses PDF eine E-Rechnung?
+
+<Steps>
+
+1. Öffnen Sie das PDF in einem PDF-Programm, das Anhänge anzeigt.
+
+2. Öffnen Sie die Seitenleiste oder das Menü für **Anhänge** (oft eine Büroklammer).
+
+3. Sehen Sie nach dem Namen der Datei:
+
+   | Datei im PDF | Bedeutung |
+   |---|---|
+   | `factur-x.xml` | ZUGFeRD ab Version 2.1 oder Factur-X |
+   | `zugferd-invoice.xml` | ZUGFeRD 2.0 |
+   | `xrechnung.xml` | ZUGFeRD im Profil XRECHNUNG |
+   | `ZUGFeRD-invoice.xml` | ZUGFeRD 1, gilt nicht als E-Rechnung nach § 14 UStG |
+   | keine | ein gewöhnliches PDF, also eine «sonstige Rechnung» |
+
+</Steps>
+
+Ob die eingebettete Datei auch ein zulässiges Profil hat, sehen Sie im Anhang nicht direkt. ZUGFeRD in den Profilen MINIMUM und BASIC-WL gilt nicht als E-Rechnung (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.1 Abs. 14 UStAE). Am einfachsten prüfen Sie das mit Mustang: [E-Rechnung prüfen](/docs/de/ratgeber/e-rechnung-pruefen/).
+
+Die Datei muss ausserdem ein **PDF/A-3** sein. Das ist ein Archivformat, das eingebettete Dateien erlaubt. Viele PDF-Programme zeigen in den Dokumenteigenschaften an, ob ein PDF diesem Standard entspricht.
+
+## Was in der XML-Datei steht
+
+Die XML-Datei enthält dieselbe Rechnung in festen Feldern, jedes mit einer Nummer der Norm EN 16931. Einige Beispiele:
+
+| Feld | Bedeutung |
+|---|---|
+| BT-1 | Rechnungsnummer |
+| BT-2 | Rechnungsdatum |
+| BT-9 | Fälligkeitsdatum |
+| BT-10 | Käuferreferenz, bei Behörden die Leitweg-ID |
+| BT-31 | USt-IdNr. des Verkäufers |
+| BT-84 | IBAN für die Zahlung |
+| BT-112 | Gesamtbetrag mit Steuer |
+| BT-115 | fälliger Betrag |
+
+Weichen PDF und XML voneinander ab, gelten die XML-Daten (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.4 Abs. 3 UStAE). Passt der Betrag im PDF nicht zu dem, was Ihr Buchhaltungsprogramm aus der Datei liest, fragen Sie beim Lieferanten nach.
+
+## Eine XRechnung lesbar machen
+
+Eine XRechnung hat kein Seitenbild. Öffnen Sie sie in einem Texteditor, sehen Sie nur Code. Kostenlos lesbar wird sie so:
+
+- **Visualisierung der KoSIT.** Die Koordinierungsstelle für IT-Standards gibt mit jeder Version der XRechnung eine Visualisierung heraus, die die Datei als Seite darstellt ([KoSIT, Versionen und Bundles](https://xeinkauf.de/xrechnung/versionen-und-bundles/)).
+- **Ihr Buchhaltungsprogramm.** Viele Programme lesen E-Rechnungen direkt ein und zeigen sie an.
+
+## Empfangen und aufbewahren
+
+Seit 1. Januar 2025 müssen alle Unternehmen in Deutschland E-Rechnungen empfangen können, auch Kleinunternehmer. Ein gewöhnliches E-Mail-Postfach genügt (BMF-Schreiben vom 15. Oktober 2025, Abschnitt 14.1 Abs. 5 UStAE).
+
+- **Acht Jahre aufbewahren** ([§ 14b Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html)).
+- **Unverändert**, mindestens den strukturierten Teil in der Form, in der Sie ihn erhalten haben (BMF-Schreiben vom 15. Oktober 2025, Rn. 60). Bei ZUGFeRD ist das am einfachsten das ganze PDF, bei einer XRechnung die XML-Datei.
+- **Ein Ausdruck genügt nicht.** Massgebend ist die Datei.
+
+Wer ab wann E-Rechnungen ausstellen muss: [E-Rechnung Pflicht 2027](/docs/de/ratgeber/e-rechnung-pflicht-2027/).
+
+## Und Rhinvoice?
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm für Ihre **ausgehenden** Rechnungen. Eingehende E-Rechnungen liest es nicht. Jede Rechnung, die Sie mit Rhinvoice ausstellen, ist ein PDF/A-3b mit eingebetteter `factur-x.xml` im Profil EN 16931, sofern die nötigen Angaben vollständig sind. Ihre Kunden erkennen sie also genau so, wie oben beschrieben. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+Probieren Sie es in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) aus oder laden Sie es für [Windows und Mac](/docs/de/getting-started/install-desktop/). Weiter: [ZUGFeRD-Rechnung erstellen](/docs/de/ratgeber/zugferd-rechnung-erstellen/). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

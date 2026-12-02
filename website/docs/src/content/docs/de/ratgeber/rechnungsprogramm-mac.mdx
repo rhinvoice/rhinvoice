@@ -1,0 +1,76 @@
+---
+title: "Open-Source-Rechnungsprogramm für den Mac: worauf achten"
+description: "Kostenloses Rechnungsprogramm für den Mac: was es für Rechnungen in Deutschland, Österreich und der Schweiz können muss, E-Rechnung, QR-Rechnung, Backup, Open Source."
+sidebar:
+  label: Rechnungsprogramm für den Mac
+  order: 10
+faq:
+  - q: Gibt es ein kostenloses Rechnungsprogramm für den Mac?
+    a: Ja, auch als Open Source. Achten Sie darauf, dass es die Rechnungsregeln Ihres Landes kennt, E-Rechnungen im Format EN 16931 erzeugt, ausgestellte Rechnungen sperrt und ein Backup macht.
+  - q: Was heisst Open Source bei einem Rechnungsprogramm?
+    a: Der Quellcode ist öffentlich und unter einer freien Lizenz. Jeder kann nachsehen, wie das Programm rechnet und Daten speichert, und Sie können es weiter nutzen, auch wenn der Hersteller aufhört.
+  - q: Läuft ein Rechnungsprogramm auch ohne Internet auf dem Mac?
+    a: Ein Programm, das auf dem Mac selbst läuft, braucht für das Schreiben von Rechnungen kein Internet. Die Daten bleiben auf Ihrem Computer. Für Updates und ein Backup in einen Cloud-Ordner braucht es zeitweise eine Verbindung.
+  - q: Wie lange muss ich Rechnungen aufbewahren?
+    a: In Deutschland acht Jahre (§ 14b Abs. 1 UStG), in Österreich sieben Jahre (§ 132 BAO), in der Schweiz zehn Jahre (Art. 958f OR). Das Programm muss Ihre Rechnungen so lange lesbar halten, auch nach einem Wechsel.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+Ein gutes Rechnungsprogramm für den Mac kennt die Regeln Ihres Landes, erzeugt **E-Rechnungen nach EN 16931**, in der Schweiz den **QR-Zahlteil**, sperrt ausgestellte Rechnungen und sichert Ihre Daten. Kostenlos und als Open Source gibt es das auch: Dann sehen Sie im Quellcode, wie es rechnet, und können es unabhängig vom Hersteller weiter nutzen.
+
+<Aside type="note" title="Stand: Dezember 2026">
+Die Regeln auf dieser Seite gelten Stand 2. Dezember 2026. Sie ersetzen keine Steuerberatung.
+</Aside>
+
+## Was ein Rechnungsprogramm können muss
+
+| Anforderung | Warum | Quelle |
+|---|---|---|
+| Pflichtangaben des Landes prüfen | Fehlt die USt-IdNr. oder die MWST-Nummer, ist die Rechnung unvollständig. | § 14 Abs. 4 UStG, § 11 UStG 1994, Art. 26 MWSTG |
+| fortlaufende Nummer, ohne Lücken | Nummern dürfen nicht doppelt vorkommen. | § 14 Abs. 4 Nr. 4 UStG |
+| E-Rechnung nach EN 16931 | In Deutschland Pflicht für Rechnungen an Firmen, gestaffelt ab 2027. | [§ 27 Abs. 38 UStG](https://www.gesetze-im-internet.de/ustg_1980/__27.html) |
+| QR-Rechnung | In der Schweiz und Liechtenstein der Standard für Zahlungen. | SIX, Implementation Guidelines QR-bill |
+| ausgestellte Rechnungen sperren | Korrekturen gehen nur über eine Stornorechnung. | GoBD (Deutschland) |
+| Aufbewahrung | 8 Jahre in Deutschland, 7 in Österreich, 10 in der Schweiz | § 14b UStG, § 132 BAO, Art. 958f OR |
+| Backup | Ein defekter oder verlorener Mac darf keine Rechnungen kosten. | |
+
+Was die E-Rechnung genau verlangt: [E-Rechnung kostenlos erstellen](/docs/de/ratgeber/e-rechnung-kostenlos-erstellen/). Die Schweizer Besonderheiten: [QR-Rechnung erstellen](/docs/de/ratgeber/qr-rechnung-erstellen/).
+
+## Was auf dem Mac dazukommt
+
+- **Apple-Chip oder Intel?** Prüfen Sie, ob das Programm für Ihren Mac gebaut ist. Unter *Apple-Menü → Über diesen Mac* steht der Chip.
+- **Signiert und beglaubigt.** Eine App, die von Apple beglaubigt (notarisiert) ist, öffnet macOS ohne Warnung über einen unbekannten Entwickler.
+- **Wo die Daten liegen.** Gut ist ein fester Ordner in Ihrem Benutzerkonto, den ein Update nicht anrührt.
+- **Backup in einen Cloud-Ordner.** iCloud Drive, Dropbox oder ein externes Laufwerk. Das Backup sollte verschlüsselt sein, wenn es den Mac verlässt.
+- **Updates.** Das Programm sollte selbst melden, wenn es eine neue Version gibt, und vor dem Update die Daten sichern.
+
+## Open Source oder nicht?
+
+Ein Open-Source-Rechnungsprogramm hat für eine kleine Firma drei Vorteile:
+
+1. **Nachvollziehbar.** Wie Steuern gerechnet und Rechnungen gesperrt werden, steht im Quellcode. Ihre Steuerberatung oder ein Fachmann kann es prüfen.
+2. **Keine Abhängigkeit.** Hört der Hersteller auf, bleibt das Programm verfügbar. Ihre Rechnungen bleiben lesbar.
+3. **Kostenlos.** Sie zahlen keine Lizenz und kein Abo. Bezahlte Unterstützung kann es trotzdem geben.
+
+Achten Sie auf die **Lizenz**. Bei der AGPL zum Beispiel muss jede veränderte Fassung, die jemand anbietet, ebenfalls offen sein.
+
+## Auf dem Mac oder im Browser?
+
+| | Programm auf dem Mac | Programm auf einem eigenen Server |
+|---|---|---|
+| Installation | wie jede Mac-App | einmal auf einem Server oder NAS, etwa mit Docker |
+| Zugriff | nur von diesem Mac | von mehreren Computern im Browser |
+| Daten | auf dem Mac | auf Ihrem Server |
+| geeignet für | eine Person | mehrere Personen oder Standorte |
+
+## Rhinvoice für den Mac
+
+Rhinvoice ist ein kostenloses Open-Source-Rechnungsprogramm (Lizenz AGPL) für Deutschland, Österreich, die Schweiz und Liechtenstein. Die Mac-App läuft auf **Macs mit Apple-Chip (M1 oder neuer) ab macOS 12**, ist signiert und von Apple beglaubigt und braucht weder Docker noch einen Server. Die Daten liegen in `~/Library/Application Support/Rhinvoice`. Rhinvoice prüft die Pflichtangaben vor dem Ausstellen, vergibt Nummern ohne Lücken, sperrt ausgestellte Rechnungen samt PDF, bettet eine ZUGFeRD-Rechnung (EN 16931) in jedes PDF ein und druckt in der Schweiz den QR-Zahlteil. Es sichert verschlüsselt in einen Ordner Ihrer Wahl, etwa in iCloud Drive, und meldet neue Versionen selbst. Für Macs mit Intel-Prozessor gibt es noch keine App, dort läuft Rhinvoice mit Docker Desktop. Rhinvoice ist noch in der Beta-Phase (Version 0.x).
+
+[Rhinvoice für den Mac laden](https://github.com/rhinvoice/rhinvoice/releases/latest/download/Rhinvoice-macOS.dmg) oder zuerst in der Demo [de.rhinvoice.com](https://de.rhinvoice.com) ausprobieren. Installation Schritt für Schritt: [Rhinvoice unter Windows und macOS installieren](/docs/de/getting-started/install-desktop/). Der Quellcode liegt auf [GitHub](https://github.com/rhinvoice/rhinvoice). Alle Ratgeber: [Ratgeber E-Rechnung](/docs/de/ratgeber/).
+
+## Häufige Fragen
+
+<Faq />

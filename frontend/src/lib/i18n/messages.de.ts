@@ -728,7 +728,7 @@ export const de = {
   "bank.holder": "Kontoinhaber",
   "bank.iban": "IBAN",
   "bank.qrIban": "QR-IBAN",
-  "bank.qrIbanHint": "Nur für QR-Rechnungen mit QR-Referenz (Schweiz und Liechtenstein).",
+  "bank.qrIbanHint": "Nur für QR-Rechnungen in CHF mit QR-Referenz (Schweiz und Liechtenstein).",
   "bank.bic": "BIC / SWIFT",
   "bank.bicEpcHint":
     "Nötig für den EPC-QR-Code auf Euro-Rechnungen an Kunden in der EU: Ohne BIC entfällt er.",

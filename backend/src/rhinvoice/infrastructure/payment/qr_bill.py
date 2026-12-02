@@ -1,9 +1,11 @@
 """Swiss QR-bill payment part (Switzerland and Liechtenstein), via the qrbill library.
 
-Rules (SIX, Swiss Implementation Guidelines QR-bill 2.3):
+Rules (SIX, Swiss Implementation Guidelines QR-bill 2.3 and 2.4):
 - Accounts are Swiss or Liechtenstein IBANs; currency CHF or EUR.
 - A QR-IBAN requires a QR reference (QRR), a normal IBAN allows a creditor
   reference (SCOR, ISO 11649) or none.
+- Since IG 2.4 (valid from 14 November 2026) a QR-IBAN with QR reference is for
+  CHF only: euro payments run as SEPA transfers once euroSIC ends.
 - Addresses are structured (street, number, postal code, town, country); the
   debtor may be left empty (the payer fills it in).
 - Only the characters of chapter 4.1.1 are allowed in the QR code.
@@ -113,11 +115,12 @@ def payment_reference(
 ) -> tuple[str, str | None]:
     """Choose the IBAN to pay to and the reference.
 
-    A QR-IBAN with a QR reference when the account has one; otherwise the IBAN
-    with a creditor reference, or without a reference when the number has too
-    many characters for one (numbers have up to 30).
+    A QR-IBAN with a QR reference when a CHF account has one (IG 2.4: euros only
+    to the IBAN); otherwise the IBAN with a creditor reference, or without a
+    reference when the number has too many characters for one (numbers have up
+    to 30).
     """
-    if account.qr_iban is not None:
+    if account.qr_iban is not None and account.currency is Currency.CHF:
         try:
             return account.qr_iban.value, qr_reference(number, issue_date)
         except ValidationError:

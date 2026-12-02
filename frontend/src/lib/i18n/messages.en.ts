@@ -693,7 +693,7 @@ export const en: Catalog<MessageKey> = {
   "bank.holder": "Account holder",
   "bank.iban": "IBAN",
   "bank.qrIban": "QR-IBAN",
-  "bank.qrIbanHint": "Only for QR-bills with QR reference (Switzerland and Liechtenstein).",
+  "bank.qrIbanHint": "Only for QR-bills in CHF with QR reference (Switzerland and Liechtenstein).",
   "bank.bic": "BIC / SWIFT",
   "bank.bicEpcHint":
     "Needed for the EPC QR code on euro invoices to customers in the EU: without the BIC there is none.",

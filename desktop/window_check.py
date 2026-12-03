@@ -95,7 +95,8 @@ def wait_for_page(window: Any) -> bool:  # noqa: ANN401 - pywebview's window
     """Wait until the page has loaded; a script run before that never reaches the server."""
     deadline = time.monotonic() + WAIT_SECONDS
     while time.monotonic() < deadline:
-        if evaluate(window, "document.readyState") == "complete":
+        # A boolean, not the state's text: evaluate decodes a string result a second time.
+        if evaluate(window, 'document.readyState === "complete"') is True:
             return True
         time.sleep(1)
     return False

@@ -293,8 +293,8 @@ def _payment(model: PrintModel, profile: EInvoiceProfile) -> Payment | None:
     iban, reference = account.iban.value, None
     if qr_bill_account(model) is not None:
         iban, reference = payment_reference(account, number, model.issue_date)
-    # QR-IBANs take no SEPA payments, also in euros.
-    sepa = account.currency is Currency.EUR and iban == account.iban.value
+    # Euros always go to the IBAN, also from a QR-bill (SIX IG 2.4).
+    sepa = account.currency is Currency.EUR
     return Payment(
         means=SEPA_CREDIT_TRANSFER if sepa else CREDIT_TRANSFER,
         iban=iban,

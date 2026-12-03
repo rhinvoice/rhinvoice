@@ -7,7 +7,7 @@ faq:
   - q: Che cosa deve indicare la fattura di un’azienda assoggettata all’IVA?
     a: Tra l’altro il suo numero IVA, cioè l’IDI con il suffisso IVA, per esempio CHE-123.456.789 IVA (art. 26 cpv. 2 lett. a LIVA). Rhinvoice non emette una fattura senza questo numero, a meno che la Sua azienda sia impostata come non assoggettata all’IVA.
   - q: Quando una fattura QR ha bisogno di un QR-IBAN?
-    a: Solo se usa il riferimento QR. Con un QR-IBAN Rhinvoice stampa il riferimento QR di 27 cifre, con un IBAN normale il Creditor Reference (SCOR, che inizia con RF). Entrambi funzionano in CHF e in EUR.
+    a: Solo se usa il riferimento QR. Con un QR-IBAN Rhinvoice stampa il riferimento QR di 27 cifre, con un IBAN normale il Creditor Reference (SCOR, che inizia con RF). Il riferimento QR esiste solo in CHF. Le fatture in EUR si pagano sempre sull’IBAN, con il Creditor Reference.
   - q: Rhinvoice arrotonda i totali a 5 centesimi?
     a: Sì, se attiva l’arrotondamento in Impostazioni → Azienda. Solo il totale in CHF viene arrotondato a 0.05 e mostrato in una riga a sé, «Arrotondamento». L’IVA resta esatta al centesimo.
   - q: Posso scrivere fatture in francese o in italiano?
@@ -60,12 +60,14 @@ Con una cifra d’affari inferiore a **CHF 100’000** di regola non si è assog
 
 ## Fattura QR: riferimento QR o SCOR
 
-Ogni fattura di un’azienda svizzera riceve la **sezione pagamento della fattura QR** secondo le SIX Implementation Guidelines QR-bill 2.3, su una pagina a sé con la linea di taglio. Il conto deve avere un IBAN svizzero o del Liechtenstein; la valuta è CHF o EUR.
+Ogni fattura di un’azienda svizzera riceve la **sezione pagamento della fattura QR** secondo le SIX Implementation Guidelines QR-bill 2.3 e 2.4, su una pagina a sé con la linea di taglio. Il conto deve avere un IBAN svizzero o del Liechtenstein; la valuta è CHF o EUR.
 
 | Conto in *Impostazioni → Conti bancari* | Riferimento sulla fattura QR |
 |---|---|
 | con un **QR-IBAN** | riferimento QR (QRR), 27 cifre |
 | solo con un **IBAN** | Creditor Reference (SCOR, ISO 11649), che inizia con `RF` |
+
+Le fatture in **EUR** vanno sempre sull’IBAN, con il Creditor Reference, anche se il conto ha un QR-IBAN. Dalle Implementation Guidelines 2.4 (valide dal 14 novembre 2026) il riferimento QR è previsto solo per il CHF.
 
 Rhinvoice costruisce entrambi i riferimenti dal numero della fattura, così può abbinare i pagamenti dell’estratto conto alla fattura. Ogni valuta ha un conto predefinito: una fattura in EUR usa il Suo conto predefinito in EUR, a meno che scelga un altro conto nell’editor. Se il conto appartiene a terzi, per esempio a un fornitore di servizi finanziari, la fattura QR indica il suo titolare come creditore, con l’indirizzo del terzo ([conto bancario per fattura](/docs/it/invoices/bank-accounts/)). <Since version="0.9.0" /> Le bozze mostrano un segnaposto nello stesso punto, perché il riferimento esiste solo quando esiste il numero.
 

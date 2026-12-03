@@ -5,6 +5,12 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+### Fixed
+- QR-bills in EUR always pay to the IBAN with a creditor reference (`RF…`), also when the
+  account has a QR-IBAN. Since the SIX Implementation Guidelines QR-bill 2.4 (valid from
+  14 November 2026) the QR-IBAN with QR reference is for CHF only. The embedded e-invoice names
+  the same IBAN as a SEPA transfer.
+
 ## [0.16.0] – 2026-11-29
 
 ### Added

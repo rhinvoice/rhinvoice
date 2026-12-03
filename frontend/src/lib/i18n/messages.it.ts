@@ -727,7 +727,7 @@ export const it: Catalog<MessageKey> = {
   "bank.holder": "Titolare del conto",
   "bank.iban": "IBAN",
   "bank.qrIban": "QR-IBAN",
-  "bank.qrIbanHint": "Solo per fatture QR con riferimento QR (Svizzera e Liechtenstein).",
+  "bank.qrIbanHint": "Solo per fatture QR in CHF con riferimento QR (Svizzera e Liechtenstein).",
   "bank.bic": "BIC / SWIFT",
   "bank.bicEpcHint":
     "Necessario per il codice QR EPC sulle fatture in euro ai clienti nell’UE: senza BIC non viene stampato.",

@@ -149,6 +149,15 @@ def test_references_fall_back_when_the_number_does_not_fit() -> None:
     assert payment_reference(plain, "R-" + "1" * 21, on) == (plain.iban.value, None)
 
 
+def test_euros_take_the_iban_even_when_the_account_has_a_qr_iban() -> None:
+    # SIX IG 2.4: a QR-IBAN with QR reference is for CHF only.
+    euro = factories.bank_account(currency=Currency.EUR, qr_iban=Iban(CH_QR_IBAN))
+    assert payment_reference(euro, "R20260042", date(2026, 11, 14)) == (
+        euro.iban.value,
+        "RF15R20260042",
+    )
+
+
 def test_long_numbers_still_get_a_payment_part(store: Store) -> None:
     model = issued(store)
     number = "RECHNUNG-2026-03-0000000001"

@@ -31,8 +31,6 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
   sie den neuen Block `converted_vat` aus `document.html.j2` übernehmen; österreichische
   Rechnungen in Fremdwährung brauchen ihn.
 
-## [0.16.1] – 2026-12-04
-
 ### Behoben
 - QR-Rechnungen in EUR gehen immer auf die IBAN mit Creditor Reference (`RF…`), auch wenn das
   Konto eine QR-IBAN hat. Seit den Implementation Guidelines QR-bill 2.4 von SIX (gültig ab

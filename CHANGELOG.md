@@ -30,8 +30,6 @@ before 1.0, minor versions may contain breaking changes.
   take over the new `converted_vat` block of `document.html.j2`; Austrian invoices in a foreign
   currency need it.
 
-## [0.16.1] – 2026-12-04
-
 ### Fixed
 - QR-bills in EUR always pay to the IBAN with a creditor reference (`RF…`), also when the
   account has a QR-IBAN. Since the SIX Implementation Guidelines QR-bill 2.4 (valid from

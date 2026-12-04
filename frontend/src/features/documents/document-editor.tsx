@@ -71,6 +71,7 @@ import {
   customerVatHint,
   formToDraft,
   goodsHintKey,
+  pricesInOtherCurrency,
   hasSupply,
   TREATMENTS,
   type DocumentFormValues,
@@ -101,8 +102,9 @@ import { addDays, todayIso } from "@/lib/dates";
 import { formatMoney, formatRelative } from "@/lib/format";
 import { modifierLabel } from "@/lib/shortcuts";
 import { xrechnungOnly } from "@/lib/xrechnung";
-import { termsFor } from "@/features/shared/country-profile-model";
+import { termsFor, type CountryProfile } from "@/features/shared/country-profile-model";
 import { useUnsavedChanges } from "@/features/shared/use-unsaved-changes";
+import { CurrencyOptions } from "@/features/shared/currency-options";
 
 export type EditableType = "invoice" | "quote";
 
@@ -220,6 +222,10 @@ export function DocumentEditor<Saved = DocumentDetail>({
   const body = debounced === null ? null : (JSON.parse(debounced) as CreateRequest);
   const preview = useQuery(previewQuery(body));
   const goodsHint = goodsHintKey(preview.data?.goods_treatment, values.lines);
+  // The currency the prices were typed in: the document's when opened, then the one the user
+  // confirmed by closing the hint (ADR 0048).
+  const [pricedIn, setPricedIn] = useState(() => form.getValues("currency"));
+  const checkPrices = pricesInOtherCurrency(values.lines, values.currency, pricedIn);
   const vatHint =
     preview.data?.customer_vat_missing === true && values.customer_id !== ""
       ? customerVatHint(
@@ -756,6 +762,26 @@ export function DocumentEditor<Saved = DocumentDetail>({
                   tax={tax}
                   autoTreatment={preview.data?.treatment}
                   plan={plan !== undefined}
+                  priceCheck={
+                    checkPrices
+                      ? {
+                          from: pricedIn,
+                          onChecked: () => {
+                            setPricedIn(values.currency);
+                          },
+                        }
+                      : null
+                  }
+                  rate={
+                    // A plan converts at the rate of each invoice's month: it keeps none.
+                    type === "invoice" && plan === undefined
+                      ? {
+                          profile: company.profile,
+                          hasVat: Number(preview.data?.totals.tax ?? "0") !== 0,
+                          converted: preview.data?.converted_vat ?? null,
+                        }
+                      : null
+                  }
                 />
               </Fold>
               <Fold
@@ -1025,12 +1051,93 @@ function Fold({ icon, title, hint, forceOpen, children }: FoldProps) {
   );
 }
 
+interface RateContext {
+  readonly profile: CountryProfile;
+  readonly hasVat: boolean;
+  readonly converted: DocumentDetail["converted_vat"];
+}
+
+/**
+ * The rate converting the VAT of an invoice in a foreign currency to the country's currency
+ * (ADR 0048, variant 2A): only for such an invoice with VAT. Germany and Austria ask for it;
+ * Swiss and Liechtenstein companies may state it, behind a fold.
+ */
+function VatRateFields({
+  tax,
+  currency,
+  profile,
+  hasVat,
+  converted,
+}: RateContext & { readonly tax: string; readonly currency: string }) {
+  const { t, locale } = useI18n();
+  const { register, formState } = useFormContext<DocumentFormValues>();
+  const errors = formState.errors;
+  const home = profile.default_currency;
+  if (currency === home || !hasVat) return null;
+  const rules = profile.vat_conversion;
+  const [one, other] = rules.quote === "home_per_foreign" ? [currency, home] : [home, currency];
+  const fields = (
+    <div className="grid gap-4 @md:grid-cols-3">
+      <Field
+        label={t("documents.vatRate", { one, other })}
+        error={errors.vat_rate?.message}
+        optionalLabel={rules.required ? undefined : t("common.optional")}
+      >
+        <Input
+          id={fieldId("vat_rate")}
+          inputMode="decimal"
+          className="text-right tabular-nums"
+          {...register("vat_rate")}
+        />
+      </Field>
+      <Field label={t("documents.vatRateSource")} error={errors.vat_rate_source?.message}>
+        <NativeSelect id={fieldId("vat_rate_source")} {...register("vat_rate_source")}>
+          {rules.sources.map((source) => (
+            <option key={source} value={source}>
+              {t(`documents.rateSource.${source}`)}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field label={t("documents.vatRateDate")} error={errors.vat_rate_date?.message}>
+        <Input id={fieldId("vat_rate_date")} type="date" {...register("vat_rate_date")} />
+      </Field>
+      {converted === null ? null : (
+        <p className="text-sm text-muted-foreground @md:col-span-3" aria-live="polite">
+          {t("documents.vatConverted", {
+            tax,
+            amount: formatMoney(converted.total, converted.currency, locale),
+          })}
+        </p>
+      )}
+    </div>
+  );
+  return rules.required ? (
+    <fieldset className="flex flex-col gap-2 @md:col-span-2">
+      <legend className="text-sm font-medium">{t("documents.vatRateTitle", { tax, home })}</legend>
+      <p className="text-sm text-muted-foreground">{t("documents.vatRateHint", { tax, home })}</p>
+      {fields}
+    </fieldset>
+  ) : (
+    <details className="flex flex-col gap-2 @md:col-span-2" open={converted !== null}>
+      <summary className="cursor-pointer text-sm font-medium">
+        {t("documents.vatRateOptional", { tax, home })}
+      </summary>
+      <div className="mt-2">{fields}</div>
+    </details>
+  );
+}
+
 interface MoreFieldsProps {
   readonly tax: string;
   /** A recurring plan: the plan fills the service period, the treatment is automatic. */
   readonly plan: boolean;
   /** The treatment the server determined, shown on the "automatic" option. */
   readonly autoTreatment: TaxTreatment | undefined;
+  /** What the rate of VAT in a foreign currency needs (ADR 0048); null where none applies. */
+  readonly rate: RateContext | null;
+  /** The currency changed while positions have prices: they are to be checked. */
+  readonly priceCheck: { readonly from: string; readonly onChecked: () => void } | null;
 }
 
 /**
@@ -1062,7 +1169,7 @@ function BankAccountChoice({ className }: { readonly className?: string }) {
 }
 
 /** Subject, currency, language, prices, discount, tax treatment. */
-function MoreFields({ tax, autoTreatment, plan }: MoreFieldsProps) {
+function MoreFields({ tax, autoTreatment, plan, rate, priceCheck }: MoreFieldsProps) {
   const { t } = useI18n();
   const { register, formState, control } = useFormContext<DocumentFormValues>();
   const errors = formState.errors;
@@ -1083,8 +1190,7 @@ function MoreFields({ tax, autoTreatment, plan }: MoreFieldsProps) {
       <div className="grid grid-cols-2 gap-4">
         <Field label={t("documents.currency")} error={errors.currency?.message}>
           <NativeSelect id={fieldId("currency")} {...register("currency")}>
-            <option value="CHF">CHF</option>
-            <option value="EUR">EUR</option>
+            <CurrencyOptions kept={formState.defaultValues?.currency ?? null} />
           </NativeSelect>
         </Field>
         <Field label={t("documents.language")} error={errors.language?.message}>
@@ -1097,6 +1203,21 @@ function MoreFields({ tax, autoTreatment, plan }: MoreFieldsProps) {
           </NativeSelect>
         </Field>
       </div>
+      {priceCheck === null ? null : (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-md bg-status-overdue-bg px-3 py-2 text-sm text-status-overdue-fg @md:col-span-2"
+        >
+          <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            {t("documents.checkPrices", { from: priceCheck.from, to: currency })}
+          </span>
+          <Button type="button" variant="ghost" size="sm" onClick={priceCheck.onChecked}>
+            {t("documents.pricesChecked")}
+          </Button>
+        </div>
+      )}
+      {rate === null ? null : <VatRateFields tax={tax} currency={currency} {...rate} />}
       <fieldset className="flex flex-col gap-1.5 @md:col-span-2">
         <legend className="mb-1.5 text-sm font-medium">{t("documents.priceMode")}</legend>
         <div className="grid grid-cols-2 gap-2 @md:max-w-md">

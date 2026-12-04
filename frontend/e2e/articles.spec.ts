@@ -14,12 +14,16 @@ test("create an article with prices and find it", async ({ page, isMobile }, tes
   await page.getByLabel("Beschreibung").fill("Stundenansatz Senior");
   await page.getByLabel("Einheit").selectOption({ label: "Std." });
   await page.getByLabel("Preis in CHF").fill("1’234.5");
-  await page.getByLabel("Preis in EUR").fill("1,2345");
-  await page.getByLabel("Preis in EUR").blur();
+  // Other currencies only on demand (ADR 0048, variant 3B).
+  await expect(page.getByRole("textbox", { name: "Preis in EUR" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Preis in EUR hinzufügen" }).click();
+  await expect(page.getByRole("textbox", { name: "Preis in EUR" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Preis in EUR" }).fill("1,2345");
+  await page.getByRole("textbox", { name: "Preis in EUR" }).blur();
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText(`Artikel «${name}» angelegt.`)).toBeVisible();
   await expect(page.getByLabel("Preis in CHF")).toHaveValue("1234.50");
-  await expect(page.getByLabel("Preis in EUR")).toHaveValue("1.2345");
+  await expect(page.getByRole("textbox", { name: "Preis in EUR" })).toHaveValue("1.2345");
 
   await openApp(page, `/articles?q=${encodeURIComponent(name)}`, "Artikel");
   const row = page.getByRole("row").filter({ hasText: name });

@@ -59,6 +59,11 @@ export const SWISS_PROFILE: CountryProfile = {
   default_currency: "CHF",
   cash_rounding: true,
   tax_number: false,
+  vat_conversion: {
+    required: false,
+    sources: ["monthly", "daily", "group"],
+    quote: "home_per_foreign",
+  },
 };
 
 export const GERMAN_PROFILE: CountryProfile = {
@@ -115,4 +120,5 @@ export const GERMAN_PROFILE: CountryProfile = {
   default_currency: "EUR",
   cash_rounding: false,
   tax_number: true,
+  vat_conversion: { required: true, sources: ["monthly", "daily"], quote: "foreign_per_home" },
 };

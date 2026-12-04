@@ -20,15 +20,33 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.Relativ
 }
 
 /**
+ * Decimals of a currency's amounts (ISO 4217 minor units): 2 for most, 0 for e.g. JPY.
+ * Rhinvoice offers only currencies with 0 or 2 (ADR 0048), which Intl knows the same way.
+ */
+export function currencyDigits(currency: string): number {
+  const formatter = cached(
+    `digits:${currency}`,
+    () => new Intl.NumberFormat("en", { style: "currency", currency }),
+  );
+  // The decimals of a zero as the currency writes it: "0.00" has two, "¥0" none.
+  return formatter
+    .formatToParts(0)
+    .filter((part) => part.type === "fraction")
+    .reduce((digits, part) => digits + part.value.length, 0);
+}
+
+/**
  * Amounts are passed as decimal strings from the API to avoid float rounding.
- * Totals use two decimals; unit prices may show up to four (``maximumFractionDigits``).
+ * Totals use the decimals of their currency; unit prices may show up to four
+ * (``maximumFractionDigits``).
  */
 export function formatMoney(
   amount: string,
   currency: string,
   locale: Locale,
-  maximumFractionDigits = 2,
+  maximumFractionDigits = currencyDigits(currency),
 ): string {
+  const digits = currencyDigits(currency);
   const formatter = cached(
     `money:${locale}:${currency}:${maximumFractionDigits}`,
     () =>
@@ -36,8 +54,8 @@ export function formatMoney(
         style: "currency",
         currency,
         currencyDisplay: "code",
-        minimumFractionDigits: 2,
-        maximumFractionDigits,
+        minimumFractionDigits: Math.min(digits, maximumFractionDigits),
+        maximumFractionDigits: Math.max(digits, maximumFractionDigits),
       }),
   );
   return formatter.format(amount as Intl.StringNumericLiteral);

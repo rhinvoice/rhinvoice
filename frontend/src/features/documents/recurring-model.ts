@@ -1,6 +1,7 @@
 import type { DocumentDetail, DraftRequest } from "@/features/documents/api";
 import {
   documentToForm,
+  rateToForm,
   emptyDocument,
   lineToForm,
   newLineKey,
@@ -100,10 +101,14 @@ export function planToForm(plan: Plan, company: Company, locale: Locale): Docume
   };
 }
 
-/** A plan that repeats an invoice: its content, without its dates and tax choice. */
+/**
+ * A plan that repeats an invoice: its content, without its dates, tax choice and rate (each
+ * invoice converts at the rate of its own month, ADR 0048).
+ */
 export function documentToPlanForm(document: DocumentDetail, locale: Locale): DocumentFormValues {
   return {
     ...documentToForm(document, locale),
+    ...rateToForm(null, locale),
     issue_date: "",
     due_date: "",
     service_from: "",

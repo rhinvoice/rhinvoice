@@ -9,7 +9,7 @@ faq:
   - q: Come entra il mio paese in Rhinvoice?
     a: Apra una segnalazione su GitHub con il modulo «Tax or legal rule» e indichi le fonti ufficiali. Un paese si realizza seguendo la guida «Adding a country» ed entra tramite pull request.
   - q: Che cosa rende un nuovo paese più impegnativo?
-    a: Una valuta propria oltre a CHF ed EUR, fatture in una lingua diversa da tedesco, inglese, francese o italiano, una rete statale di fatturazione elettronica come quella italiana, o un diritto IVA al di fuori dell’UE. Per un paese UE con l’euro la logica fiscale c’è già.
+    a: Fatture in una lingua diversa da tedesco, inglese, francese o italiano, una rete statale di fatturazione elettronica come quella italiana, o un diritto IVA al di fuori dell’UE. Una valuta propria non è più un ostacolo, perché altre valute si aggiungono in Impostazioni → Valute. Per un paese UE con l’euro la logica fiscale c’è già.
 ---
 
 import Faq from "../../../../components/Faq.astro";
@@ -54,7 +54,7 @@ Poiché i paesi UE condividono la logica della direttiva IVA, un nuovo paese UE 
 
 Alcune cose non sono ancora in un profilo. Decidono quanto lavoro richiede un paese:
 
-- **Una valuta propria.** Rhinvoice conosce CHF ed EUR. Un paese con una valuta propria (per esempio PLN o SEK) richiede prima di aggiungerla.
+- **Una valuta propria** non è più un ostacolo. Le fatture in PLN, SEK e in ogni altra valuta ISO con al massimo due decimali esistono già ([valute](/docs/it/invoices/currencies/)). Il profilo del paese indica solo la sua valuta nazionale e i cambi con cui converte l’IVA.
 - **Un’altra lingua.** I documenti vengono scritti in tedesco, inglese, francese o italiano. Se i clienti si aspettano la propria lingua, serve prima una nuova lingua con tutti i suoi testi.
 - **Una rete statale di fatturazione elettronica**, come quella italiana. Ogni fattura contiene già ZUGFeRD / Factur-X secondo la EN 16931 ([fatture elettroniche](/docs/it/invoices/e-invoice/)); una rete obbligatoria sarebbe un modulo a sé.
 - **Un diritto IVA al di fuori dell’UE.** Un paese con un proprio diritto IVA richiede regole proprie per i trattamenti fiscali.

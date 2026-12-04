@@ -32,13 +32,14 @@ import { asksTaxNumber, termsFor } from "@/features/shared/country-profile-model
 import { FormAlert } from "@/features/shared/form-alert";
 import { applyServerErrors } from "@/features/shared/server-errors";
 import { useErrorMessage } from "@/features/shared/use-error-message";
+import type { Currency } from "@/features/shared/currencies-api";
 
 /** A new bank account in ``currency``, held by the company. */
 export function NewBankAccountDialog({
   currency,
   onClose,
 }: {
-  readonly currency: "CHF" | "EUR";
+  readonly currency: Currency;
   readonly onClose: () => void;
 }) {
   const company = useQuery(companyQuery).data;

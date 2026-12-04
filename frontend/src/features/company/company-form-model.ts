@@ -6,6 +6,7 @@ import { fields } from "@/features/shared/form-schema";
 import { DOCUMENT_LANGUAGES } from "@/features/shared/document-languages";
 import type { T } from "@/lib/i18n";
 import type { Locale } from "@/lib/locale";
+import { currencyField } from "@/features/shared/currencies-api";
 
 /** The company countries with a profile; checked against the backend (test_frontend_sync). */
 export const COMPANY_COUNTRIES = ["CH", "LI", "DE", "AT"] as const;
@@ -28,7 +29,7 @@ export function companySchema(t: T, locale: Locale) {
     commercial_register: f.optionalText(200),
     small_business: z.boolean(),
     cash_rounding: z.boolean(),
-    default_currency: z.enum(["CHF", "EUR"]),
+    default_currency: currencyField,
     default_language: z.enum(DOCUMENT_LANGUAGES),
     payment_terms_days: z
       .string()

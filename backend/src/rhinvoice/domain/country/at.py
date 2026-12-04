@@ -38,6 +38,7 @@ from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.errors import ValidationError
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import ConversionRules, RateQuote, RateSource
 from rhinvoice.domain.tax.rates import TaxRateSet
 from rhinvoice.domain.tax.treatment import TaxTreatment, VatRules, VatSystem
 
@@ -100,7 +101,7 @@ _ITALIAN_NOTICES = {
 
 def _euros_above(total: Money, limit: Decimal) -> bool:
     """Amount limits are in euros; other currencies never count as small amounts."""
-    return total.currency is not Currency.EUR or total.amount > limit
+    return total.currency != Currency.EUR or total.amount > limit
 
 
 def check_invoice(company: Company, customer: Customer, total: Money) -> None:
@@ -214,6 +215,13 @@ PROFILE = CountryProfile(
     payment_codes=frozenset({PaymentCode.EPC}),
     default_currency=Currency.EUR,
     cash_rounding=False,
+    vat_conversion=ConversionRules(
+        # § 11 Abs. 1 Z 3 lit. f UStG 1994: the VAT in euros as well, converted as § 20 Abs. 6
+        # allows: the BMF's average rate, the ECB's latest rate or a documented daily rate.
+        required=True,
+        sources=(RateSource.MONTHLY, RateSource.ECB, RateSource.DAILY),
+        quote=RateQuote.FOREIGN_PER_HOME,
+    ),
     tax_number=False,
     sources=(
         "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004873",

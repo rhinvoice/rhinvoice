@@ -2,6 +2,7 @@ import type { Path } from "react-hook-form";
 import { z } from "zod";
 
 import type { Article, ArticleRequest } from "@/features/articles/api";
+import type { Currency, OfferedCurrency } from "@/features/shared/currencies-api";
 import { fields, toApiDecimal } from "@/features/shared/form-schema";
 import { taxChoice, taxChoiceOf, taxChoiceToRequest } from "@/features/shared/tax-rate-model";
 import { formatDecimalInput } from "@/lib/format";
@@ -11,11 +12,38 @@ import type { Locale } from "@/lib/locale";
 export const SUPPLIES = ["service", "goods"] as const;
 export const MAX_PRICE = 99_999_999.9999;
 
-export type PriceCurrency = "CHF" | "EUR";
+/**
+ * The currencies offered, the company's first (ADR 0048): a company in Germany or Austria
+ * enters and sees euros first.
+ */
+export function priceCurrencies(
+  listed: readonly OfferedCurrency[],
+  first: Currency | undefined,
+): readonly Currency[] {
+  const offered = listed.filter((entry) => !entry.hidden).map((entry) => entry.code);
+  return first === undefined ? offered : [first, ...offered.filter((code) => code !== first)];
+}
 
-/** The company's currency first: a company in Germany or Austria enters and sees euros first. */
-export function priceCurrencies(first: string | undefined): readonly PriceCurrency[] {
-  return first === "EUR" ? ["EUR", "CHF"] : ["CHF", "EUR"];
+/**
+ * The price fields of the form (variant 3B): the company's currency always, then those with a
+ * price, in the order of ``currencies``; a price in a currency no longer offered stays last.
+ */
+export function shownPrices(
+  prices: Readonly<Record<string, string>>,
+  currencies: readonly Currency[],
+): readonly string[] {
+  const [first] = currencies;
+  const listed = currencies.filter((code) => code === first || code in prices);
+  return [...listed, ...Object.keys(prices).filter((code) => !listed.includes(code as Currency))];
+}
+
+/** The currencies a price can still be added in. */
+export function addablePrices(
+  prices: Readonly<Record<string, string>>,
+  currencies: readonly Currency[],
+): readonly Currency[] {
+  const shown = shownPrices(prices, currencies);
+  return currencies.filter((code) => !shown.includes(code));
 }
 
 export function articleSchema(t: T, locale: Locale) {
@@ -30,8 +58,8 @@ export function articleSchema(t: T, locale: Locale) {
     /** A rate id, PASS_THROUGH, or "" for the default rate (ADR 0044). */
     tax: taxChoice,
     supply: z.enum(SUPPLIES),
-    price_chf: f.decimal({ max: MAX_PRICE, decimals: 4 }),
-    price_eur: f.decimal({ max: MAX_PRICE, decimals: 4 }),
+    /** The price per currency code as typed; "" for none. */
+    prices: z.record(z.string(), f.decimal({ max: MAX_PRICE, decimals: 4 })),
   });
 }
 
@@ -45,8 +73,7 @@ export const ARTICLE_FIELD_ORDER: readonly (keyof ArticleFormValues)[] = [
   "unit",
   "tax",
   "supply",
-  "price_chf",
-  "price_eur",
+  "prices",
 ];
 
 /** A new article in ``unit``, the first unit offered. */
@@ -59,13 +86,12 @@ export function emptyArticle(unit = ""): ArticleFormValues {
     unit,
     tax: "",
     supply: "service",
-    price_chf: "",
-    price_eur: "",
+    prices: {},
   };
 }
 
-function priceInput(value: string | undefined, locale: Locale): string {
-  return value === undefined ? "" : formatDecimalInput(value, locale);
+function priceInput(value: string, locale: Locale): string {
+  return formatDecimalInput(value, locale);
 }
 
 export function articleToForm(article: Article, locale: Locale): ArticleFormValues {
@@ -77,8 +103,9 @@ export function articleToForm(article: Article, locale: Locale): ArticleFormValu
     unit: article.unit_id,
     tax: taxChoiceOf(article),
     supply: article.supply,
-    price_chf: priceInput(article.prices["CHF"], locale),
-    price_eur: priceInput(article.prices["EUR"], locale),
+    prices: Object.fromEntries(
+      Object.entries(article.prices).map(([code, price]) => [code, priceInput(price, locale)]),
+    ),
   };
 }
 
@@ -89,8 +116,9 @@ export function copiedArticle(article: Article, locale: Locale): ArticleFormValu
 
 export function formToRequest(values: ArticleFormValues, locale: Locale): ArticleRequest {
   const prices: ArticleRequest["prices"] = {};
-  if (values.price_chf !== "") prices["CHF"] = toApiDecimal(values.price_chf, locale);
-  if (values.price_eur !== "") prices["EUR"] = toApiDecimal(values.price_eur, locale);
+  for (const [code, price] of Object.entries(values.prices)) {
+    if (price !== "") prices[code] = toApiDecimal(price, locale);
+  }
   return {
     number: values.number,
     name: values.name,
@@ -104,8 +132,7 @@ export function formToRequest(values: ArticleFormValues, locale: Locale): Articl
 }
 
 export function articleFieldFor(apiField: string): Path<ArticleFormValues> | null {
-  if (apiField === "prices.CHF") return "price_chf";
-  if (apiField === "prices.EUR") return "price_eur";
+  if (apiField.startsWith("prices.")) return apiField as Path<ArticleFormValues>;
   if (apiField === "tax_rate_id" || apiField === "pass_through") return "tax";
   if (apiField === "unit_id") return "unit";
   return apiField in emptyArticle() ? (apiField as Path<ArticleFormValues>) : null;

@@ -297,6 +297,15 @@ table.lines {
   text-align: right;
 }
 
+/* The VAT of a foreign-currency invoice in the currency of the VAT return (ADR 0048). */
+.converted-vat {
+  margin: -4mm 0 5mm auto;
+  max-width: 95mm;
+  color: var(--muted);
+  font-size: 8pt;
+  text-align: right;
+}
+
 .notice {
   margin: 0 0 4mm;
   padding-left: 3mm;

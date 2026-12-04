@@ -7,6 +7,7 @@ import { DOCUMENT_LANGUAGES } from "@/features/shared/document-languages";
 import { formatDecimalInput } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import type { Locale } from "@/lib/locale";
+import { currencyField } from "@/features/shared/currencies-api";
 
 export type CountryCode = CustomerRequest["address"]["country"];
 
@@ -47,7 +48,7 @@ export function customerSchema(t: T, locale: Locale) {
       vat_number: f.vatNumber,
       buyer_reference: f.optionalText(100),
       group: f.optionalText(50),
-      default_currency: z.enum(["", "CHF", "EUR"]),
+      default_currency: z.union([z.literal(""), currencyField]),
       default_language: z.enum(["", ...DOCUMENT_LANGUAGES]),
       /** The customer's print layout; "" for the default. */
       print_layout_id: z.string(),

@@ -10,7 +10,7 @@ export function moveTarget(
 }
 
 /** The ids in a new order: the one at ``from`` moved to ``to``. */
-export function moved(ids: readonly string[], from: number, to: number): string[] {
+export function moved<Id>(ids: readonly Id[], from: number, to: number): Id[] {
   const order = [...ids];
   const [id] = order.splice(from, 1);
   if (id !== undefined) order.splice(to, 0, id);

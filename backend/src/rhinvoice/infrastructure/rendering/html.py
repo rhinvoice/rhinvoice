@@ -35,6 +35,7 @@ from rhinvoice.domain.country.registry import profile_of
 from rhinvoice.domain.document.document import DocumentType
 from rhinvoice.domain.document.lines import DiscountKind, LineKind, PriceMode
 from rhinvoice.domain.shared.language import Language
+from rhinvoice.domain.tax.conversion import RateQuote, RateSource
 from rhinvoice.domain.tax.treatment import TaxTreatment
 from rhinvoice.domain.text.template import Placeholder, fill_placeholders
 from rhinvoice.infrastructure.payment.epc import epc_account, epc_qr
@@ -206,13 +207,15 @@ class _Setting:
     locale: PrintLocale
     labels: dict[str, str]
     terms: CountryTerms
+    places: int
+    """Decimals of the document's currency."""
 
     @property
     def tax(self) -> str:
         return self.terms.tax_name
 
     def amount(self, value: Decimal) -> str:
-        return money(value, self.locale)
+        return money(value, self.locale, self.places)
 
 
 def _setting(model: PrintModel) -> _Setting:
@@ -223,6 +226,7 @@ def _setting(model: PrintModel) -> _Setting:
         locale=PrintLocale.of(language, profile.number_style),
         labels=LABELS[language],
         terms=profile.terms[language],
+        places=model.view.document.content.currency.minor_units,
     )
 
 
@@ -284,6 +288,7 @@ def _context(model: PrintModel) -> dict[str, object]:
         ),
         "prices_gross": labels["prices_gross"].format(tax=setting.tax) if gross else "",
         "totals": _totals(model, setting),
+        "converted_vat": _converted_vat(model, setting),
         "notices": list(model.view.printed_notices),
         # Themes written before 0.4 print one notice: all of them, one per line.
         "notice": model.view.notice,
@@ -601,6 +606,44 @@ def _totals(model: PrintModel, setting: _Setting) -> list[TotalRow]:
     total_label = f"{labels['total']} {totals.currency.value}"
     rows.append(TotalRow(total_label, setting.amount(totals.total.amount), emphasis=True))
     return rows
+
+
+_SOURCE_LABELS = {
+    RateSource.MONTHLY: "rate_monthly",
+    RateSource.DAILY: "rate_daily",
+    RateSource.ECB: "rate_ecb",
+    RateSource.GROUP: "rate_group",
+}
+
+
+def _converted_vat(model: PrintModel, setting: _Setting) -> str:
+    """Word the VAT in the currency of the VAT return and its rate (ADR 0048)."""
+    converted = model.view.converted_vat
+    if converted is None:
+        return ""
+    labels = setting.labels
+    home = converted.total.currency
+    foreign = model.view.document.content.currency
+    conversion = converted.conversion
+    amounts = [
+        labels["converted_tax"].format(
+            tax=setting.tax,
+            rate=percent(group.rate, setting.locale),
+            currency=home.value,
+            amount=money(tax.amount, setting.locale, home.minor_units),
+        )
+        for group, tax in converted.groups
+    ]
+    rate = number(conversion.rate, setting.locale)
+    one, other = (
+        (foreign, home) if converted.quote is RateQuote.HOME_PER_FOREIGN else (home, foreign)
+    )
+    quote = NO_BREAK_SPACE.join(("1", one.value, "=", rate, other.value))
+    when = conversion.rate_date
+    source = labels[_SOURCE_LABELS[conversion.source]].format(
+        month=f"{when.month:02d}/{when.year}", date=day(when, setting.locale)
+    )
+    return " · ".join([*amounts, labels["conversion"].format(quote=quote, source=source)])
 
 
 def placeholder_values(model: PrintModel) -> dict[Placeholder, str]:

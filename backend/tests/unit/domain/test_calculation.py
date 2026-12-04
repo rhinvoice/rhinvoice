@@ -86,7 +86,7 @@ def chf(value: str) -> Money:
 def test_swiss_invoice_with_two_rates_and_cash_rounding() -> None:
     lines = [item("10", "150"), item("3", "12.35", REDUCED)]
     totals = compute(lines)
-    assert totals.currency is Currency.CHF
+    assert totals.currency == Currency.CHF
     assert [amount.line_id for amount in totals.lines] == [line.id for line in lines]
     assert totals.subtotal == chf("1537.05")
     assert [(g.rate, g.net, g.tax) for g in totals.groups] == [

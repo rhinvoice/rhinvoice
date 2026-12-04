@@ -752,3 +752,78 @@ def test_another_start_of_the_fiscal_year_stops_the_downgrade(
         "the fiscal year does not begin in January: it needs version 0.16 or later",
     ):
         downgrade(database_url, "0029")
+
+
+# --- 0031: currencies and the VAT rate of foreign-currency invoices (ADR 0048) ----------------
+
+
+@pytest.mark.usefixtures("setup")
+def test_the_company_currency_comes_first_and_fees_apply_to_francs_and_euros(
+    database_url: str, engine: Engine
+) -> None:
+    downgrade(database_url, "0030")
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE company SET default_currency = 'EUR'"))
+        for level, fee in ((1, "0"), (2, "5.50"), (3, "10")):
+            connection.execute(
+                text(
+                    "INSERT INTO dunning_levels (level, days_after_due, payment_days, fee,"
+                    " text_de, text_en, text_fr, text_it)"
+                    " VALUES (:level, 7, 10, :fee, '', '', '', '')"
+                ),
+                {"level": level, "fee": fee},
+            )
+    upgrade(database_url)
+    with engine.connect() as connection:
+        assert rows(connection, "SELECT code FROM currencies ORDER BY position") == [
+            ("EUR",),
+            ("CHF",),
+        ]
+        assert rows(connection, "SELECT fees FROM dunning_levels ORDER BY level") == [
+            ({},),
+            ({"CHF": "5.50", "EUR": "5.50"},),
+            ({"CHF": "10.00", "EUR": "10.00"},),
+        ]
+    # Back down: the fee of both currencies is the fee again.
+    downgrade(database_url, "0030")
+    try:
+        with engine.connect() as connection:
+            assert rows(connection, "SELECT fee FROM dunning_levels ORDER BY level") == [
+                (Decimal("0.00"),),
+                (Decimal("5.50"),),
+                (Decimal("10.00"),),
+            ]
+    finally:
+        upgrade(database_url)
+
+
+def test_other_currencies_and_fees_stop_the_downgrade(
+    database_url: str, engine: Engine, setup: tuple[DocumentHandlers, UUID, FixedClock]
+) -> None:
+    documents, customer, _ = setup
+    with engine.begin() as connection:
+        connection.execute(
+            text('UPDATE dunning_levels SET fees = \'{"CHF": "5.00", "EUR": "4.00"}\'')
+        )
+        connection.execute(
+            text(
+                "INSERT INTO dunning_levels (level, days_after_due, payment_days, fees,"
+                " text_de, text_en, text_fr, text_it)"
+                " VALUES (1, 7, 10, '{\"CHF\": \"5.00\", \"EUR\": \"4.00\"}', '', '', '', '')"
+            )
+        )
+    with raises_exactly(
+        RuntimeError, "dunning fees differ per currency: they need version 0.17 or later"
+    ):
+        downgrade(database_url, "0030")
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM dunning_levels"))
+        connection.execute(text("INSERT INTO currencies (code, position) VALUES ('USD', 9)"))
+    documents.create(
+        DocumentType.INVOICE, DraftInput(customer_id=customer, currency=Currency("USD"))
+    )
+    with raises_exactly(
+        RuntimeError,
+        "documents use currencies other than CHF and EUR: they need version 0.17 or later",
+    ):
+        downgrade(database_url, "0030")

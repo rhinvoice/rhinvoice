@@ -66,7 +66,7 @@ Mit **Als Vorlage speichern** sichern Sie die Zuordnung unter einem Namen. Sie p
 | *UID / USt-IdNr.* | |
 | *Leitweg-ID / Käuferreferenz* | Zum Beispiel aus «Leitweg-ID» oder «Käuferreferenz». Für die XRechnung an Kunden in Deutschland |
 | *Gruppe*, *Notiz* | |
-| *Währung*, *Sprache* | CHF oder EUR, Deutsch, Englisch, Französisch oder Italienisch (auch «fr», «Français», «it», «Italiano») |
+| *Währung*, *Sprache* | Jede unter *Einstellungen → Währungen* eingerichtete Währung, mit ihrem ISO-Code (CHF auch «Fr.» oder «SFr.», EUR auch «€»); Deutsch, Englisch, Französisch oder Italienisch (auch «fr», «Français», «it», «Italiano») |
 | *Rabatt in %*, *Zahlungsfrist in Tagen*, *Steuerbefreit* | |
 | *Kunde seit* <Since version="0.4.3" /> | Zum Beispiel aus «Kunde seit», «Angelegt am» oder «Created», als 14.03.2019 oder 2019-03-14, auch mit Uhrzeit |
 
@@ -104,7 +104,7 @@ So können Sie eine Datei auch zweimal importieren, zum Beispiel ein zweites Mal
 
 ## Zeilen mit Fehlern
 
-Rhinvoice rät nie. Eine Zeile mit einem unklaren Wert (kein Betrag, unbekannte Einheit, unbekannter Steuersatz, Währung ausser CHF und EUR …) wird mit Feld, Grund und Wert gemeldet und nicht importiert. Sie verbraucht keine Nummer. Die übrigen Zeilen werden importiert. Mit **Bericht herunterladen (CSV)** erhalten Sie alle Zeilen mit ihrem Ergebnis.
+Rhinvoice rät nie. Eine Zeile mit einem unklaren Wert (kein Betrag, unbekannte Einheit, unbekannter Steuersatz, nicht eingerichtete Währung …) wird mit Feld, Grund und Wert gemeldet und nicht importiert. Sie verbraucht keine Nummer. Die übrigen Zeilen werden importiert. Mit **Bericht herunterladen (CSV)** erhalten Sie alle Zeilen mit ihrem Ergebnis.
 
 <Aside type="note" title="In der öffentlichen Demo">
 Die öffentliche Demo nimmt keine Dateien an, der Import ist dort ausgeschaltet. Probieren Sie ihn auf einer eigenen [Installation](/docs/de/getting-started/installation/) aus. Mit Docker dauert das wenige Minuten.

@@ -44,17 +44,20 @@ test("the dunning levels are set in the settings", async ({ page }) => {
   await page.goto("/settings?tab=dunning");
   await expect(page.getByRole("tab", { name: "Mahnwesen", selected: true })).toBeVisible();
   const first = page.getByRole("region", { name: "Zahlungserinnerung" });
-  await expect(first.getByLabel("Mahngebühr")).toHaveValue("0.00");
+  // A fee per currency offered (ADR 0048).
+  const fee = first.getByLabel("In CHF");
+  await expect(fee).toHaveValue("0");
+  await expect(first.getByLabel("In EUR")).toHaveValue("0");
   await expect(first.getByLabel("Text (Französisch)")).toHaveValue(/^Sans doute/);
   await expect(first.getByLabel("Text (Italienisch)")).toHaveValue(/^Forse vi è sfuggito/);
-  await first.getByLabel("Mahngebühr").fill("12.33");
+  await fee.fill("12.33");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Bitte die markierten Felder korrigieren.")).toBeVisible();
   await expect(first.getByText("Betrag bis 1000 in Schritten von 0.05")).toBeVisible();
-  await expect(first.getByLabel("Mahngebühr")).toHaveAttribute("aria-invalid", "true");
+  await expect(fee).toHaveAttribute("aria-invalid", "true");
   await expectAccessible(page);
-  await first.getByLabel("Mahngebühr").fill("0");
+  await fee.fill("0");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
-  await expect(first.getByLabel("Mahngebühr")).toHaveValue("0.00");
+  await expect(fee).toHaveValue("0");
 });

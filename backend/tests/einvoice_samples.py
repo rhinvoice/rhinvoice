@@ -16,9 +16,15 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from rhinvoice.application.document.einvoice import EInvoiceProfile, problems
-from rhinvoice.application.document.handlers import DocumentHandlers, DraftInput, LineInput
+from rhinvoice.application.document.handlers import (
+    ConversionInput,
+    DocumentHandlers,
+    DraftInput,
+    LineInput,
+)
 from rhinvoice.application.document.printing import PrintHandlers
 from rhinvoice.domain.catalog.unit_presets import PRESETS
+from rhinvoice.domain.company.currency_list import ListedCurrency
 from rhinvoice.domain.company.print_layout import (
     DEFAULT_INFO_BLOCK,
     InfoEntry,
@@ -33,9 +39,11 @@ from rhinvoice.domain.shared.clock import FixedClock
 from rhinvoice.domain.shared.country import CountryCode
 from rhinvoice.domain.shared.email import EmailAddress
 from rhinvoice.domain.shared.iban import Bic, Iban
+from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
 from rhinvoice.domain.tax import presets
+from rhinvoice.domain.tax.conversion import RateSource
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.vat_number import VatNumber
 from rhinvoice.infrastructure.einvoice.cii import CiiWriter
@@ -179,6 +187,8 @@ class Sample:
     """Presets of special schemes the company took over, besides its country's rates."""
     units: tuple[str, ...] = ()
     """Units the company took from the catalogue, besides those it starts with."""
+    currencies: tuple[Currency, ...] = ()
+    """Currencies the company offers besides CHF and EUR (ADR 0048)."""
 
 
 def _swiss() -> Company:
@@ -288,7 +298,46 @@ def samples() -> dict[str, Sample]:
             street="Zahlweg", house_number="3", postal_code="4001", city="Basel"
         ),
     )
+    dollars = Currency("USD")
+    yen = Currency("JPY")
+    dollar_account = replace(berlin_account, id=new_id(), currency=dollars)
+    # 1 EUR = 1.0830 USD, the BMF's average of July 2026 as an example (ADR 0048).
+    to_euro = ConversionInput("1.083", RateSource.MONTHLY, date(2026, 7, 1))
     return {
+        # Dollars with German VAT: the VAT in euros as well (BT-6, BT-111).
+        "de-usd": Sample(
+            german,
+            replace(german_customer, kind=CustomerKind.COMPANY, company_name="Kunde GmbH"),
+            (dollar_account,),
+            _draft((CONSULTING, REDUCED), currency=dollars, vat_conversion=to_euro),
+            currencies=(dollars,),
+        ),
+        "de-usd-cancellation": Sample(
+            german,
+            replace(german_customer, kind=CustomerKind.COMPANY, company_name="Kunde GmbH"),
+            (dollar_account,),
+            _draft((CONSULTING,), currency=dollars, vat_conversion=to_euro),
+            cancel=True,
+            currencies=(dollars,),
+        ),
+        # Yen have no minor unit; an export carries no VAT, so it needs no rate.
+        "ch-jpy-export": Sample(
+            swiss,
+            factories.customer(
+                id=CUSTOMER,
+                company_name="Beispiel KK",
+                address=factories.address(
+                    street="Chiyoda",
+                    house_number="1",
+                    postal_code="100-0001",
+                    city="Tokyo",
+                    country=CountryCode("JP"),
+                ),
+            ),
+            (replace(_chf_qr_account(), currency=yen, qr_iban=None),),
+            _draft((CONSULTING,), currency=yen),
+            currencies=(yen,),
+        ),
         # Pass-through items next to a taxed line, with a document discount (ADR 0039).
         "de-pass-through": Sample(
             german,
@@ -732,6 +781,7 @@ def issue(sample: Sample) -> tuple[PrintHandlers, UUID]:
         for preset in PRESETS
         if preset.key in sample.units
     ]
+    store.currencies += [ListedCurrency(currency) for currency in sample.currencies]
     store.customers[CUSTOMER] = sample.customer
     if sample.layout is not None:
         store.use_layout(sample.layout)

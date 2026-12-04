@@ -251,11 +251,13 @@ describe("recurring plans", () => {
       discount_value: "0",
       treatment: "export",
       treatment_overridden: true,
+      vat_conversion: { rate: "0.88", source: "monthly", rate_date: "2026-10-01" },
       lines: [{ ...HOSTING, id: "l1", tax_rate: "8.1", amount: "29.00" }],
     } as unknown as DocumentDetail;
     const form = documentToPlanForm(invoice, "de-CH");
     expect(form).toMatchObject({
       subject: "Wartung",
+      vat_rate: "",
       issue_date: "",
       due_date: "",
       service_from: "",

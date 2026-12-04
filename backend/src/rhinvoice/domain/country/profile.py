@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from rhinvoice.domain.customer.customer import Customer
     from rhinvoice.domain.shared.country import Country
     from rhinvoice.domain.shared.money import Currency, Money
+    from rhinvoice.domain.tax.conversion import ConversionRules
     from rhinvoice.domain.tax.presets import RatePreset
     from rhinvoice.domain.tax.rates import TaxRateSet
     from rhinvoice.domain.tax.treatment import VatRules
@@ -124,6 +125,9 @@ class CountryProfile:
     default_currency: Currency
     cash_rounding: bool
     """Whether rounding CHF totals to 0.05 is offered (Swiss practice)."""
+    vat_conversion: ConversionRules
+    """How the VAT of an invoice in another currency than :attr:`default_currency` is
+    converted to it, the currency of the VAT return (ADR 0048)."""
     tax_number: bool
     """Whether the national tax number can stand in for the VAT ID (German Steuernummer)."""
     sources: tuple[str, ...]

@@ -95,6 +95,19 @@ def _address_columns(prefix: str = "", *, nullable: bool = False) -> list[Column
     ]
 
 
+# The currencies the installation offers (ADR 0048): ISO 4217 codes in the user's order.
+# Everything that names a currency refers to one of them, so a used one cannot be deleted.
+currencies = Table(
+    "currencies",
+    metadata,
+    Column("code", String(3), primary_key=True),
+    Column("hidden", Boolean, nullable=False, server_default="false"),
+    Column("position", SmallInteger, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("now()")),
+)
+
+CURRENCY = "currencies.code"
+
 company = Table(
     "company",
     metadata,
@@ -102,7 +115,9 @@ company = Table(
     Column("singleton", Boolean, nullable=False, server_default="true", unique=True),
     Column("name", String(70), nullable=False),
     *_address_columns(),
-    Column("default_currency", String(3), nullable=False),
+    Column(
+        "default_currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT"), nullable=False
+    ),
     Column("default_language", String(2), nullable=False),
     Column("email", String(254)),
     Column("phone", String(100), nullable=False, server_default=""),
@@ -144,7 +159,7 @@ bank_accounts = Table(
     "bank_accounts",
     metadata,
     Column("id", Uuid(), primary_key=True),
-    Column("currency", String(3), nullable=False),
+    Column("currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT"), nullable=False),
     Column("bank_name", String(70), nullable=False),
     Column("holder", String(70), nullable=False),
     Column("iban", String(34), nullable=False),
@@ -183,7 +198,7 @@ customers = Table(
     Column("vat_number", String(40)),
     Column("buyer_reference", String(100), nullable=False, server_default=""),
     Column("customer_group", String(50), nullable=False, server_default=""),
-    Column("default_currency", String(3)),
+    Column("default_currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT")),
     Column("default_language", String(2)),
     Column("tax_exempt", Boolean, nullable=False),
     Column("default_discount", Numeric(5, 2), nullable=False),
@@ -258,7 +273,7 @@ article_prices = Table(
         ForeignKey("articles.id", ondelete="CASCADE"),
         primary_key=True,
     ),
-    Column("currency", String(3), primary_key=True),
+    Column("currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT"), primary_key=True),
     Column("price", Numeric(12, 4), nullable=False),
 )
 
@@ -282,7 +297,7 @@ documents = Table(
     Column("status", String(20), nullable=False),
     Column("number", String(30)),
     Column("customer_id", Uuid(), ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False),
-    Column("currency", String(3), nullable=False),
+    Column("currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT"), nullable=False),
     Column("language", String(2), nullable=False),
     Column("price_mode", String(10), nullable=False),
     Column("treatment", String(20), nullable=False),
@@ -297,6 +312,8 @@ documents = Table(
     Column("subject", String(200), nullable=False, server_default=""),
     Column("reference", String(100), nullable=False, server_default=""),
     Column("fields", JSONB, nullable=False, server_default="[]"),
+    # The rate converting the VAT of a foreign-currency invoice (ADR 0048).
+    Column("vat_conversion", JSONB),
     Column("intro_text", Text, nullable=False, server_default=""),
     Column("payment_text", Text, nullable=False, server_default=""),
     Column("closing_text", Text, nullable=False, server_default=""),
@@ -558,7 +575,8 @@ dunning_levels = Table(
     Column("level", SmallInteger, primary_key=True, autoincrement=False),
     Column("days_after_due", SmallInteger, nullable=False),
     Column("payment_days", SmallInteger, nullable=False),
-    Column("fee", Numeric(10, 2), nullable=False),
+    # The fee per currency, {"CHF": "5.00"} (ADR 0048); a currency left out has none.
+    Column("fees", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
     Column("text_de", Text, nullable=False),
     Column("text_en", Text, nullable=False),
     Column("text_fr", Text, nullable=False),
@@ -575,7 +593,7 @@ reminders = Table(
     Column("level", SmallInteger, nullable=False),
     Column("issued_on", Date, nullable=False),
     Column("due_date", Date, nullable=False),
-    Column("currency", String(3), nullable=False),
+    Column("currency", String(3), ForeignKey(CURRENCY, ondelete="RESTRICT"), nullable=False),
     Column("open_amount", Numeric(14, 2), nullable=False),
     Column("fee", Numeric(10, 2), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),

@@ -357,7 +357,7 @@ class ExportListing:
         """One sum per currency, in the order of the currency codes."""
         currencies = sorted({row.currency for row in self.rows})
         return tuple(
-            _currency_sum(currency, [row for row in self.rows if row.currency is currency])
+            _currency_sum(currency, [row for row in self.rows if row.currency == currency])
             for currency in currencies
         )
 

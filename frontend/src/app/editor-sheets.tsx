@@ -6,6 +6,7 @@ import type { Customer } from "@/features/customers/api";
 import { CustomerSheet } from "@/features/customers/customer-sheet";
 import { companyQuery } from "@/features/shared/company-api";
 import { EditorSheetsContext, type EditorSheets } from "@/features/shared/editor-sheets";
+import type { Currency } from "@/features/shared/currencies-api";
 
 type Open =
   | {
@@ -14,7 +15,7 @@ type Open =
       readonly name: string;
       readonly done: (customer: Customer | null) => void;
     }
-  | { readonly kind: "bank"; readonly currency: "CHF" | "EUR"; readonly done: () => void }
+  | { readonly kind: "bank"; readonly currency: Currency; readonly done: () => void }
   | { readonly kind: "tax"; readonly done: () => void };
 
 /** Customer, bank account and tax ID forms for the document editor (one at a time). */

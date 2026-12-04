@@ -25,6 +25,7 @@ from rhinvoice.domain.dunning.reminder import DEFAULT_LEVELS
 from rhinvoice.domain.shared.clock import FixedClock
 from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.shared.language import Language
+from rhinvoice.domain.shared.money import Currency
 from rhinvoice.infrastructure.rendering.html import JinjaDocumentRenderer
 from rhinvoice.infrastructure.rendering.pdf import (
     ChromiumPdfRenderer,
@@ -78,7 +79,7 @@ def setup(
         documents.add_payment(invoice, PaymentInput(paid_on=TODAY, amount=paid))
     dunning = DunningHandlers(uow=uow, clock=clock, documents=documents)
     store.dunning_levels = [
-        replace(level, fee=Decimal(fee))
+        replace(level, fees={Currency.CHF: Decimal(fee)})
         for level, fee in zip(DEFAULT_LEVELS, ("0", "20", "30"), strict=True)
     ]
     dunning.remind(invoice, level=1)

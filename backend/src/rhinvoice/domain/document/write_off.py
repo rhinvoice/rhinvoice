@@ -73,7 +73,7 @@ def tax_share(amount: Money, totals: Totals) -> Money:
 
     The tax is spread evenly over the total: of half the invoice, half its tax.
     """
-    if amount.currency is not totals.currency:
+    if amount.currency != totals.currency:
         raise CurrencyMismatchError(f"the amount must be in {totals.currency}")
     share = amount.amount * totals.tax.amount / totals.total.amount
     return Money(round_half_up(share, totals.currency.minor_step), totals.currency)

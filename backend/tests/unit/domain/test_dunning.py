@@ -61,7 +61,7 @@ def test_a_reminder_sets_a_new_deadline_and_keeps_the_open_amount() -> None:
 
 
 WITH_FEES = tuple(
-    replace(level, fee=Decimal(fee))
+    replace(level, fees={Currency.CHF: Decimal(fee)})
     for level, fee in zip(DEFAULT_LEVELS, ("0", "20", "30"), strict=True)
 )
 
@@ -186,9 +186,27 @@ LEVEL = DEFAULT_LEVELS[0]
         ({"days_after_due": 366}, "days_after_due", "must be between 0 and 365 days"),
         ({"payment_days": 0}, "payment_days", "must be between 1 and 365 days"),
         ({"payment_days": 366}, "payment_days", "must be between 1 and 365 days"),
-        ({"fee": Decimal(-1)}, "fee", "the fee must be between 0 and 1000 in steps of 0.05"),
-        ({"fee": Decimal("1000.05")}, "fee", "the fee must be between 0 and 1000 in steps of 0.05"),
-        ({"fee": Decimal("12.33")}, "fee", "the fee must be between 0 and 1000 in steps of 0.05"),
+        (
+            {"fees": {Currency.CHF: Decimal(-1)}},
+            "fees.CHF",
+            "the fee must be between 0 and 1000 in steps of 0.05",
+        ),
+        (
+            {"fees": {Currency.EUR: Decimal("1000.05")}},
+            "fees.EUR",
+            "the fee must be between 0 and 1000 in steps of 0.05",
+        ),
+        (
+            {"fees": {Currency.CHF: Decimal("12.33")}},
+            "fees.CHF",
+            "the fee must be between 0 and 1000 in steps of 0.05",
+        ),
+        # Yen have no cents: whole yen, up to a hundred times as many.
+        (
+            {"fees": {Currency("JPY"): Decimal("500.5")}},
+            "fees.JPY",
+            "the fee must be between 0 and 100000 in steps of 1",
+        ),
         ({"text_de": "x" * 2001}, "text_de", "text_de must be at most 2000 characters long"),
         ({"text_fr": "x" * 2001}, "text_fr", "text_fr must be at most 2000 characters long"),
         ({"text_it": "x" * 2001}, "text_it", "text_it must be at most 2000 characters long"),
@@ -205,7 +223,7 @@ def test_level_texts_are_cleaned_and_limits_are_inclusive() -> None:
         level=3,
         days_after_due=365,
         payment_days=365,
-        fee=Decimal("1000.00"),
+        fees={Currency.CHF: Decimal("1000.00"), Currency("JPY"): Decimal(100_000)},
         text_de=" Bitte \r\n",
         text_en="",
         text_fr=" S’il vous plaît\r\n",
@@ -213,5 +231,8 @@ def test_level_texts_are_cleaned_and_limits_are_inclusive() -> None:
     )
     assert (level.text_de, level.days_after_due) == ("Bitte", 365)
     assert (level.text_fr, level.text_it) == ("S’il vous plaît", "Per favore")
-    assert replace(LEVEL, days_after_due=0, payment_days=1, fee=Decimal(0)).payment_days == 1
-    assert replace(LEVEL, fee=Decimal("12.35")).fee == Decimal("12.35")
+    assert replace(LEVEL, days_after_due=0, payment_days=1, fees={}).payment_days == 1
+    level = replace(LEVEL, fees={Currency.CHF: Decimal("12.35"), Currency.EUR: Decimal(0)})
+    # A fee of zero is none: the currency is left out.
+    assert dict(level.fees) == {Currency.CHF: Decimal("12.35")}
+    assert (level.fee(Currency.CHF), level.fee(Currency.EUR)) == (Decimal("12.35"), Decimal(0))

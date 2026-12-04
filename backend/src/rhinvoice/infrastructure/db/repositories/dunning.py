@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, insert, select
@@ -45,7 +46,7 @@ class SqlDunningRepository:
                 level=row["level"],
                 days_after_due=row["days_after_due"],
                 payment_days=row["payment_days"],
-                fee=row["fee"],
+                fees={Currency(code): Decimal(fee) for code, fee in row["fees"].items()},
                 text_de=row["text_de"],
                 text_en=row["text_en"],
                 text_fr=row["text_fr"],
@@ -64,7 +65,7 @@ class SqlDunningRepository:
                     "level": level.level,
                     "days_after_due": level.days_after_due,
                     "payment_days": level.payment_days,
-                    "fee": level.fee,
+                    "fees": {currency.value: str(fee) for currency, fee in level.fees.items()},
                     "text_de": level.text_de,
                     "text_en": level.text_en,
                     "text_fr": level.text_fr,

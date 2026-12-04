@@ -25,6 +25,7 @@ from rhinvoice.application.recurring.handlers import (
     plan_draft,
     to_template,
 )
+from rhinvoice.domain.company.currency_list import ListedCurrency
 from rhinvoice.domain.company.print_layout import NamedLayout, PrintLayout
 from rhinvoice.domain.document.document import DocumentStatus, DocumentType, EventKind
 from rhinvoice.domain.document.lines import DiscountKind, LineKind, PriceMode
@@ -563,6 +564,24 @@ def test_plans_keep_their_hidden_units(recurring: RecurringHandlers, store: Stor
     assert (hidden.value.field, hidden.value.code) == ("lines.0.unit_id", "unit_hidden")
 
 
+def test_plans_keep_their_hidden_currency(recurring: RecurringHandlers, store: Store) -> None:
+    """Like units (ADR 0048): the plan keeps it, its invoices too, a new plan cannot take it."""
+    euros = replace(save().template, currency=Currency.EUR)
+    account = factories.bank_account(currency=Currency.EUR, is_default=True)
+    store.bank_accounts[account.id] = account
+    plan = recurring.create(save(template=euros)).plan
+    assert store.currency_locks == 1
+    store.currencies = [ListedCurrency(Currency.CHF), ListedCurrency(Currency.EUR, hidden=True)]
+    assert recurring.update(plan.id, save(template=euros)).plan.template.currency == Currency.EUR
+    assert store.currency_locks == 2
+    [run] = recurring.run_due()
+    assert run.document_id is not None
+    assert store.documents[run.document_id].document.content.currency == Currency.EUR
+    with raises_exactly(ValidationError, "EUR is hidden") as hidden:
+        recurring.create(save(template=euros))
+    assert (hidden.value.field, hidden.value.code) == ("currency", "currency_hidden")
+
+
 def test_a_plan_turns_into_the_invoice_it_was_given() -> None:
     draft = DraftInput(
         customer_id=CUSTOMER,
@@ -671,10 +690,15 @@ def test_the_period_is_marked_as_taken_while_it_is_written(
             *,
             kept_rates: Collection[UUID] = (),
             kept_units: Collection[UUID] = (),
+            kept_currency: Currency | None = None,
         ) -> DocumentView:
             seen.extend(store.runs)
             return super().create(
-                document_type, draft, kept_rates=kept_rates, kept_units=kept_units
+                document_type,
+                draft,
+                kept_rates=kept_rates,
+                kept_units=kept_units,
+                kept_currency=kept_currency,
             )
 
     documents = recurring.documents

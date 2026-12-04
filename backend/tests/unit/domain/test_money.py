@@ -7,7 +7,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from rhinvoice.domain.shared.errors import CurrencyMismatchError, ValidationError
-from rhinvoice.domain.shared.money import Currency, Money, parse_decimal, round_half_up
+from rhinvoice.domain.shared.money import (
+    CURRENCY_CODES,
+    Currency,
+    Money,
+    parse_decimal,
+    round_half_up,
+)
 from tests.helpers import raises_exactly
 
 amounts = st.decimals(min_value=-(10**9), max_value=10**9, places=4, allow_nan=False)
@@ -20,6 +26,20 @@ def chf(value: str) -> Money:
 def test_currency_minor_units() -> None:
     assert Currency.CHF.minor_units == 2
     assert Currency.EUR.minor_step == Decimal("0.01")
+    yen = Currency("JPY")
+    assert (yen.minor_units, yen.minor_step) == (0, Decimal(1))
+    assert Money.of("1234.5", yen).round_to_minor() == Money(Decimal(1235), yen)
+    assert (str(yen), Currency("JPY") == yen, Currency.CHF < Currency.EUR) == ("JPY", True, True)
+
+
+@pytest.mark.parametrize("code", ["XYZ", "chf", "KWD", "XAU", ""])
+def test_only_iso_currencies_with_at_most_two_decimals(code: str) -> None:
+    """Unknown codes, three decimals (EN 16931 allows two) and gold are no invoice currency."""
+    with raises_exactly(
+        ValidationError, f"'{code}' is not an ISO 4217 currency with at most 2 decimals"
+    ) as caught:
+        Currency(code)
+    assert (caught.value.field, caught.value.code) == ("currency", "currency_unknown")
 
 
 def test_parse_decimal_accepts_strings_ints_and_decimals() -> None:
@@ -171,3 +191,163 @@ def test_percent_is_proportional(a: Decimal, rate: Decimal) -> None:
 def test_rounding_handles_large_amounts_exactly() -> None:
     huge = Decimal("123456789012345678901234567890.125")
     assert round_half_up(huge, Decimal("0.01")) == Decimal("123456789012345678901234567890.13")
+
+
+ISO_CODES_2026_09 = frozenset(
+    {
+        "AED",
+        "AFN",
+        "ALL",
+        "AMD",
+        "AOA",
+        "ARS",
+        "AUD",
+        "AWG",
+        "AZN",
+        "BAM",
+        "BBD",
+        "BDT",
+        "BIF",
+        "BMD",
+        "BND",
+        "BOB",
+        "BRL",
+        "BSD",
+        "BTN",
+        "BWP",
+        "BYN",
+        "BZD",
+        "CAD",
+        "CDF",
+        "CHF",
+        "CLP",
+        "CNY",
+        "COP",
+        "CRC",
+        "CUP",
+        "CVE",
+        "CZK",
+        "DJF",
+        "DKK",
+        "DOP",
+        "DZD",
+        "EGP",
+        "ERN",
+        "ETB",
+        "EUR",
+        "FJD",
+        "FKP",
+        "GBP",
+        "GEL",
+        "GHS",
+        "GIP",
+        "GMD",
+        "GNF",
+        "GTQ",
+        "GYD",
+        "HKD",
+        "HNL",
+        "HTG",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "IRR",
+        "ISK",
+        "JMD",
+        "JPY",
+        "KES",
+        "KGS",
+        "KHR",
+        "KMF",
+        "KPW",
+        "KRW",
+        "KYD",
+        "KZT",
+        "LAK",
+        "LBP",
+        "LKR",
+        "LRD",
+        "LSL",
+        "MAD",
+        "MDL",
+        "MGA",
+        "MKD",
+        "MMK",
+        "MNT",
+        "MOP",
+        "MRU",
+        "MUR",
+        "MVR",
+        "MWK",
+        "MXN",
+        "MYR",
+        "MZN",
+        "NAD",
+        "NGN",
+        "NIO",
+        "NOK",
+        "NPR",
+        "NZD",
+        "PAB",
+        "PEN",
+        "PGK",
+        "PHP",
+        "PKR",
+        "PLN",
+        "PYG",
+        "QAR",
+        "RON",
+        "RSD",
+        "RUB",
+        "RWF",
+        "SAR",
+        "SBD",
+        "SCR",
+        "SDG",
+        "SEK",
+        "SGD",
+        "SHP",
+        "SLE",
+        "SOS",
+        "SRD",
+        "SSP",
+        "STN",
+        "SVC",
+        "SYP",
+        "SZL",
+        "THB",
+        "TJS",
+        "TMT",
+        "TOP",
+        "TRY",
+        "TTD",
+        "TWD",
+        "TZS",
+        "UAH",
+        "UGX",
+        "USD",
+        "UYU",
+        "UZS",
+        "VED",
+        "VES",
+        "VND",
+        "VUV",
+        "WST",
+        "XAF",
+        "XCD",
+        "XCG",
+        "XOF",
+        "XPF",
+        "YER",
+        "ZAR",
+        "ZMW",
+        "ZWG",
+    }
+)
+"""The codes of ISO 4217 list one of 2026-09-17 that Rhinvoice offers (ADR 0048)."""
+
+
+def test_the_code_list_never_loses_a_code() -> None:
+    """Issued documents must stay readable for 10 years, also after ISO withdraws a code."""
+    assert set(CURRENCY_CODES) >= ISO_CODES_2026_09

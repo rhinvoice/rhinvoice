@@ -37,6 +37,7 @@ from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.errors import ValidationError
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import ConversionRules, RateQuote, RateSource
 from rhinvoice.domain.tax.presets import RatePreset
 from rhinvoice.domain.tax.rates import TaxRateSet
 from rhinvoice.domain.tax.tax_rate import RateCategory, RateValue
@@ -98,7 +99,7 @@ _ITALIAN_NOTICES = {
 
 def check_invoice(company: Company, customer: Customer, total: Money) -> None:  # noqa: ARG001 - the shape of every country's check
     """Require the tax number or the VAT ID above EUR 250 (§ 14 Abs. 4 UStG, § 33 UStDV)."""
-    small = total.currency is Currency.EUR and total.amount <= SMALL_AMOUNT
+    small = total.currency == Currency.EUR and total.amount <= SMALL_AMOUNT
     if company.vat_number is None and not company.tax_number and not small:
         raise ValidationError(
             "company",
@@ -261,6 +262,13 @@ PROFILE = CountryProfile(
     payment_codes=frozenset({PaymentCode.EPC}),
     default_currency=Currency.EUR,
     cash_rounding=False,
+    vat_conversion=ConversionRules(
+        # § 16 Abs. 6 UStG: the BMF's monthly average; a daily rate with the tax office's
+        # consent. The VAT in euros on the invoice: Art. 230 MwStSystRL.
+        required=True,
+        sources=(RateSource.MONTHLY, RateSource.DAILY),
+        quote=RateQuote.FOREIGN_PER_HOME,
+    ),
     tax_number=True,
     sources=(
         "https://www.gesetze-im-internet.de/ustg_1980/__12.html",

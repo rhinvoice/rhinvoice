@@ -1508,7 +1508,7 @@ export const de = {
   "import.problem.unknown_supply": "weder Ware noch Dienstleistung",
   "import.problem.unknown_language":
     "Sprache nicht unterstützt (Deutsch, Englisch, Französisch oder Italienisch)",
-  "import.problem.unknown_currency": "Währung nicht unterstützt (CHF oder EUR)",
+  "import.problem.unknown_currency": "Unbekannte Währung (ISO-Code, z. B. CHF, EUR, USD)",
   "import.doneTitle": "Import abgeschlossen",
   "import.show.customers": "Zu den Kunden",
   "import.show.articles": "Zu den Artikeln",
@@ -1878,7 +1878,7 @@ export const de = {
   "dunning.paymentDays": "Neue Zahlungsfrist in Tagen",
   "dunning.fee": "Mahngebühr",
   "dunning.feeHint":
-    "In der Währung der Rechnung, ohne MWST/USt. Nur mit Vereinbarung oder belegten Kosten; 0 für keine.",
+    "Pro Währung, für Rechnungen in dieser Währung, ohne MWST/USt. Nur mit Vereinbarung oder belegten Kosten; 0 für keine.",
   "dunning.textDe": "Text (Deutsch)",
   "dunning.textEn": "Text (Englisch)",
   "dunning.textFr": "Text (Französisch)",
@@ -2088,6 +2088,70 @@ export const de = {
   "error.export_too_large":
     "Die PDFs dieses Zeitraums sind für eine ZIP-Datei zu gross (höchstens 2 GB). Wählen Sie einen kürzeren Zeitraum.",
   "error.export_busy": "Ein anderer Export wird gerade erstellt. Bitte gleich nochmals versuchen.",
+  "settings.tabCurrencies": "Währungen",
+  "currencies.title": "Währungen",
+  "currencies.description":
+    "Die Währungen Ihrer Rechnungen, Preise und Bankkonten, in der Reihenfolge der Auswahlfelder. Ausgestellte Dokumente behalten ihre Währung.",
+  "currencies.sortHint":
+    "Zum Sortieren eine Währung ziehen, die Pfeile nutzen oder Alt+↑/↓ drücken.",
+  "currencies.fromList": "Aus Liste hinzufügen …",
+  "currencies.moved": "{code} an Position {position}.",
+  "currencies.companyCurrency": "Firmenwährung",
+  "currencies.remove": "{code} entfernen",
+  "currencies.removeShort": "Entfernen",
+  "currencies.sort": "{code} verschieben",
+  "currencies.moveUp": "{code} nach oben",
+  "currencies.moveDown": "{code} nach unten",
+  "currencies.removed": "{code} entfernt.",
+  "currencies.removedHidden":
+    "{code} ist in Gebrauch und wurde ausgeblendet. Über «Aus Liste hinzufügen» kommt sie zurück.",
+  "currencies.pickerTitle": "Währungen hinzufügen",
+  "currencies.pickerHint":
+    "Alle Währungen nach ISO 4217 mit höchstens zwei Nachkommastellen, wie sie die E-Rechnung erlaubt. Ausgeblendete stehen zuoberst.",
+  "currencies.search": "Code oder Name suchen",
+  "currencies.noMatch": "Keine Währung gefunden.",
+  "currencies.hiddenNote": "ausgeblendet",
+  "currencies.chosen": {
+    zero: "Keine ausgewählt",
+    one: "1 ausgewählt",
+    other: "{count} ausgewählt",
+  },
+  "currencies.added": { one: "1 Währung hinzugefügt.", other: "{count} Währungen hinzugefügt." },
+  "currencies.add": "Hinzufügen",
+  "currencies.codeHidden": "{code} (ausgeblendet)",
+  "articles.addPrice": "Preis in anderer Währung:",
+  "articles.addPriceIn": "Preis in {currency} hinzufügen",
+  "documents.checkPrices":
+    "Die Preise der Positionen sind noch die bisherigen in {from}. Bitte prüfen Sie sie in {to}.",
+  "documents.pricesChecked": "Geprüft",
+  "documents.vatRateTitle": "{tax} in {home}",
+  "documents.vatRateHint":
+    "Die Rechnung nennt die {tax} zusätzlich in {home}. Tragen Sie den Kurs ein, mit dem Ihre Buchhaltung umrechnet.",
+  "documents.vatRateOptional": "{tax} zusätzlich in {home} angeben",
+  "documents.vatRate": "Kurs: 1 {one} in {other}",
+  "documents.vatRateSource": "Quelle des Kurses",
+  "documents.vatRateDate": "Datum des Kurses",
+  "documents.rateSource.monthly": "Amtlicher Monatskurs",
+  "documents.rateSource.daily": "Tageskurs",
+  "documents.rateSource.ecb": "EZB-Referenzkurs",
+  "documents.rateSource.group": "Konzernkurs",
+  "documents.vatConverted": "{tax} in der Landeswährung: {amount}",
+  "dunning.feeIn": "In {currency}",
+  "dunning.problem.feeWhole": "Ganzer Betrag bis 100000",
+  "import.problem.currency_not_offered": "Währung nicht eingerichtet (Einstellungen → Währungen)",
+  "import.problem.currency_hidden": "Währung ausgeblendet",
+  "error.currency_not_offered":
+    "Diese Währung ist nicht eingerichtet. Fügen Sie sie unter Einstellungen → Währungen hinzu.",
+  "error.currency_hidden": "Diese Währung ist ausgeblendet. Bitte wählen Sie eine andere.",
+  "error.currency_of_company": "Die Firmenwährung bleibt.",
+  "error.currency_order_incomplete": "Die Liste hat sich geändert. Bitte laden Sie die Seite neu.",
+  "error.too_many_currencies": "Es sind höchstens 50 Währungen möglich.",
+  "error.currency_unknown": "Diese Währung kennt Rhinvoice nicht.",
+  "error.vat_conversion_missing":
+    "Für die Steuer in der Landeswährung fehlt der Kurs. Tragen Sie ihn unter «Weitere Angaben» ein.",
+  "error.vat_rate_invalid":
+    "Der Kurs muss eine positive Zahl mit höchstens 6 Nachkommastellen sein.",
+  "error.vat_rate_source": "Diese Kursquelle ist in Ihrem Land nicht vorgesehen.",
 } as const;
 
 export type MessageKey = keyof typeof de;

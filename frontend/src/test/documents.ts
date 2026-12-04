@@ -28,6 +28,8 @@ export const DOCUMENT: DocumentDetail = {
   reference: "PO-1",
   fields: { project: "Website" },
   print_layout_id: "layout-1",
+  vat_conversion: null,
+  converted_vat: null,
   intro_text: "Hallo",
   payment_text: "Sofort",
   closing_text: "Danke",

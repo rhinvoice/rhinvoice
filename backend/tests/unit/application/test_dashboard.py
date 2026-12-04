@@ -104,7 +104,7 @@ def test_the_company_currency_comes_first(store: Store, dashboard: DashboardHand
     store.company = None
     assert dashboard.overview().currency is None
     store.company = factories.company(default_currency=Currency.EUR)
-    assert dashboard.overview().currency is Currency.EUR
+    assert dashboard.overview().currency == Currency.EUR
 
 
 def test_overview_sums_invoices_per_currency(

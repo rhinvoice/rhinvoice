@@ -394,13 +394,25 @@ class _CustomerRows:
         now = self.clock.now()
         if updating is not None:
             customer = build_customer(
-                updating.id, updating.number, command, now=now, existing=updating
+                updating.id,
+                updating.number,
+                command,
+                now=now,
+                existing=updating,
+                currencies=self.uow.currencies.list(),
             )
             self.uow.customers.update(customer)
             status = RowStatus.UPDATED
         else:
             # Validate first: a row with errors must not use up a number.
-            probe = build_customer(new_id(), PLACEHOLDER_NUMBER, command, now=now, existing=None)
+            probe = build_customer(
+                new_id(),
+                PLACEHOLDER_NUMBER,
+                command,
+                now=now,
+                existing=None,
+                currencies=self.uow.currencies.list(),
+            )
             if not number or number in self.by_number:
                 number = next_free_customer_number(self.uow, self.clock.today())
             customer = replace(probe, number=number)
@@ -624,6 +636,7 @@ class _ArticleRows:
                 existing=updating,
                 rates=self.rates,
                 units=self.units,
+                currencies=self.uow.currencies.list(),
             )
             self.uow.articles.update(article)
             status = RowStatus.UPDATED
@@ -636,6 +649,7 @@ class _ArticleRows:
                 existing=None,
                 rates=self.rates,
                 units=self.units,
+                currencies=self.uow.currencies.list(),
             )
             if not number or number in self.by_number:
                 number = next_free_article_number(self.uow, self.clock.today())

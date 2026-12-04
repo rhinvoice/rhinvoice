@@ -1,0 +1,83 @@
+---
+title: Invoices in a foreign currency, such as USD or GBP
+description: "Currencies in Rhinvoice: add more from the ISO list, sort and hide them, prices per currency, and the exchange rate for the VAT in CHF or EUR."
+since: 0.17.0
+faq:
+  - q: Can I write invoices in US dollars or pounds?
+    a: Yes. Add the currency under "Settings → Currencies → Add from list …". From then on it is offered on every invoice, customer and bank account and for article prices.
+  - q: Which currencies does Rhinvoice offer?
+    a: All currencies of the ISO 4217 list with at most two decimal places, for example USD, GBP, SEK, PLN or JPY. Currencies with three decimal places, such as the Kuwaiti dinar, are missing because the e-invoice under EN 16931 allows at most two.
+  - q: Must the VAT on an invoice in a foreign currency also be shown in euros?
+    a: In Austria, yes, the VAT is shown in euros as well (§ 11 Abs. 1 Z 3 lit. f UStG 1994). For Germany the EU VAT Directive requires it (Art. 230), so Rhinvoice asks for the rate there too. In Switzerland and Liechtenstein it is optional. Tax-free invoices, such as exports or reverse charge, need no rate.
+  - q: Does Rhinvoice fetch the exchange rates itself?
+    a: No. You enter the rate your bookkeeping converts with, together with its source and date. Rhinvoice also runs without internet and never calculates with a rate you do not know.
+  - q: Is there a QR-bill for invoices in dollars?
+    a: No. The QR-bill knows only CHF and EUR, the EPC QR code only EUR. Invoices in other currencies name your bank details without a payment QR code.
+---
+
+import Faq from "../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice writes invoices in **CHF and EUR** and in every further currency you set up, for example **USD**, **GBP** or **SEK**. The tax rules depend on the customer's country, not on the currency: a customer in the USA gets a tax-free export invoice, whether in CHF or in USD. When an invoice in a foreign currency carries VAT, Rhinvoice converts it into the national currency with your rate.
+
+## Setting up currencies
+
+*Settings → Currencies* lists the currencies in the order in which the selection fields offer them. At the start these are CHF and EUR, with your company's currency on top.
+
+<Steps>
+
+1. Click **Add from list …**.
+2. Search for the code or the name, for example "USD" or "dollar".
+3. Choose one or more currencies and click **Add**. They then stand at the end of the list.
+
+</Steps>
+
+To sort, drag a currency to its new place, use the arrows next to it or press **Alt+↑** and **Alt+↓**.
+
+The list holds every ISO 4217 currency with at most two decimal places. Amounts in yen or won have no decimal places; Rhinvoice rounds them to whole units.
+
+## Removing and hiding
+
+**Remove** deletes a currency that nothing uses. When invoices, customers, article prices, bank accounts or recurring invoices use it, Rhinvoice hides it instead: whatever has it keeps it, new invoices no longer offer it. **Add from list …** brings it back; hidden currencies stand at the top there. Your company's currency cannot be removed.
+
+## Where the currency applies
+
+- **Invoice and quote:** in the editor under *More details → Currency*. New documents take the customer's currency, otherwise your company's.
+- **Customer:** *Default currency* for the customer's new documents.
+- **Bank account:** every account has a currency. An invoice needs an account in its currency before you issue it ([bank accounts](/docs/invoices/bank-accounts/)).
+- **Article:** the price in your company's currency is always in the form. You add prices in other currencies with the buttons under *Price in another currency:*. When an article has no price in the invoice's currency, the line item's price stays empty.
+- **Dunning fees:** per currency, under *Settings → Dunning* ([payments and reminders](/docs/invoices/payments-and-reminders/)).
+
+## VAT in the national currency
+
+The VAT return is made in the national currency: CHF for Switzerland and Liechtenstein, EUR for Germany and Austria. When an invoice in a foreign currency carries VAT, the editor shows a block for the rate under *More details*:
+
+| Field | Content |
+|---|---|
+| *Rate* | as the source publishes it: in Germany and Austria "1 EUR in USD", in Switzerland and Liechtenstein "1 USD in CHF" |
+| *Source of the rate* | official monthly rate, daily rate, in Austria also the ECB reference rate, in Switzerland and Liechtenstein also the group rate |
+| *Date of the rate* | the day of the rate; for the monthly rate the month counts |
+
+Below the totals, the PDF names the VAT per rate in the national currency and the rate, for example "VAT 19 % in EUR: 175.44 · Exchange rate 1 EUR = 1.083 USD, official monthly rate 07/2026". The e-invoice holds the VAT in the national currency as a field of its own (EN 16931, BT-6 and BT-111). Issuing freezes the rate with the invoice, and a cancellation invoice takes it over.
+
+| Country | Rate needed? | Allowed rates |
+|---|---|---|
+| Germany | yes | monthly average of the BMF; daily rate only with the tax office's consent (§ 16 Abs. 6 UStG) |
+| Austria | yes (§ 11 Abs. 1 Z 3 lit. f UStG 1994) | average rate of the BMF, latest ECB rate or daily rate with a bank statement (§ 20 Abs. 6 UStG 1994) |
+| Switzerland | optional | monthly average or daily rate of the ESTV, group rate (Art. 45 MWSTV) |
+| Liechtenstein | optional | monthly average or daily rate of the tax administration, group rate (Art. 46 MWSTV) |
+
+In Germany and Austria an invoice with VAT in a foreign currency can only be issued with a rate. Swiss and Liechtenstein companies open the block with *State the VAT in CHF as well*.
+
+<Aside type="note">
+Rhinvoice does not fetch rates from the internet. You find the BMF's monthly rate on bundesfinanzministerium.de and the ESTV's on estv.admin.ch. Recurring invoices store no rate: every invoice converts with the rate of its month. When a rate is required, the invoice stays a draft until you enter it.
+</Aside>
+
+## Payment QR code and rounding
+
+- The **QR-bill** exists only in CHF and EUR, the **EPC QR code** only in EUR. Invoices in other currencies name your bank details without a QR code.
+- **Rounding to 0.05** applies to CHF only.
+
+## Questions
+
+<Faq />

@@ -6,6 +6,8 @@ import {
   customerDefaults,
   documentFieldFor,
   documentSchema,
+  pricesInOtherCurrency,
+  rateToForm,
   documentSummaryItems,
   documentToForm,
   emptyDocument,
@@ -623,5 +625,60 @@ describe("errors", () => {
         t,
       ),
     ).toEqual([{ fieldId: "lines", message: "Mindestens eine Position" }]);
+  });
+});
+
+describe("rate of VAT in a foreign currency (ADR 0048)", () => {
+  it("is sent only when one is typed, and needs its date", () => {
+    expect(formToDraft(valid(), "de-DE").vat_conversion).toBeNull();
+    const typed = valid({
+      vat_rate: "1,083",
+      vat_rate_source: "monthly",
+      vat_rate_date: "2026-07-15",
+    });
+    expect(issues(typed)).toEqual({});
+    expect(formToDraft(typed, "de-DE").vat_conversion).toEqual({
+      rate: "1.083",
+      source: "monthly",
+      rate_date: "2026-07-15",
+    });
+    expect(issues(valid({ vat_rate: "1,083" }))).toEqual({ vat_rate_date: "Bitte ausfüllen." });
+    expect(issues(valid({ vat_rate: "-1", vat_rate_date: "2026-07-15" }))).toHaveProperty(
+      "vat_rate",
+    );
+  });
+
+  it("edits the document's rate in the user's format", () => {
+    const conversion = { rate: "0.88", source: "daily", rate_date: "2026-07-03" } as const;
+    expect(rateToForm(conversion, "de-DE")).toEqual({
+      vat_rate: "0,88",
+      vat_rate_source: "daily",
+      vat_rate_date: "2026-07-03",
+    });
+    expect(documentToForm({ ...DETAIL, vat_conversion: conversion }, "de-DE").vat_rate).toBe(
+      "0,88",
+    );
+    expect(rateToForm(null, "de-DE")).toEqual({
+      vat_rate: "",
+      vat_rate_source: "monthly",
+      vat_rate_date: "",
+    });
+  });
+});
+
+describe("pricesInOtherCurrency", () => {
+  const priced = [
+    { kind: "text", unit_price: "" },
+    { kind: "item", unit_price: "130" },
+  ] as const;
+
+  it("asks to check the prices after the currency changed", () => {
+    expect(pricesInOtherCurrency(priced, "TRY", "CHF")).toBe(true);
+    expect(pricesInOtherCurrency(priced, "CHF", "CHF")).toBe(false);
+  });
+
+  it("stays quiet without prices", () => {
+    expect(pricesInOtherCurrency([{ kind: "item", unit_price: "" }], "TRY", "CHF")).toBe(false);
+    expect(pricesInOtherCurrency([{ kind: "text", unit_price: "5" }], "TRY", "CHF")).toBe(false);
   });
 });

@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 
 type Cell = str | int | Decimal | date | None
 
-CENT = Decimal("0.01")
 FORMULA = re.compile(r"^[=+\-@\t\r]|[,;\t]\s*[=+\-@]")
 """What makes Excel or LibreOffice read a cell as a formula (OWASP: CSV injection): at the
 start, or after a comma, semicolon or tab, where a spreadsheet with another separator
@@ -52,7 +51,8 @@ def rate_text(rate: Decimal, separator: str) -> str:
 
 
 def _amount(value: Money | None) -> Decimal | None:
-    return None if value is None else value.amount.quantize(CENT)
+    """Return the amount with the decimals of its currency (JPY none)."""
+    return None if value is None else value.amount.quantize(value.currency.minor_step)
 
 
 @dataclass(frozen=True, slots=True)

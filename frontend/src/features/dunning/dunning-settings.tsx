@@ -23,21 +23,32 @@ import {
 } from "@/features/dunning/dunning-levels-model";
 import { FormAlert } from "@/features/shared/form-alert";
 import { useErrorMessage } from "@/features/shared/use-error-message";
+import { currenciesQuery } from "@/features/shared/currencies-api";
+import { currencyDigits } from "@/lib/format";
 
 /** The three dunning levels: when each is due, the new deadline, the fee and the texts. */
 export function DunningSettings() {
   const query = useQuery(dunningLevelsQuery);
-  if (query.data === undefined) {
-    return query.isPending ? <Skeleton className="h-96 max-w-3xl" /> : null;
+  const listed = useQuery(currenciesQuery);
+  if (query.data === undefined || listed.data === undefined) {
+    return query.isPending || listed.isPending ? <Skeleton className="h-96 max-w-3xl" /> : null;
   }
-  return <DunningForm saved={query.data} />;
+  // A fee field for each currency offered (ADR 0048).
+  const currencies = listed.data.filter((entry) => !entry.hidden).map((entry) => entry.code);
+  return <DunningForm saved={query.data} currencies={currencies} />;
 }
 
-function DunningForm({ saved }: { readonly saved: DunningLevel[] }) {
+function DunningForm({
+  saved,
+  currencies,
+}: {
+  readonly saved: DunningLevel[];
+  readonly currencies: readonly string[];
+}) {
   const { t } = useI18n();
   const errorMessage = useErrorMessage();
   const save = useSaveDunningLevels();
-  const [levels, setLevels] = useState(() => saved.map(toInput));
+  const [levels, setLevels] = useState(() => saved.map((level) => toInput(level, currencies)));
   const [checked, setChecked] = useState(false);
   const problems = checked ? levelProblems(levels) : new Map<string, LevelProblem>();
   const error = (index: number, field: LevelField) => {
@@ -58,7 +69,7 @@ function DunningForm({ saved }: { readonly saved: DunningLevel[] }) {
         if (levelProblems(levels).size > 0) return;
         save.mutate(levels.map(toRequest), {
           onSuccess: (stored) => {
-            setLevels(stored.map(toInput));
+            setLevels(stored.map((level) => toInput(level, currencies)));
             toast.success(t("common.saved"));
           },
         });
@@ -83,7 +94,7 @@ function DunningForm({ saved }: { readonly saved: DunningLevel[] }) {
                 {name}
               </h3>
             </CardHeader>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label={index === 0 ? t("dunning.daysAfterInvoice") : t("dunning.daysAfterReminder")}
               >
@@ -108,22 +119,30 @@ function DunningForm({ saved }: { readonly saved: DunningLevel[] }) {
                   }}
                 />
               </Field>
-              <Field
-                label={t("dunning.fee")}
-                description={t("dunning.feeHint")}
-                error={error(index, "fee")}
-              >
-                <Input
-                  id={id("fee")}
-                  inputMode="decimal"
-                  className="tabular-nums"
-                  value={level.fee}
-                  onChange={(event) => {
-                    change(index, { fee: event.target.value });
-                  }}
-                />
-              </Field>
             </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-sm font-medium">{t("dunning.fee")}</legend>
+              <p className="text-sm text-muted-foreground">{t("dunning.feeHint")}</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {Object.entries(level.fees).map(([currency, fee]) => (
+                  <Field
+                    key={currency}
+                    label={t("dunning.feeIn", { currency })}
+                    error={error(index, `fees.${currency}`)}
+                  >
+                    <Input
+                      id={id(`fee-${currency}`)}
+                      inputMode={currencyDigits(currency) === 0 ? "numeric" : "decimal"}
+                      className="tabular-nums"
+                      value={fee}
+                      onChange={(event) => {
+                        change(index, { fees: { ...level.fees, [currency]: event.target.value } });
+                      }}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </fieldset>
             <Field
               label={t("dunning.textDe")}
               description={t("dunning.textHint")}

@@ -17,6 +17,7 @@ from rhinvoice.api.schemas import (
     PERCENT_PATTERN,
     AddressSchema,
     ApiModel,
+    Currency,
     FieldValues,
     ListParams,
     field_values,
@@ -30,6 +31,7 @@ from rhinvoice.application.document.dashboard import Dashboard
 from rhinvoice.application.document.einvoice import EInvoiceProblem
 from rhinvoice.application.document.handlers import (
     MAX_ADDED_FILE_BYTES,
+    ConversionInput,
     DocumentPreview,
     DocumentView,
     DraftInput,
@@ -48,6 +50,7 @@ from rhinvoice.domain.document.attachment import Attachment
 from rhinvoice.domain.document.calculation import Totals
 from rhinvoice.domain.document.document import (
     MAX_LINES,
+    ConvertedVat,
     DisplayStatus,
     Document,
     DocumentStatus,
@@ -57,8 +60,9 @@ from rhinvoice.domain.document.document import (
 from rhinvoice.domain.document.lines import DiscountKind, InTotal, LineKind, PriceMode
 from rhinvoice.domain.document.write_off import WriteOffReason, tax_share
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency, Money
+from rhinvoice.domain.shared.money import Money
 from rhinvoice.domain.tax.category import TaxCategory
+from rhinvoice.domain.tax.conversion import RateSource, VatConversion
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.treatment import TaxTreatment
 from rhinvoice.domain.tax.vat_code import VatCode
@@ -70,10 +74,12 @@ router = APIRouter(prefix="/api", tags=["documents"], responses=ERROR_RESPONSES)
 
 QUANTITY_PATTERN = r"^-?\d{1,9}(\.\d{1,4})?$"
 AMOUNT_PATTERN = r"^\d{1,10}(\.\d{1,2})?$"
+RATE_PATTERN = r"^\d{1,7}(\.\d{1,6})?$"
 
 
 def amount(value: Money) -> str:
-    return f"{value.round_to_minor().amount:.2f}"
+    """Round to the currency's minor unit and print as many decimals (JPY none)."""
+    return f"{value.round_to_minor().amount:.{value.currency.minor_units}f}"
 
 
 # --- Requests ---------------------------------------------------------------------------
@@ -119,6 +125,58 @@ class LineRequest(ApiModel):
         )
 
 
+class VatConversionRequest(ApiModel):
+    rate: str = Field(pattern=RATE_PATTERN)
+    """As the country publishes its rates (see the profile's ``vat_conversion.quote``)."""
+    source: RateSource
+    """One of the profile's ``vat_conversion.sources``."""
+    rate_date: date
+    """The day of the rate; any day of the month for a monthly average."""
+
+    def to_input(self) -> ConversionInput:
+        return ConversionInput(rate=self.rate, source=self.source, rate_date=self.rate_date)
+
+
+class VatConversionResponse(ApiModel):
+    rate: str
+    source: RateSource
+    rate_date: date
+
+    @classmethod
+    def of(cls, conversion: VatConversion) -> Self:
+        return cls(
+            rate=plain_number(conversion.rate),
+            source=conversion.source,
+            rate_date=conversion.rate_date,
+        )
+
+
+class ConvertedGroupResponse(ApiModel):
+    rate: str
+    """The VAT rate of the group in percent."""
+    tax: str
+    """Its VAT in the country's currency."""
+
+
+class ConvertedVatResponse(ApiModel):
+    """The VAT of a foreign-currency document in the country's currency."""
+
+    currency: Currency
+    groups: list[ConvertedGroupResponse]
+    total: str
+
+    @classmethod
+    def of(cls, converted: ConvertedVat) -> Self:
+        return cls(
+            currency=converted.total.currency,
+            groups=[
+                ConvertedGroupResponse(rate=plain_number(group.rate), tax=amount(tax))
+                for group, tax in converted.groups
+            ],
+            total=amount(converted.total),
+        )
+
+
 class DraftRequest(ApiModel):
     customer_id: UUID
     currency: Currency | None = None
@@ -144,6 +202,9 @@ class DraftRequest(ApiModel):
     """Values of the print layout's fields by key; empty ones are dropped."""
     print_layout_id: UUID | None = None
     """The layout for this document; none: the customer's or the default."""
+    vat_conversion: VatConversionRequest | None = None
+    """The rate converting the VAT to the country's currency (ADR 0048); dropped for a
+    document in the country's currency."""
 
     def to_input(self) -> DraftInput:
         return DraftInput(
@@ -168,6 +229,9 @@ class DraftRequest(ApiModel):
             bank_account_id=self.bank_account_id,
             fields=field_values(self.fields),
             print_layout_id=self.print_layout_id,
+            vat_conversion=(
+                None if self.vat_conversion is None else self.vat_conversion.to_input()
+            ),
         )
 
 
@@ -377,6 +441,10 @@ class DocumentResponse(ApiModel):
     """Values of the print layout's fields by key; frozen once issued."""
     print_layout_id: UUID | None
     """The layout chosen for the draft; none: the customer's or the default."""
+    vat_conversion: VatConversionResponse | None
+    """The rate converting the VAT to the country's currency; frozen once issued."""
+    converted_vat: ConvertedVatResponse | None
+    """The VAT in the country's currency, when the document has a rate and VAT."""
     notice: str
     """Legal notices of the treatments, one per line; frozen once issued."""
     lines: list[LineResponse]
@@ -447,6 +515,14 @@ class DocumentResponse(ApiModel):
             bank_account_id=_paid_to(document),
             fields={field.key: field.value for field in content.fields},
             print_layout_id=content.print_layout_id,
+            vat_conversion=(
+                None
+                if content.vat_conversion is None
+                else VatConversionResponse.of(content.vat_conversion)
+            ),
+            converted_vat=(
+                None if view.converted_vat is None else ConvertedVatResponse.of(view.converted_vat)
+            ),
             notice=view.notice,
             lines=[
                 LineResponse(
@@ -552,7 +628,9 @@ class DocumentPreviewResponse(ApiModel):
     """Error codes issuing would still raise for missing details, in the order it checks:
     bank_account_missing, reverse_charge_needs_vat_number, a country's (e.g.
     company_vat_number_missing, company_tax_id_missing, customer_vat_number_required),
-    company_vat_id_missing, customer_vat_id_missing."""
+    company_vat_id_missing, customer_vat_id_missing, vat_conversion_missing."""
+    converted_vat: ConvertedVatResponse | None
+    """The VAT in the country's currency, when the draft has a rate and VAT (ADR 0048)."""
     e_invoice_problems: list[EInvoiceProblem]
     """What keeps the invoice, issued now, from carrying its e-invoice (ZUGFeRD)."""
     xrechnung_problems: list[EInvoiceProblem]
@@ -570,6 +648,9 @@ class DocumentPreviewResponse(ApiModel):
         return cls(
             customer_vat_missing=preview.customer_vat_missing,
             issue_blockers=list(preview.issue_blockers),
+            converted_vat=(
+                None if view.converted_vat is None else ConvertedVatResponse.of(view.converted_vat)
+            ),
             e_invoice_problems=list(e_invoice_problems),
             xrechnung_problems=list(xrechnung_problems),
             rates={str(rate_id): plain_number(rate) for rate_id, rate in preview.rates.items()},

@@ -13,6 +13,7 @@ from rhinvoice.api.schemas import (
     DECIMAL_PATTERN,
     ERROR_RESPONSES,
     ApiModel,
+    Currency,
     FieldValues,
     field_values,
     text,
@@ -30,7 +31,6 @@ from rhinvoice.domain.recurring.plan import (
     RunOutcome,
 )
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency
 from rhinvoice.domain.tax.category import TaxCategory
 from rhinvoice.domain.tax.supply import Supply
 

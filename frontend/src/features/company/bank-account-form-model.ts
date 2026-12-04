@@ -6,6 +6,7 @@ import { fields } from "@/features/shared/form-schema";
 import type { T } from "@/lib/i18n";
 import type { Locale } from "@/lib/locale";
 import { ibanProblem, isQrIban, isValidBic, normalizeIban } from "@/lib/validation/iban";
+import { currencyField, type Currency } from "@/features/shared/currencies-api";
 
 type CountryCode = NonNullable<BankAccountRequest["holder_address"]>["country"];
 
@@ -18,7 +19,7 @@ export function bankAccountSchema(t: T, locale: Locale) {
   const f = fields(t, locale);
   return z
     .object({
-      currency: z.enum(["CHF", "EUR"]),
+      currency: currencyField,
       bank_name: f.requiredText(70),
       holder: f.requiredText(70),
       iban: f.iban.refine((value) => value !== "", t("validation.required")),
@@ -59,7 +60,7 @@ export type BankAccountFormValues = z.infer<ReturnType<typeof bankAccountSchema>
 
 /** A new account; a third party's address starts in the company's country. */
 export function emptyBankAccount(
-  currency: "CHF" | "EUR",
+  currency: Currency,
   holder: string,
   country: CountryCode = "CH",
 ): BankAccountFormValues {

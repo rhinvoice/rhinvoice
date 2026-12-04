@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDecimalInput,
   formatDateTime,
+  currencyDigits,
   formatMoney,
   formatMonth,
   formatMonthName,
@@ -34,6 +35,14 @@ describe("formatMoney", () => {
 
   it("keeps decimal precision of large string amounts", () => {
     expect(plain(formatMoney("123456789012.35", "CHF", "de-CH"))).toBe("CHF 123'456'789'012.35");
+  });
+
+  it("writes the decimals of the currency (ADR 0048)", () => {
+    expect(currencyDigits("CHF")).toBe(2);
+    expect(currencyDigits("JPY")).toBe(0);
+    expect(plain(formatMoney("1234.5", "JPY", "de-CH"))).toBe("JPY 1'235");
+    // Unit prices may have decimals, also in yen.
+    expect(plain(formatMoney("1.25", "JPY", "de-CH", 4))).toBe("JPY 1.25");
   });
 
   it("shows up to four decimals for unit prices", () => {

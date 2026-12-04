@@ -66,7 +66,7 @@ Ciò che non viene riconosciuto lo assegna a mano in *Associa le colonne*: per o
 | *IDI / n. IVA* | |
 | *Leitweg-ID / riferimento dell’acquirente* | Per esempio da «Leitweg-ID» o «Buyer reference». Per la XRechnung ai clienti in Germania |
 | *Gruppo*, *Nota* | |
-| *Valuta*, *Lingua* | CHF o EUR, tedesco, inglese, francese o italiano (anche «fr», «Français», «it», «Italiano») |
+| *Valuta*, *Lingua* | Ogni valuta configurata in *Impostazioni → Valute*, con il suo codice ISO (CHF anche «Fr.» o «SFr.», EUR anche «€»); tedesco, inglese, francese o italiano (anche «fr», «Français», «it», «Italiano») |
 | *Sconto in %*, *Termine di pagamento in giorni*, *Esente da imposta* | |
 | *Cliente dal* <Since version="0.4.3" /> | Per esempio da «Kunde seit», «Angelegt am» o «Created», come 14.03.2019 o 2019-03-14, anche con un’ora |
 
@@ -104,7 +104,7 @@ Può quindi importare un file due volte, per esempio una seconda volta con *Aggi
 
 ## Righe con errori
 
-Rhinvoice non indovina mai. Una riga con un valore poco chiaro (non un importo, un’unità sconosciuta, un’aliquota IVA sconosciuta, una valuta diversa da CHF ed EUR …) viene segnalata con campo, motivo e valore e non viene importata; non consuma alcun numero. Le altre righe vengono importate. **Scarica rapporto (CSV)** Le fornisce tutte le righe con il loro risultato.
+Rhinvoice non indovina mai. Una riga con un valore poco chiaro (non un importo, un’unità sconosciuta, un’aliquota IVA sconosciuta, una valuta non configurata …) viene segnalata con campo, motivo e valore e non viene importata; non consuma alcun numero. Le altre righe vengono importate. **Scarica rapporto (CSV)** Le fornisce tutte le righe con il loro risultato.
 
 <Aside type="note" title="Nella demo pubblica">
 La demo pubblica non accetta file: l’importazione è disattivata. La provi su una Sua [installazione](/docs/it/getting-started/installation/); con Docker bastano pochi minuti.

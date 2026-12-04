@@ -1,0 +1,83 @@
+---
+title: Fatture in valuta estera, per esempio in USD o GBP
+description: "Valute in Rhinvoice: aggiungerne altre dall’elenco ISO, ordinarle e nasconderle, prezzi per valuta e il cambio per l’IVA in CHF o in EUR."
+since: 0.17.0
+faq:
+  - q: Posso emettere fatture in dollari americani o in sterline?
+    a: "Sì. Aggiunga la valuta in «Impostazioni → Valute → Aggiungi dall’elenco …». Da quel momento figura nella scelta di ogni fattura, di ogni cliente, di ogni conto bancario e nei prezzi degli articoli."
+  - q: Quali valute offre Rhinvoice?
+    a: "Tutte le valute dell’elenco ISO 4217 con al massimo due decimali, per esempio USD, GBP, SEK, PLN o JPY. Mancano le valute con tre decimali, come il dinaro kuwaitiano, perché la fattura elettronica secondo la EN 16931 ne ammette al massimo due."
+  - q: L’IVA di una fattura in valuta estera deve figurare anche in euro?
+    a: "In Austria sì, l’IVA figura anche in euro (§ 11 Abs. 1 Z 3 lit. f UStG 1994). Per la Germania lo richiede la direttiva IVA dell’UE (art. 230), perciò Rhinvoice chiede il cambio anche lì. In Svizzera e in Liechtenstein è facoltativo. Le fatture esenti, come le esportazioni o l’inversione contabile, non hanno bisogno di un cambio."
+  - q: Rhinvoice recupera da solo i cambi?
+    a: "No. Lei inserisce il cambio con cui converte la Sua contabilità, con la fonte e la data. Rhinvoice funziona anche senza internet e non calcola mai con un cambio che Lei non conosce."
+  - q: Esiste una fattura QR per le fatture in dollari?
+    a: "No. La fattura QR conosce solo CHF ed EUR, il codice QR EPC solo EUR. Le fatture in altre valute indicano le Sue coordinate bancarie senza codice QR di pagamento."
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice emette fatture in **CHF ed EUR** e in ogni altra valuta che Lei configura, per esempio in **USD**, **GBP** o **SEK**. Le regole fiscali dipendono dal paese del cliente, non dalla valuta: un cliente negli Stati Uniti riceve una fattura d’esportazione esente, sia in CHF sia in USD. Se una fattura in valuta estera contiene l’IVA, Rhinvoice la converte nella valuta nazionale con il Suo cambio.
+
+## Configurare le valute
+
+*Impostazioni → Valute* elenca le valute nell’ordine in cui i campi di scelta le propongono. All’inizio sono CHF ed EUR, con la valuta della Sua azienda in cima.
+
+<Steps>
+
+1. Clicchi su **Aggiungi dall’elenco …**.
+2. Cerchi il codice o il nome, per esempio «USD» o «dollaro».
+3. Scelga una o più valute e clicchi su **Aggiungi**. Si posizionano alla fine dell’elenco.
+
+</Steps>
+
+Per ordinare, trascini una valuta al suo nuovo posto, usi le frecce accanto o prema **Alt+↑** e **Alt+↓**.
+
+L’elenco contiene tutte le valute secondo ISO 4217 con al massimo due decimali. Gli importi in yen o in won non hanno decimali; Rhinvoice li arrotonda a unità intere.
+
+## Rimuovere e nascondere
+
+**Rimuovi** elimina una valuta che nulla usa. Se fatture, clienti, prezzi degli articoli, conti bancari o fatture ricorrenti la usano, Rhinvoice la nasconde: chi la ha la mantiene, le nuove fatture non la propongono più. **Aggiungi dall’elenco …** la riporta; lì le valute nascoste figurano in cima. La valuta della Sua azienda non si può rimuovere.
+
+## Dove vale la valuta
+
+- **Fattura e offerta:** nell’editor in *Altri dati → Valuta*. I nuovi documenti prendono la valuta del cliente, altrimenti quella della Sua azienda.
+- **Cliente:** *Valuta predefinita* per i suoi nuovi documenti.
+- **Conto bancario:** ogni conto ha una valuta. Una fattura ha bisogno di un conto nella sua valuta prima che Lei la emetta ([conti bancari](/docs/it/invoices/bank-accounts/)).
+- **Articolo:** il prezzo nella valuta della Sua azienda figura sempre nel modulo. I prezzi in altre valute li aggiunge con i pulsanti sotto *Prezzo in un’altra valuta:*. Se un articolo non ha un prezzo nella valuta della fattura, il prezzo della posizione resta vuoto.
+- **Spese di sollecito:** per valuta, in *Impostazioni → Solleciti* ([pagamenti e solleciti](/docs/it/invoices/payments-and-reminders/)).
+
+## IVA nella valuta nazionale
+
+Il rendiconto IVA si fa nella valuta nazionale: in CHF per la Svizzera e il Liechtenstein, in EUR per la Germania e l’Austria. Se una fattura in valuta estera contiene l’IVA, l’editor mostra in *Altri dati* un blocco per il cambio:
+
+| Campo | Contenuto |
+|---|---|
+| *Cambio* | come lo pubblica la fonte: in Germania e in Austria «1 EUR in USD», in Svizzera e in Liechtenstein «1 USD in CHF» |
+| *Fonte del cambio* | cambio mensile ufficiale, cambio del giorno, in Austria anche il cambio di riferimento BCE, in Svizzera e in Liechtenstein anche il cambio di gruppo |
+| *Data del cambio* | il giorno del cambio; per il cambio mensile conta il mese |
+
+Sotto i totali, il PDF indica l’IVA per aliquota nella valuta nazionale e il cambio, per esempio «IVA 19 % in EUR: 175.44 · Tasso di cambio 1 EUR = 1.083 USD, cambio mensile ufficiale 07/2026». La fattura elettronica contiene l’IVA nella valuta nazionale in un campo a sé (EN 16931, BT-6 e BT-111). All’emissione Rhinvoice blocca il cambio con la fattura, e una fattura di storno lo riprende.
+
+| Paese | Cambio necessario? | Cambi ammessi |
+|---|---|---|
+| Germania | sì | media mensile del BMF; cambio del giorno solo con il consenso dell’ufficio delle imposte (§ 16 Abs. 6 UStG) |
+| Austria | sì (§ 11 Abs. 1 Z 3 lit. f UStG 1994) | cambio medio del BMF, ultimo cambio BCE o cambio del giorno con giustificativo bancario (§ 20 Abs. 6 UStG 1994) |
+| Svizzera | facoltativo | corso medio mensile o cambio del giorno dell’AFC, cambio di gruppo (art. 45 OIVA) |
+| Liechtenstein | facoltativo | corso medio mensile o cambio del giorno dell’Amministrazione fiscale, cambio di gruppo (art. 46 MWSTV) |
+
+In Germania e in Austria una fattura con IVA in valuta estera si può emettere solo con un cambio. Le aziende svizzere e del Liechtenstein aprono il blocco con *Indicare anche l’IVA in CHF*.
+
+<Aside type="note">
+Rhinvoice non recupera cambi da internet. Il cambio mensile del BMF si trova su bundesfinanzministerium.de, quello dell’AFC su estv.admin.ch. Le fatture ricorrenti non salvano alcun cambio: ogni fattura converte con il cambio del suo mese. Se un cambio è obbligatorio, la fattura resta una bozza finché Lei non lo inserisce.
+</Aside>
+
+## Codice QR di pagamento e arrotondamento
+
+- La **fattura QR** esiste solo in CHF ed EUR, il **codice QR EPC** solo in EUR. Le fatture in altre valute indicano le Sue coordinate bancarie senza codice QR.
+- L’**arrotondamento a 0.05** vale solo per il CHF.
+
+## Domande frequenti
+
+<Faq />

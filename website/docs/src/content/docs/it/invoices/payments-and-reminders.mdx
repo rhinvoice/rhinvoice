@@ -70,12 +70,12 @@ Dopo l’ultimo sollecito Rhinvoice si ferma. Ulteriori passi, come l’esecuzio
 In *Impostazioni → Solleciti* (oppure *Imposta i livelli di sollecito* nella pagina dei solleciti) imposta per ogni livello:
 
 - dopo quanti giorni diventa dovuto (da 0 a 365) e il *Nuovo termine di pagamento in giorni* (da 1 a 365),
-- le *Spese di sollecito*,
+- le *Spese di sollecito*, con un campo per ogni valuta offerta (*In CHF*, *In EUR* …),
 - il testo in tedesco, inglese, francese e italiano. I segnaposto sono `{faellig}` (nuovo termine), `{betrag}`, `{waehrung}`, `{nummer}` e `{kunde}`.
 
 ### Spese di sollecito
 
-Le spese di sollecito sono **0 di base**. Sono nella valuta della fattura, senza IVA, e vanno da 0 a 1000 a passi di 0.05. A seconda del Paese, le spese richiedono un accordo con il cliente o costi comprovati. Rhinvoice non calcola interessi di mora.
+Le spese di sollecito sono **0 di base**. Le imposta per valuta, e una fattura riceve le spese della sua valuta, senza IVA. Vanno da 0 a 1000 a passi di 0.05; nelle valute senza centesimi, come lo JPY, sono un importo intero fino a 100000. A seconda del Paese, le spese richiedono un accordo con il cliente o costi comprovati. Rhinvoice non calcola interessi di mora.
 
 <Aside type="caution" title="Nessuna consulenza fiscale">
 Rhinvoice tratta le spese di sollecito come risarcimento del danno senza IVA (Svizzera: art. 18 cpv. 2 lett. i LIVA, Germania: UStAE 1.3 cpv. 6). Se e quali spese può chiedere, in caso di dubbio è una domanda per il Suo fiduciario o consulente fiscale.

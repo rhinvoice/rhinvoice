@@ -5,6 +5,31 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-12-04
+
+### Added
+- More currencies (#104). *Settings → Currencies* lists the currencies offered, CHF and EUR to
+  start with; *Add from list …* adds any ISO 4217 currency with at most two decimals, such as
+  USD, GBP, SEK or JPY. The list is sorted like the units; removing deletes an unused currency
+  and hides one in use, which comes back through the same list. Invoices, quotes, customers,
+  bank accounts, article prices and dunning fees take every currency offered; amounts show the
+  decimals of their currency (yen none).
+- VAT of invoices in a foreign currency in the national currency. An invoice with VAT in
+  another currency than the country's asks for the rate the books convert with, its source and
+  date: required in Germany and Austria (§ 11 Abs. 1 Z 3 lit. f UStG 1994, Art. 230
+  MwStSystRL), optional in Switzerland and Liechtenstein. The PDF states the VAT per rate in
+  CHF or EUR with the rate, the e-invoice carries it as BT-6 and BT-111. Rhinvoice fetches no
+  rates.
+- Articles show the price in the company's currency; prices in other currencies are added
+  with *Price in another currency*.
+- Dunning fees per currency.
+
+### Changed
+- Imports read any currency offered by its ISO code.
+- Own PDF templates in a theme folder print the VAT in the national currency only once they
+  take over the new `converted_vat` block of `document.html.j2`; Austrian invoices in a foreign
+  currency need it.
+
 ## [0.16.1] – 2026-12-04
 
 ### Fixed

@@ -5,6 +5,14 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 
 ## [Unreleased]
 
+## [0.16.1] – 2026-12-04
+
+### Behoben
+- QR-Rechnungen in EUR gehen immer auf die IBAN mit Creditor Reference (`RF…`), auch wenn das
+  Konto eine QR-IBAN hat. Seit den Implementation Guidelines QR-bill 2.4 von SIX (gültig ab
+  14. November 2026) ist die QR-IBAN mit QR-Referenz nur für CHF vorgesehen. Die eingebettete
+  E-Rechnung nennt dieselbe IBAN als SEPA-Überweisung.
+
 ## [0.16.0] – 2026-11-29
 
 ### Neu

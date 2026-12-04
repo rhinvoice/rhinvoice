@@ -127,7 +127,7 @@ def boxes(text: str) -> list[list[str]]:
 
 
 def test_accounts_of_several_banks_share_one_short_column(store: Store) -> None:
-    eur = next(a for a in store.bank_accounts.values() if a.currency is Currency.EUR)
+    eur = next(a for a in store.bank_accounts.values() if a.currency == Currency.EUR)
     store.bank_accounts[eur.id] = replace(eur, bank_name="Andere Bank", holder="Pixelwerk")
     text = footer(render(store, ALL))
     assert (
@@ -140,15 +140,15 @@ def test_accounts_of_several_banks_share_one_short_column(store: Store) -> None:
 
 
 def test_banks_are_the_same_regardless_of_case_and_spacing(store: Store) -> None:
-    eur = next(a for a in store.bank_accounts.values() if a.currency is Currency.EUR)
+    eur = next(a for a in store.bank_accounts.values() if a.currency == Currency.EUR)
     store.bank_accounts[eur.id] = replace(eur, bank_name="MUSTERBANK ", holder="anna  muster")
     assert "Musterbank · BIC UBSWCHZH80A\\A CHF" in footer(render(store, ALL))
 
 
 def test_different_bics_at_one_bank_are_named_per_account(store: Store) -> None:
-    eur = next(a for a in store.bank_accounts.values() if a.currency is Currency.EUR)
+    eur = next(a for a in store.bank_accounts.values() if a.currency == Currency.EUR)
     store.bank_accounts[eur.id] = replace(eur, bic=Bic.parse("POFICHBEXXX"))
-    chf = next(a for a in store.bank_accounts.values() if a.currency is Currency.CHF)
+    chf = next(a for a in store.bank_accounts.values() if a.currency == Currency.CHF)
     store.bank_accounts[chf.id] = replace(chf, bic=None)
     text = footer(render(store, ALL))
     assert "\\A Musterbank\\A CHF CH93 0076 2011 6238 5295 7\\A EUR CH56" in text
@@ -534,7 +534,7 @@ def test_texts_name_the_holder_of_the_paid_account(store: Store) -> None:
     store.bank_accounts = {
         account.id: account
         for account in store.bank_accounts.values()
-        if account.currency is not Currency.CHF
+        if account.currency != Currency.CHF
     }
     assert payment() == "Abgetreten an , ."
 

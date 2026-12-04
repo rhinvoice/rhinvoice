@@ -36,6 +36,7 @@ from rhinvoice.application.importing.ports import ImportTemplate
 from rhinvoice.application.onboarding.ports import OnboardingMarks
 from rhinvoice.domain.catalog.article import Article
 from rhinvoice.domain.company.bank_account import BankAccount
+from rhinvoice.domain.company.currency_list import ListedCurrency
 from rhinvoice.domain.company.logo import Logo
 from rhinvoice.domain.company.print_layout import NamedLayout, PrintLayout
 from rhinvoice.domain.customer.customer import Customer
@@ -147,6 +148,15 @@ class Store:
     the foreign keys of the database do not."""
     unit_locks: int = 0
     """How often the units were read for a change (locked in the database)."""
+    currencies: list[ListedCurrency] = field(
+        default_factory=lambda: [ListedCurrency(Currency.CHF), ListedCurrency(Currency.EUR)]
+    )
+    """In their order; every installation starts with CHF and EUR (migration 0031)."""
+    currencies_referenced_meanwhile: set[Currency] = field(default_factory=set[Currency])
+    """Currencies another transaction refers to without having committed yet: used misses
+    them, the foreign keys of the database do not."""
+    currency_locks: int = 0
+    """How often the currencies were read for a change (locked in the database)."""
     legacy_categories: dict[UUID, str] = field(default_factory=dict[UUID, str])
     """The category stored before 0.13 of articles and plan lines without a rate."""
     dunning_levels: list[DunningLevel] = field(default_factory=list[DunningLevel])
@@ -390,6 +400,54 @@ class InMemoryUnitRepository:
             article.unit_id for article in self.store.articles.values()
         }
         return frozenset(unit_id for unit_id in used if unit_id is not None)
+
+
+class InMemoryCurrencyRepository:
+    def __init__(self, data: list[ListedCurrency], store: Store) -> None:
+        self.data = data
+        self.store = store
+
+    def list(self, *, for_update: bool = False) -> list[ListedCurrency]:
+        if for_update is True:
+            # Counted, so that tests see that changes lock the currencies first.
+            self.store.currency_locks += 1
+        return list(self.data)
+
+    def add(self, currency: Currency) -> None:
+        assert all(entry.currency != currency for entry in self.data), "the primary key"
+        self.data.append(ListedCurrency(currency))
+
+    def update(self, listed: ListedCurrency) -> None:
+        self.data = [listed if entry.currency == listed.currency else entry for entry in self.data]
+
+    def delete(self, currency: Currency) -> bool:
+        if currency in self.store.currencies_referenced_meanwhile or currency in self.used():
+            # Like the foreign keys.
+            return False
+        self.data = [entry for entry in self.data if entry.currency != currency]
+        return True
+
+    def reorder(self, currencies: Sequence[Currency]) -> None:
+        by_currency = {entry.currency: entry for entry in self.data}
+        assert sorted(currencies) == sorted(by_currency), "the order names every currency once"
+        self.data = [by_currency[currency] for currency in currencies]
+
+    def used(self) -> frozenset[Currency]:
+        """Return the currencies something refers to, like the database."""
+        store = self.store
+        used = {account.currency for account in store.bank_accounts.values()}
+        used |= {
+            customer.default_currency
+            for customer in store.customers.values()
+            if customer.default_currency is not None
+        }
+        used |= {currency for article in store.articles.values() for currency in article.prices}
+        used |= {stored.document.content.currency for stored in store.documents.values()}
+        used |= {reminder.fee.currency for reminder in store.reminders.values()}
+        used |= {plan.template.currency for plan in store.plans.values() if plan.template.currency}
+        if store.company is not None:
+            used.add(store.company.default_currency)
+        return frozenset(used)
 
 
 class InMemoryBankAccountRepository:
@@ -1194,6 +1252,7 @@ class InMemoryUnitOfWork:
         self.tax_rates = InMemoryTaxRateRepository(list(self.store.tax_rates), self.store)
         self.units = InMemoryUnitRepository(list(self.store.units), self.store)
         self.bank_accounts = InMemoryBankAccountRepository(dict(self.store.bank_accounts))
+        self.currencies = InMemoryCurrencyRepository(list(self.store.currencies), self.store)
         self.customers = InMemoryCustomerRepository(dict(self.store.customers))
         self.articles = InMemoryArticleRepository(
             dict(self.store.articles), self.store.legacy_categories
@@ -1243,6 +1302,7 @@ class InMemoryUnitOfWork:
         self.store.units = list(self.units.data)
         self.store.issued_logos = dict(self.company.issued_logos)
         self.store.bank_accounts = dict(self.bank_accounts.data)
+        self.store.currencies = list(self.currencies.data)
         self.store.customers = dict(self.customers.data)
         self.store.articles = dict(self.articles.data)
         self.store.sequences = dict(self.sequences.data)

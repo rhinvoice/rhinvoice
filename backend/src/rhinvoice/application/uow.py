@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from rhinvoice.application.company.ports import (
         BankAccountRepository,
         CompanyRepository,
+        CurrencyRepository,
         PrintLayoutRepository,
     )
     from rhinvoice.application.customer.ports import CustomerRepository
@@ -41,6 +42,9 @@ class UnitOfWork(Protocol):
 
     @property
     def bank_accounts(self) -> BankAccountRepository: ...
+
+    @property
+    def currencies(self) -> CurrencyRepository: ...
 
     @property
     def print_layouts(self) -> PrintLayoutRepository: ...

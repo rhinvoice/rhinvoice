@@ -10,6 +10,7 @@ from rhinvoice.api.schemas import (
     DECIMAL_PATTERN,
     ERROR_RESPONSES,
     ApiModel,
+    Currency,
     SearchParams,
     price_text,
     text,
@@ -17,7 +18,6 @@ from rhinvoice.api.schemas import (
 from rhinvoice.application.catalog.handlers import SaveArticle
 from rhinvoice.application.catalog.ports import ArticleQuery, ArticleSort
 from rhinvoice.domain.catalog.article import Article
-from rhinvoice.domain.shared.money import Currency
 from rhinvoice.domain.tax.category import TaxCategory
 from rhinvoice.domain.tax.supply import Supply
 

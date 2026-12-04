@@ -10,12 +10,15 @@ from pydantic import Field
 
 from rhinvoice.api.dependencies import ContainerDep, CurrentUser
 from rhinvoice.api.routers.documents import HTML_PAGE, PDF_FILE, SummaryResponse, amount
-from rhinvoice.api.schemas import ERROR_RESPONSES, ApiModel
+from rhinvoice.api.schemas import ERROR_RESPONSES, ApiModel, Currency
 from rhinvoice.application.dunning.handlers import DunningItem
 from rhinvoice.domain.dunning.reminder import MAX_DAYS, MAX_FEE, MAX_TEXT, DunningLevel, Reminder
 from rhinvoice.infrastructure.rendering.pdf import file_name, reminder_title
 
 router = APIRouter(prefix="/api", tags=["dunning"], responses=ERROR_RESPONSES)
+
+Fee = Annotated[Decimal, Field(ge=0, le=MAX_FEE * 100, decimal_places=2)]
+"""The domain checks the highest fee and its step per currency."""
 
 Level = Annotated[int, Field(ge=1, le=3)]
 Days = Annotated[int, Field(ge=0, le=MAX_DAYS)]
@@ -100,8 +103,8 @@ class DunningLevelSchema(ApiModel):
     """Days after the previous deadline when this level becomes due."""
     payment_days: Annotated[int, Field(ge=1, le=MAX_DAYS)]
     """The new deadline, counted from the day of the reminder."""
-    fee: Decimal = Field(ge=0, le=MAX_FEE, decimal_places=2)
-    """In the invoice's currency."""
+    fees: dict[Currency, Fee] = Field(default_factory=dict[Currency, Fee], max_length=50)
+    """Per currency, for invoices in it; a currency left out has no fee (ADR 0048)."""
     text_de: str = Field(max_length=MAX_TEXT)
     text_en: str = Field(max_length=MAX_TEXT)
     text_fr: str = Field(max_length=MAX_TEXT)
@@ -113,7 +116,7 @@ class DunningLevelSchema(ApiModel):
             level=level.level,
             days_after_due=level.days_after_due,
             payment_days=level.payment_days,
-            fee=level.fee,
+            fees=dict(level.fees),
             text_de=level.text_de,
             text_en=level.text_en,
             text_fr=level.text_fr,
@@ -125,7 +128,9 @@ class DunningLevelSchema(ApiModel):
             level=self.level,
             days_after_due=self.days_after_due,
             payment_days=self.payment_days,
-            fee=self.fee.quantize(Decimal("0.01")),
+            fees={
+                currency: fee.quantize(currency.minor_step) for currency, fee in self.fees.items()
+            },
             text_de=self.text_de,
             text_en=self.text_en,
             text_fr=self.text_fr,

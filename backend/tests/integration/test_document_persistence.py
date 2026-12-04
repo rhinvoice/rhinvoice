@@ -492,7 +492,7 @@ def test_dashboard_figures(
         events = uow.documents.recent_events(5, TODAY)
     assert len(figures) == 1
     chf = figures[0]
-    assert chf.currency is Currency.CHF
+    assert chf.currency == Currency.CHF
     assert chf.open == Money(Decimal("659.50"), Currency.CHF) + Money(
         Decimal("38.00"), Currency.CHF
     )

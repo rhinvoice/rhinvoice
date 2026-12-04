@@ -11,6 +11,7 @@ from rhinvoice.api.schemas import (
     PERCENT_PATTERN,
     AddressSchema,
     ApiModel,
+    Currency,
     SearchParams,
     plain_number,
     text,
@@ -20,7 +21,6 @@ from rhinvoice.application.customer.ports import CustomerQuery, CustomerSort
 from rhinvoice.domain.customer.customer import Customer, CustomerKind
 from rhinvoice.domain.shared.email import EMAIL_PATTERN
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency
 
 router = APIRouter(prefix="/api/customers", tags=["customers"], responses=ERROR_RESPONSES)
 

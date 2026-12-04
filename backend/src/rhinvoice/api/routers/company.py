@@ -12,6 +12,7 @@ from rhinvoice.api.schemas import (
     AddressFields,
     AddressSchema,
     ApiModel,
+    Currency,
     text,
 )
 from rhinvoice.application.common import AddressInput
@@ -24,7 +25,6 @@ from rhinvoice.domain.country.registry import profile_of
 from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.email import EMAIL_PATTERN
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency
 
 router = APIRouter(prefix="/api", tags=["company"], responses=ERROR_RESPONSES)
 

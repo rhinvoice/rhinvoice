@@ -149,7 +149,7 @@ def test_separate_postal_code_city_and_house_number_columns(
         "Stamm",
         "Seit 2014",
     )
-    assert customer.default_currency is Currency.EUR
+    assert customer.default_currency == Currency.EUR
     assert customer.default_language is Language.EN
     assert customer.default_discount == Decimal(5)
     assert customer.payment_terms_days == 20
@@ -531,7 +531,7 @@ def test_article_duplicates_by_number_or_name(handlers: ImportHandlers, store: S
     run = handlers.run(articles_request(duplicates=DuplicateStrategy.UPDATE, commit=True))
     assert [o.status for o in run.outcomes[:2]] == [RowStatus.UPDATED, RowStatus.UPDATED]
     updated = store.articles[by_name.id]
-    # A price in the company's currency is added, the euro price and the text stay.
+    # A price in the company's currency == added, the euro price and the text stay.
     assert updated.prices == {Currency.EUR: Decimal(45), Currency.CHF: Decimal(50)}
     assert (updated.name, updated.description, updated.number) == ("Support", "Bleibt", "9")
     assert store.articles[by_number.id].name == "Dienstleistung"

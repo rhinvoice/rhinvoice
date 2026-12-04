@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from rhinvoice.domain.document.document import DisplayStatus, DocumentType
@@ -25,18 +26,30 @@ from rhinvoice.domain.shared.money import Money
 from rhinvoice.domain.shared.text import clean_multiline
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from datetime import date, datetime
     from uuid import UUID
 
     from rhinvoice.domain.document.document import Document
+    from rhinvoice.domain.shared.money import Currency
 
 LEVELS = (1, 2, 3)
 MAX_DAYS = 365
 MAX_FEE = Decimal(1000)
+"""In a currency with cents; one without (e.g. JPY) allows a hundred times as much."""
 MAX_TEXT = 2000
 FEE_STEP = Decimal("0.05")
-"""Fees fit the Swiss 5-centime rounding of the payment codes."""
+"""Fees fit the Swiss 5-centime rounding of the payment codes; whole units without cents."""
+
+
+def fee_step(currency: Currency) -> Decimal:
+    """Return the step of a fee in ``currency``: 0.05, or 1 for currencies without cents."""
+    return FEE_STEP if currency.minor_units else Decimal(1)
+
+
+def max_fee(currency: Currency) -> Decimal:
+    """Return the highest fee in ``currency``."""
+    return MAX_FEE * Decimal(10) ** (2 - currency.minor_units)
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,8 +59,8 @@ class DunningLevel:
     """Days after the previous deadline when this level becomes due."""
     payment_days: int
     """The new deadline, counted from the day of the reminder."""
-    fee: Decimal
-    """In the invoice's currency; 0 for none."""
+    fees: Mapping[Currency, Decimal]
+    """Per currency, for invoices in it (ADR 0048); a currency left out has no fee."""
     text_de: str
     text_en: str
     text_fr: str
@@ -60,14 +73,26 @@ class DunningLevel:
             raise ValidationError("days_after_due", f"must be between 0 and {MAX_DAYS} days")
         if not 1 <= self.payment_days <= MAX_DAYS:
             raise ValidationError("payment_days", f"must be between 1 and {MAX_DAYS} days")
-        if not Decimal(0) <= self.fee <= MAX_FEE or self.fee % FEE_STEP:
-            raise ValidationError(
-                "fee", f"the fee must be between 0 and {MAX_FEE} in steps of {FEE_STEP}"
-            )
+        for currency, fee in self.fees.items():
+            highest, step = max_fee(currency), fee_step(currency)
+            if not Decimal(0) <= fee <= highest or fee % step:
+                raise ValidationError(
+                    f"fees.{currency}",
+                    f"the fee must be between 0 and {highest} in steps of {step}",
+                )
+        object.__setattr__(
+            self,
+            "fees",
+            MappingProxyType({currency: fee for currency, fee in self.fees.items() if fee}),
+        )
         for name in ("text_de", "text_en", "text_fr", "text_it"):
             object.__setattr__(
                 self, name, clean_multiline(getattr(self, name), name, max_length=MAX_TEXT)
             )
+
+    def fee(self, currency: Currency) -> Decimal:
+        """Return the fee for invoices in ``currency``; 0 for none."""
+        return self.fees.get(currency, Decimal(0))
 
     def text(self, language: Language) -> str:
         """Return the level's text in ``language``."""
@@ -136,7 +161,7 @@ class Dunning:
         return NextReminder(
             level=level,
             due_on=previous + timedelta(days=settings.days_after_due),
-            fee=Money(settings.fee, invoice.content.currency),
+            fee=Money(settings.fee(invoice.content.currency), invoice.content.currency),
             deadline=today + timedelta(days=settings.payment_days),
         )
 
@@ -227,7 +252,7 @@ DEFAULT_LEVELS = (
         level=1,
         days_after_due=7,
         payment_days=10,
-        fee=Decimal("0.00"),
+        fees={},
         text_de=(
             "Sicher ist es Ihrer Aufmerksamkeit entgangen: Die folgende Rechnung ist noch offen. "
             "Wir bitten Sie, den Betrag bis {faellig} zu überweisen. Falls Sie die Zahlung "
@@ -245,7 +270,7 @@ DEFAULT_LEVELS = (
         level=2,
         days_after_due=7,
         payment_days=10,
-        fee=Decimal("0.00"),
+        fees={},
         text_de=(
             "Trotz unserer Zahlungserinnerung ist die folgende Rechnung noch nicht bezahlt. "
             "Wir bitten Sie, den offenen Betrag bis {faellig} zu überweisen."
@@ -261,7 +286,7 @@ DEFAULT_LEVELS = (
         level=3,
         days_after_due=7,
         payment_days=7,
-        fee=Decimal("0.00"),
+        fees={},
         text_de=(
             "Die folgende Rechnung ist trotz Zahlungserinnerung und Mahnung noch offen. "
             "Bitte überweisen "

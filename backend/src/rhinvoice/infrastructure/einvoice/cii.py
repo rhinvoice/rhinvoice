@@ -204,6 +204,15 @@ def _summation(settlement: Element, invoice: EInvoice) -> None:
     _ram(summation, "TaxBasisTotalAmount", _amount(invoice.tax_basis))
     currency = invoice.currency.value
     _ram(summation, "TaxTotalAmount", _amount(invoice.tax_total), currencyID=currency)
+    accounting = invoice.accounting_tax
+    if accounting is not None:
+        # BT-111 (BR-53): the same element in the VAT accounting currency.
+        _ram(
+            summation,
+            "TaxTotalAmount",
+            _amount(accounting.amount),
+            currencyID=accounting.currency.value,
+        )
     if invoice.rounding:
         _ram(summation, "RoundingAmount", _amount(invoice.rounding))
     _ram(summation, "GrandTotalAmount", _amount(invoice.grand_total))
@@ -214,6 +223,9 @@ def _settlement(parent: Element, invoice: EInvoice) -> None:
     settlement = _ram(parent, "ApplicableHeaderTradeSettlement")
     if invoice.payment is not None:
         _ram(settlement, "PaymentReference", invoice.payment.remittance)
+    if invoice.accounting_tax is not None:
+        # BT-6, never equal to BT-5 (BR-53 as the CII schematron checks it).
+        _ram(settlement, "TaxCurrencyCode", invoice.accounting_tax.currency.value)
     _ram(settlement, "InvoiceCurrencyCode", invoice.currency.value)
     if invoice.payment is not None and invoice.payment.payee is not None:
         # BG-10: before the payment means, as the D16B schema orders the settlement.

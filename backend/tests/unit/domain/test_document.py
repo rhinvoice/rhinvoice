@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -6,6 +7,7 @@ from uuid import UUID
 import pytest
 
 from rhinvoice.domain.catalog.unit import LineUnit
+from rhinvoice.domain.document.calculation import Totals
 from rhinvoice.domain.document.document import (
     DisplayStatus,
     Document,
@@ -33,6 +35,7 @@ from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency, Money
 from rhinvoice.domain.tax.category import TaxCategory
+from rhinvoice.domain.tax.conversion import RateSource, VatConversion
 from rhinvoice.domain.tax.presets import EXEMPT, REDUCED, STANDARD, ZERO
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.tax_rate import RateCategory, RateValue, TaxRate
@@ -48,6 +51,8 @@ TODAY = date(2026, 3, 9)
 
 CH_RATES = factories.tax_rates(Country.CH)
 DE_RATES = factories.tax_rates(Country.DE)
+TO_EURO = VatConversion(Decimal("0.9412"), RateSource.MONTHLY, date(2026, 3, 1))
+"""1 EUR = 0.9412 CHF: what a German invoice in francs converts its VAT with (ADR 0048)."""
 PASS = TaxCategory.PASS_THROUGH
 
 
@@ -95,6 +100,10 @@ def snapshot() -> IssueSnapshot:
 
 def draft(document_type: DocumentType = DocumentType.INVOICE, **overrides: object) -> Document:
     return Document.new_draft(new_id(), document_type, content(**overrides), NOW)
+
+
+def totals_of(document: Document, rates: Mapping[UUID, TaxRate] = CH_RATES) -> Totals:
+    return document.totals(rates, cash_rounding=False, today=TODAY)
 
 
 def issued(document_type: DocumentType = DocumentType.INVOICE, **overrides: object) -> Document:
@@ -415,7 +424,7 @@ def test_issued_documents_use_the_company_country_and_rounding_of_the_snapshot()
     company = factories.company(
         address=factories.address(country=CountryCode("DE")), cash_rounding=False
     )
-    document = draft().issue(
+    document = draft(vat_conversion=TO_EURO).issue(
         number="R1",
         issue_date=TODAY,
         due_date=TODAY,
@@ -1018,7 +1027,8 @@ def test_a_cancellation_keeps_the_rates_of_its_invoice(
     company = factories.company(address=factories.address(country=CountryCode(country)))
     parties = replace(snapshot(), company=company)
     company_rates = factories.tax_rates(Country(country))
-    invoice = draft().issue(
+    # The francs need a rate in Germany, Switzerland takes one too.
+    invoice = draft(vat_conversion=TO_EURO).issue(
         number="R1",
         issue_date=invoice_date,
         due_date=invoice_date,
@@ -1123,7 +1133,7 @@ def test_issue_blockers_name_all_missing_party_details_at_once() -> None:
         treatment=TaxTreatment.REVERSE_CHARGE,
         goods_treatment=TaxTreatment.INTRA_COMMUNITY,
     )
-    assert supply.issue_blockers(german, customer, Money(Decimal(300), Currency.EUR)) == (
+    assert supply.issue_blockers(german, customer, totals_of(supply, DE_RATES)) == (
         "reverse_charge_needs_vat_number",
         "company_tax_id_missing",
         "company_vat_id_missing",
@@ -1134,23 +1144,27 @@ def test_issue_blockers_name_all_missing_party_details_at_once() -> None:
 def test_pass_through_lines_alone_need_no_reverse_charge_details() -> None:
     company = factories.company(address=factories.address(country=CountryCode("DE")))
     customer = factories.customer(address=factories.address(country=CountryCode("AT")))
-    total = Money(Decimal(80), Currency.EUR)
     fee = line("1", "80", PASS)
     reverse = TaxTreatment.REVERSE_CHARGE
     only = draft(lines=(fee,), currency=Currency.EUR, treatment=reverse)
-    assert only.issue_blockers(company, customer, total) == ()
+    assert only.issue_blockers(company, customer, totals_of(only, DE_RATES)) == ()
     mixed = draft(lines=(line(), fee), currency=Currency.EUR, treatment=reverse)
-    assert mixed.issue_blockers(company, customer, total) == ("reverse_charge_needs_vat_number",)
+    assert mixed.issue_blockers(company, customer, totals_of(mixed, DE_RATES)) == (
+        "reverse_charge_needs_vat_number",
+    )
     # Without any position yet, the editor already names what reverse charge needs.
     empty = draft(lines=(), currency=Currency.EUR, treatment=reverse)
-    assert empty.issue_blockers(company, customer, total) == ("reverse_charge_needs_vat_number",)
+    assert empty.issue_blockers(company, customer, totals_of(empty, DE_RATES)) == (
+        "reverse_charge_needs_vat_number",
+    )
 
 
 def test_issue_blockers_are_empty_when_the_details_are_complete() -> None:
-    total = Money(Decimal(1500), Currency.CHF)
-    assert draft().issue_blockers(factories.company(), factories.customer(), total) == ()
+    invoice = draft()
+    total = totals_of(invoice)
+    assert invoice.issue_blockers(factories.company(), factories.customer(), total) == ()
     swiss = factories.company(vat_number=None)
-    assert draft().issue_blockers(swiss, factories.customer(), total) == (
+    assert invoice.issue_blockers(swiss, factories.customer(), total) == (
         "company_vat_number_missing",
     )
     # Quotes are sent, not issued: they state no tax IDs.

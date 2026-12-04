@@ -61,7 +61,13 @@ def test_locale_of(language: Language, country: Country, expected: PrintLocale) 
     ],
 )
 def test_money(value: str, locale: PrintLocale, expected: str) -> None:
-    assert money(Decimal(value), locale) == expected
+    assert money(Decimal(value), locale, 2) == expected
+
+
+def test_money_without_decimals() -> None:
+    """Yen and won have no minor unit: amounts print without decimals."""
+    assert money(Decimal("1234567.5"), CH, 0) == "1’234’568"
+    assert money(Decimal(-1500), DE, 0) == "−1.500"
 
 
 @pytest.mark.parametrize(
@@ -128,7 +134,7 @@ def test_long_dates_name_the_month_of_their_language(value: date, locale: PrintL
 def test_money_reads_back_as_the_same_amount(value: Decimal, locale: PrintLocale) -> None:
     """Removing the thousands separator and reading the decimal mark gives the amount."""
     thousands, decimal = locale.separators
-    text = money(value, locale)
+    text = money(value, locale, 2)
     plain = text.replace(thousands, "").replace(decimal, ".").replace("\u2212", "-")
     assert Decimal(plain) == value
 

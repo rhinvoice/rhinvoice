@@ -386,7 +386,7 @@ def parse_currency(text: str) -> Currency | None:
         return None
     try:
         return Currency(value)
-    except ValueError:
+    except ValidationError:
         raise ValidationError(
             "default_currency", f"'{text}' is not a supported currency", code="unknown_currency"
         ) from None

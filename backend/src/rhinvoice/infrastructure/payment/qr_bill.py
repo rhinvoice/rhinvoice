@@ -102,7 +102,7 @@ def qr_bill_account(model: PrintModel) -> BankAccount | None:
         or PaymentCode.SWISS_QR_BILL not in profile_of(model.company.country).payment_codes
         or account is None
         or account.currency not in QR_BILL_CURRENCIES
-        or account.currency is not model.payable.currency
+        or account.currency != model.payable.currency
         or account.iban.country not in QR_BILL_IBAN_COUNTRIES
         or model.payable.amount <= 0
     ):
@@ -120,7 +120,7 @@ def payment_reference(
     reference when the number has too many characters for one (numbers have up
     to 30).
     """
-    if account.qr_iban is not None and account.currency is Currency.CHF:
+    if account.qr_iban is not None and account.currency == Currency.CHF:
         try:
             return account.qr_iban.value, qr_reference(number, issue_date)
         except ValidationError:

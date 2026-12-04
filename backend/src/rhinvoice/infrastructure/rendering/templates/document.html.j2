@@ -56,6 +56,7 @@
   </div>
   {% if prices_gross %}<p class="prices-gross">{{ prices_gross }}</p>{% endif %}
   {% if not_in_total %}<p class="not-in-total-note">{{ not_in_total }}</p>{% endif %}
+  {% if converted_vat %}<p class="converted-vat">{{ converted_vat }}</p>{% endif %}
   {% endif %}
 
   {% for notice in notices %}<p class="notice">{{ notice }}</p>{% endfor %}

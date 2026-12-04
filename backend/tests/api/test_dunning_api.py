@@ -96,14 +96,14 @@ def test_reminders_need_an_overdue_invoice(user_client: TestClient, customer_id:
 def test_levels(user_client: TestClient) -> None:
     levels = user_client.get("/api/dunning/levels").json()
     assert [level["level"] for level in levels] == [1, 2, 3]
-    assert [level["fee"] for level in levels] == ["0.00", "0.00", "0.00"]
-    changed = [{**level, "fee": "5"} for level in levels]
+    assert [level["fees"] for level in levels] == [{}, {}, {}]
+    changed = [{**level, "fees": {"CHF": "5", "EUR": "4.5"}} for level in levels]
     saved = user_client.put("/api/dunning/levels", json=changed)
     assert saved.status_code == 200, saved.text
-    assert [level["fee"] for level in saved.json()] == ["5.00", "5.00", "5.00"]
+    assert [level["fees"] for level in saved.json()] == [{"CHF": "5.00", "EUR": "4.50"}] * 3
     assert user_client.put("/api/dunning/levels", json=changed[:2]).status_code == 422
     duplicate = [changed[0], changed[0], changed[2]]
     refused = user_client.put("/api/dunning/levels", json=duplicate)
     assert refused.json()["error"]["code"] == "levels_incomplete"
-    too_much = [{**changed[0], "fee": "1000.05"}, changed[1], changed[2]]
+    too_much = [{**changed[0], "fees": {"CHF": "1000.05"}}, changed[1], changed[2]]
     assert user_client.put("/api/dunning/levels", json=too_much).status_code == 422

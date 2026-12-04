@@ -19,6 +19,7 @@ from rhinvoice.domain.country.swiss import (
 from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import ConversionRules, RateQuote, RateSource
 
 _TERMS = {
     Language.DE: replace(
@@ -54,6 +55,13 @@ PROFILE = CountryProfile(
     payment_codes=frozenset({PaymentCode.SWISS_QR_BILL, PaymentCode.EPC_TO_EEA}),
     default_currency=Currency.CHF,
     cash_rounding=True,
+    vat_conversion=ConversionRules(
+        # Art. 46 MWSTV FL, word for word Art. 45 MWSTV: the Steuerverwaltung's monthly average
+        # or daily rate, or a group's rate; the invoice need not state the converted VAT.
+        required=False,
+        sources=(RateSource.MONTHLY, RateSource.DAILY, RateSource.GROUP),
+        quote=RateQuote.HOME_PER_FOREIGN,
+    ),
     tax_number=False,
     sources=SWISS_SOURCES,
 )

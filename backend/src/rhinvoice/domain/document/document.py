@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from rhinvoice.domain.catalog.unit import known_unit
 from rhinvoice.domain.company.print_layout import MAX_INFO_ENTRIES, is_field_key
 from rhinvoice.domain.country.registry import profile_of
-from rhinvoice.domain.document.calculation import CalculationInput, Totals, calculate
+from rhinvoice.domain.document.calculation import CalculationInput, TaxGroup, Totals, calculate
 from rhinvoice.domain.document.lines import (
     Discount,
     DocumentLine,
@@ -47,8 +47,10 @@ if TYPE_CHECKING:
     from rhinvoice.domain.company.company import Company
     from rhinvoice.domain.company.print_layout import PrintLayout
     from rhinvoice.domain.customer.customer import Customer
+    from rhinvoice.domain.shared.country import Country
     from rhinvoice.domain.shared.language import Language
     from rhinvoice.domain.shared.money import Currency
+    from rhinvoice.domain.tax.conversion import RateQuote, VatConversion
     from rhinvoice.domain.tax.tax_rate import FrozenRate, TaxRate
 
 MAX_LINES = 500
@@ -260,6 +262,11 @@ class DraftContent:
     """The layout chosen for this document; None: the customer's or the default (#48).
 
     Issuing freezes the layout itself in the snapshot.
+    """
+    vat_conversion: VatConversion | None = None
+    """The rate that converts the VAT to the currency of the VAT return (ADR 0048).
+
+    Only for a currency other than the country's; required where the country asks for it.
     """
 
     def __post_init__(self) -> None:
@@ -545,7 +552,10 @@ class Document:
                 for line in self.content.lines
                 if not line.is_item or line.id in picked
             )
-        content = replace(self.content, lines=lines, issue_date=today, due_date=None)
+        # A new document converts its VAT at the rate of its own date, not of this one.
+        content = replace(
+            self.content, lines=lines, issue_date=today, due_date=None, vat_conversion=None
+        )
         return replace(
             Document.new_draft(document_id, document_type, content, now),
             source_id=self.id if document_type is not self.type else None,
@@ -797,6 +807,8 @@ class Document:
         quote = self.type is DocumentType.QUOTE
         if self.type is DocumentType.INVOICE:
             profile_of(company.country).check_invoice(company, snapshot.customer, totals.total)
+            for problem in _conversion_problems(company, content, totals):
+                raise problem
             if TaxTreatment.INTRA_COMMUNITY in content.treatments:
                 for problem in _intra_community_problems(company, snapshot.customer):
                     raise problem
@@ -810,17 +822,20 @@ class Document:
             events=self._with_event(now, EventKind.SENT if quote else EventKind.ISSUED, number),
         )
 
-    def issue_blockers(self, company: Company, customer: Customer, total: Money) -> tuple[str, ...]:
-        """Codes of the company and customer details that issuing would still ask for.
+    def issue_blockers(
+        self, company: Company, customer: Customer, totals: Totals
+    ) -> tuple[str, ...]:
+        """Codes of the details that issuing would still ask for.
 
         Issuing stops at the first; the editor lists them all, to be filled in before.
         """
         problems = list(_reverse_charge_problems(self.content, customer))
         if self.type is DocumentType.INVOICE:
             try:
-                profile_of(company.country).check_invoice(company, customer, total)
+                profile_of(company.country).check_invoice(company, customer, totals.total)
             except ValidationError as error:
                 problems.append(error)
+            problems.extend(_conversion_problems(company, self.content, totals))
             if TaxTreatment.INTRA_COMMUNITY in self.content.treatments:
                 problems.extend(_intra_community_problems(company, customer))
         return tuple(problem.code for problem in problems)
@@ -861,7 +876,7 @@ class Document:
         """Record a payment; on a written-off invoice it takes back that much of the loss."""
         self._require(*OPEN_INVOICE_STATUSES, DocumentStatus.WRITTEN_OFF, action="paid")
         self._require_invoice()
-        if payment.amount.currency is not self.content.currency:
+        if payment.amount.currency != self.content.currency:
             raise ValidationError("amount", f"the payment must be in {self.content.currency}")
         write_off = self.write_off
         if write_off is not None:
@@ -967,7 +982,7 @@ class Document:
             recorded_at=now,
             note=note,
         )
-        detail = f"{write_off.amount.amount:.2f} {written_off_on.isoformat()} {reason.value}"
+        detail = f"{_amount_text(write_off.amount)} {written_off_on.isoformat()} {reason.value}"
         return replace(
             self,
             write_off=write_off,
@@ -998,7 +1013,7 @@ class Document:
             write_off=None,
             status=status,
             events=self._with_event(
-                now, EventKind.WRITE_OFF_REMOVED, f"{write_off.amount.amount:.2f}"
+                now, EventKind.WRITE_OFF_REMOVED, _amount_text(write_off.amount)
             ),
         )
 
@@ -1145,6 +1160,59 @@ def _reverse_charge_problems(
         )
 
 
+@dataclass(frozen=True, slots=True)
+class ConvertedVat:
+    """The VAT of an invoice in a foreign currency, in the currency of the VAT return."""
+
+    conversion: VatConversion
+    quote: RateQuote
+    groups: tuple[tuple[TaxGroup, Money], ...]
+    """Each VAT group with its VAT converted, groups without VAT left out."""
+    total: Money
+    """The sum of the converted groups."""
+
+
+def converted_vat(country: Country, content: DraftContent, totals: Totals) -> ConvertedVat | None:
+    """Convert the VAT of a foreign-currency document with its rate (ADR 0048).
+
+    None when the document is in the country's currency, has no VAT or no rate.
+    """
+    profile = profile_of(country)
+    home = profile.default_currency
+    conversion = content.vat_conversion
+    if conversion is None or content.currency == home or totals.tax.is_zero:
+        return None
+    quote = profile.vat_conversion.quote
+    groups = tuple(
+        (group, conversion.convert(group.tax, home, quote))
+        for group in totals.groups
+        if not group.tax.is_zero
+    )
+    total = sum((amount for _, amount in groups), Money.zero(home))
+    return ConvertedVat(conversion=conversion, quote=quote, groups=groups, total=total)
+
+
+def _conversion_problems(
+    company: Company, content: DraftContent, totals: Totals
+) -> list[ValidationError]:
+    """Ask for the rate of VAT in a foreign currency where the country requires it."""
+    profile = profile_of(company.country)
+    if (
+        profile.vat_conversion.required
+        and content.currency != profile.default_currency
+        and not totals.tax.is_zero
+        and content.vat_conversion is None
+    ):
+        return [
+            ValidationError(
+                "vat_conversion",
+                f"the VAT needs a rate to {profile.default_currency}",
+                code="vat_conversion_missing",
+            )
+        ]
+    return []
+
+
 def _intra_community_problems(company: Company, customer: Customer) -> Iterator[ValidationError]:
     """§ 14a Abs. 3 UStG (DE), Art. 11 Abs. 2 UStG (AT): both VAT IDs on the invoice."""
     if company.vat_number is None:
@@ -1163,7 +1231,7 @@ def _intra_community_problems(company: Company, customer: Customer) -> Iterator[
 
 def _amount_detail(payment: Payment) -> str:
     """Plain decimal ("97.80"), formatted by the client in the document's currency."""
-    return f"{payment.amount.amount:.2f}"
+    return _amount_text(payment.amount)
 
 
 def _override_event(now: datetime, content: DraftContent, reason: str) -> DocumentEvent:
@@ -1180,3 +1248,8 @@ def default_due_date(
     if document_type is DocumentType.CANCELLATION:
         return issue_date
     return issue_date + timedelta(days=payment_terms_days)
+
+
+def _amount_text(amount: Money) -> str:
+    """Write an amount for the history, with the decimals of its currency (JPY none)."""
+    return f"{amount.round_to_minor().amount:.{amount.currency.minor_units}f}"

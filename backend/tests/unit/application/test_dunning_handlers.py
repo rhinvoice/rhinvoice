@@ -128,10 +128,12 @@ def test_reminders_need_an_overdue_invoice(
 
 def test_levels(dunning: DunningHandlers, store: Store) -> None:
     assert dunning.levels() == list(DEFAULT_LEVELS)
-    changed = [replace(level, fee=Decimal("5.00")) for level in reversed(DEFAULT_LEVELS)]
+    changed = [
+        replace(level, fees={Currency.EUR: Decimal("5.00")}) for level in reversed(DEFAULT_LEVELS)
+    ]
     saved = dunning.save_levels(changed)
     assert [level.level for level in saved] == [1, 2, 3]
-    assert [level.fee for level in dunning.levels()] == [Decimal("5.00")] * 3
+    assert [level.fee(Currency.EUR) for level in dunning.levels()] == [Decimal("5.00")] * 3
     assert store.dunning_levels == saved
     with raises_exactly(ValidationError, "each of the three levels once") as caught:
         dunning.save_levels(changed[:2])

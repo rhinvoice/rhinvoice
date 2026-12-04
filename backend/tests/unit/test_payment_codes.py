@@ -10,7 +10,12 @@ import pytest
 from qrbill import QRBill
 from segno import helpers as segno_helpers
 
-from rhinvoice.application.document.handlers import DocumentHandlers, DraftInput, LineInput
+from rhinvoice.application.document.handlers import (
+    ConversionInput,
+    DocumentHandlers,
+    DraftInput,
+    LineInput,
+)
 from rhinvoice.application.document.printing import PrintHandlers, PrintModel
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.document.document import DocumentType
@@ -21,6 +26,7 @@ from rhinvoice.domain.shared.country import CountryCode
 from rhinvoice.domain.shared.iban import Bic, Iban
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import RateSource
 from rhinvoice.domain.tax.vat_number import VatNumber
 from rhinvoice.infrastructure.payment import qr_bill
 from rhinvoice.infrastructure.payment.epc import epc_qr
@@ -387,7 +393,8 @@ def test_no_epc_qr(german: Store, change: str) -> None:
     assert account is not None
     if change == "chf":
         german.bank_accounts[account.id] = replace(account, currency=Currency.CHF)
-        model = issued(german, currency=Currency.CHF)
+        to_euro = ConversionInput("0.9412", RateSource.MONTHLY, date(2026, 3, 1))
+        model = issued(german, currency=Currency.CHF, vat_conversion=to_euro)
     elif change == "swiss_company":
         # Swiss customers pay with the QR-bill.
         model = replace(model, company=factories.company(), recipient=factories.customer())

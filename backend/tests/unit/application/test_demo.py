@@ -359,7 +359,7 @@ def test_a_provider_collects_the_newest_open_invoice(
         if document.content.bank_account_id == provider.id
     ]
     assert collected.content.payment_text == template.text
-    assert collected.content.currency is company.default_currency
+    assert collected.content.currency == company.default_currency
     assert collected.display_status(TODAY) is DisplayStatus.ISSUED
     # The newest open invoice: every later one is cancelled or in another currency.
     later = [
@@ -371,7 +371,7 @@ def test_a_provider_collects_the_newest_open_invoice(
     ]
     assert all(
         document.status is DocumentStatus.CANCELLED
-        or document.content.currency is not company.default_currency
+        or document.content.currency != company.default_currency
         for document in later
     )
 

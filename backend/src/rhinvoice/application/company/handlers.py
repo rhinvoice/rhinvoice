@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from rhinvoice.application.catalog.units import relabel_units
 from rhinvoice.application.common import AddressInput, optional_email, optional_vat_number
+from rhinvoice.application.company.currencies import offered_currency
 from rhinvoice.application.errors import ConflictError, NotFoundError
 from rhinvoice.application.tax.handlers import adopt_rates, reseed_rates, seed_rates
 from rhinvoice.domain.company.bank_account import BankAccount
@@ -73,6 +74,12 @@ class CompanyHandlers:
         with self.uow() as uow:
             # Locked: the start of the fiscal year is set elsewhere and must not get lost.
             existing = uow.company.get(for_update=True)
+            offered_currency(
+                uow,
+                command.default_currency,
+                field="default_currency",
+                kept=None if existing is None else existing.default_currency,
+            )
             company = Company(
                 id=new_id() if existing is None else existing.id,
                 name=command.name,
@@ -186,6 +193,7 @@ class CompanyHandlers:
 
     def create_bank_account(self, command: SaveBankAccount) -> BankAccount:
         with self.uow() as uow:
+            offered_currency(uow, command.currency)
             account = self._with_default_rule(uow, self._build_account(new_id(), command))
             uow.bank_accounts.add(account)
             uow.commit()
@@ -194,9 +202,10 @@ class CompanyHandlers:
     def update_bank_account(self, account_id: UUID, command: SaveBankAccount) -> BankAccount:
         with self.uow() as uow:
             previous = self._require_account(uow, account_id)
+            offered_currency(uow, command.currency, kept=previous.currency)
             account = self._with_default_rule(uow, self._build_account(account_id, command))
             uow.bank_accounts.update(account)
-            if previous.is_default and previous.currency is not account.currency:
+            if previous.is_default and previous.currency != account.currency:
                 self._promote_successor(uow, previous)
             uow.commit()
         return account
@@ -217,7 +226,7 @@ class CompanyHandlers:
             (
                 other
                 for other in uow.bank_accounts.list()
-                if other.currency is former.currency and other.id != former.id
+                if other.currency == former.currency and other.id != former.id
             ),
             None,
         )
@@ -253,7 +262,7 @@ class CompanyHandlers:
         others = [
             other
             for other in uow.bank_accounts.list()
-            if other.currency is account.currency and other.id != account.id
+            if other.currency == account.currency and other.id != account.id
         ]
         if account.is_default:
             for other in others:

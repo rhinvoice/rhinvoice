@@ -19,6 +19,7 @@ from rhinvoice.application.tax.handlers import chosen_rate
 from rhinvoice.application.text.handlers import effective_notice
 from rhinvoice.domain.catalog.unit import LineUnit, known_unit
 from rhinvoice.domain.company.bank_account import paying_account
+from rhinvoice.domain.company.currency_list import ListedCurrency, chosen_currency
 from rhinvoice.domain.company.print_layout import layout_for
 from rhinvoice.domain.country.registry import profile_of
 from rhinvoice.domain.document.attachment import (
@@ -28,6 +29,7 @@ from rhinvoice.domain.document.attachment import (
     upload_name,
 )
 from rhinvoice.domain.document.document import (
+    ConvertedVat,
     DisplayStatus,
     Document,
     DocumentType,
@@ -36,6 +38,7 @@ from rhinvoice.domain.document.document import (
     IssuedLogo,
     IssueSnapshot,
     Payment,
+    converted_vat,
     default_due_date,
     known_rate,
 )
@@ -51,6 +54,7 @@ from rhinvoice.domain.shared.errors import InvalidStateError, ValidationError
 from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.shared.money import Currency, Money, parse_decimal
 from rhinvoice.domain.tax.category import TaxCategory
+from rhinvoice.domain.tax.conversion import RateSource, VatConversion
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.treatment import (
     TaxContext,
@@ -170,6 +174,22 @@ class LineInput:
 
 
 @dataclass(frozen=True, slots=True)
+class ConversionInput:
+    rate: str
+    source: RateSource
+    rate_date: date
+
+    def to_domain(self, company: Company) -> VatConversion:
+        conversion = VatConversion(
+            rate=parse_decimal(self.rate, "vat_conversion.rate"),
+            source=self.source,
+            rate_date=self.rate_date,
+        )
+        conversion.check(profile_of(company.country).vat_conversion)
+        return conversion
+
+
+@dataclass(frozen=True, slots=True)
 class DraftInput:
     customer_id: UUID
     currency: Currency | None = None
@@ -197,6 +217,9 @@ class DraftInput:
     """Values of the print layout's fields as key and value."""
     print_layout_id: UUID | None = None
     """The layout for this document; None: the customer's or the default."""
+    vat_conversion: ConversionInput | None = None
+    """The rate converting the VAT to the currency of the VAT return (ADR 0048); kept only
+    for a currency other than the country's."""
 
     def field_values(self) -> tuple[FieldValue, ...]:
         return tuple(FieldValue(key, value) for key, value in self.fields)
@@ -251,6 +274,19 @@ class DocumentView:
     def printed_notices(self) -> tuple[str, ...]:
         """Every notice the document prints: the treatments', then the rates'."""
         return (*(text for _, text in self.notices if text), *self.rate_notices)
+
+    @property
+    def converted_vat(self) -> ConvertedVat | None:
+        """The VAT in the currency of the VAT return, for foreign-currency documents with a rate.
+
+        In the country the document was issued in; quotes state none.
+        """
+        document = self.document
+        if document.type is DocumentType.QUOTE:
+            return None
+        snapshot = document.snapshot
+        company = self.company if snapshot is None else snapshot.company
+        return converted_vat(company.country, document.content, self.totals)
 
     @property
     def notice(self) -> str:
@@ -340,10 +376,11 @@ class DocumentHandlers:
         *,
         kept_rates: Collection[UUID] = (),
         kept_units: Collection[UUID] = (),
+        kept_currency: Currency | None = None,
     ) -> DocumentView:
-        """Create a draft that may use the hidden ``kept_rates`` and ``kept_units``.
+        """Create a draft that may use hidden rates, units and a hidden currency.
 
-        They are those of a recurring plan.
+        ``kept_rates``, ``kept_units`` and ``kept_currency`` are those of a recurring plan.
         """
         with self.uow() as uow:
             company = self._company(uow)
@@ -356,6 +393,7 @@ class DocumentHandlers:
                 previous=None,
                 kept_rates=kept_rates,
                 kept_units=kept_units,
+                kept_currency=kept_currency,
             )
             document = Document.new_draft(
                 new_id(),
@@ -374,7 +412,8 @@ class DocumentHandlers:
         """Calculate a draft without saving it, for live totals in the editor.
 
         ``customer`` stands in for one that is not saved (the layout preview's sample).
-        Hidden rates and units are allowed: the draft being edited may have them from before.
+        Hidden rates, units and currencies are allowed: the draft being edited may have them
+        from before.
         """
         with self.uow() as uow:
             company = self._company(uow)
@@ -389,6 +428,7 @@ class DocumentHandlers:
                 previous=None,
                 kept_rates=[rate.id for rate in rates],
                 kept_units=[unit.id for unit in uow.units.list()],
+                kept_currency=draft.currency,
             )
             document = Document.new_draft(new_id(), document_type, content, self.clock.now())
             on = content.tax_date or self.clock.today()
@@ -400,7 +440,7 @@ class DocumentHandlers:
                     continue  # the rate applies from a later date
                 available[rate.id] = percent if content.treatment.charges_vat else Decimal(0)
             view = replace(self._view(uow, document), customer=customer)
-            blockers = document.issue_blockers(company, customer, view.totals.total)
+            blockers = document.issue_blockers(company, customer, view.totals)
             if document_type is DocumentType.INVOICE and self._account(uow, content) is None:
                 blockers = ("bank_account_missing", *blockers)
             return DocumentPreview(
@@ -425,6 +465,7 @@ class DocumentHandlers:
                 previous=document.content,
                 kept_rates=document.content.rate_ids,
                 kept_units=document.content.unit_ids,
+                kept_currency=document.content.currency,
             )
             document = document.edit(
                 content, self.clock.now(), override_reason=draft.override_reason
@@ -792,8 +833,14 @@ class DocumentHandlers:
         previous: DraftContent | None,
         kept_rates: Collection[UUID],
         kept_units: Collection[UUID],
+        kept_currency: Currency | None = None,
     ) -> DraftContent:
-        currency = draft.currency or customer.default_currency or company.default_currency
+        listed = uow.currencies.list()
+        currency = chosen_currency(
+            listed,
+            draft.currency or _default_currency(listed, company, customer),
+            kept=kept_currency,
+        )
         check_print_layout(uow, draft.print_layout_id)
         if previous is not None and draft.discount_value is None:
             discount = previous.discount
@@ -829,6 +876,12 @@ class DocumentHandlers:
             bank_account_id=chosen_account(uow, draft.bank_account_id, currency),
             fields=draft.field_values(),
             print_layout_id=draft.print_layout_id,
+            vat_conversion=(
+                None
+                if draft.vat_conversion is None
+                or currency == profile_of(company.country).default_currency
+                else draft.vat_conversion.to_domain(company)
+            ),
         )
 
     def _view(self, uow: UnitOfWork, document: Document) -> DocumentView:
@@ -916,6 +969,16 @@ class DocumentHandlers:
         return document
 
 
+def _default_currency(
+    listed: Sequence[ListedCurrency], company: Company, customer: Customer
+) -> Currency:
+    """Return the customer's currency while it is offered, else the company's (ADR 0048)."""
+    preferred = customer.default_currency
+    if preferred is not None and ListedCurrency(preferred) in listed:
+        return preferred
+    return company.default_currency
+
+
 def chosen_account(uow: UnitOfWork, account_id: UUID | None, currency: Currency) -> UUID | None:
     """Check the account chosen for a document: it exists and is in the document's currency."""
     if account_id is None:
@@ -925,7 +988,7 @@ def chosen_account(uow: UnitOfWork, account_id: UUID | None, currency: Currency)
         raise ValidationError(
             "bank_account_id", "the bank account does not exist", code="bank_account_unknown"
         )
-    if account.currency is not currency:
+    if account.currency != currency:
         raise ValidationError(
             "bank_account_id",
             f"the bank account is not in {currency}",

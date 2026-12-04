@@ -40,6 +40,7 @@ from rhinvoice.application.importing.results import (
     error_outcome,
 )
 from rhinvoice.application.numbering.handlers import fiscal_start_month, number_in_use
+from rhinvoice.domain.company.currency_list import chosen_currency
 from rhinvoice.domain.country.profile import NumberStyle
 from rhinvoice.domain.country.registry import profile_of
 from rhinvoice.domain.customer.customer import CustomerKind
@@ -163,11 +164,13 @@ class InvoiceRows:
         due_date = parse_date(cells["due_date"], "due_date") if "due_date" in cells else None
         customer, wanted_number = self._customer(cells, issue_date)
         new_customer = wanted_number is not None
+        # Taken over as it was invoiced: a hidden currency is fine, one not offered is not.
         currency = (
             parse_currency(cells.get("currency", ""))
             or customer.default_currency
             or self.company.default_currency
         )
+        chosen_currency(self.uow.currencies.list(), currency, kept=currency)
         total, net, open_amount = self._amounts(cells, currency)
         content = DraftContent(
             customer_id=customer.id,
@@ -272,7 +275,7 @@ class InvoiceRows:
             (
                 account
                 for account in self.accounts
-                if account.currency is currency and account.is_default
+                if account.currency == currency and account.is_default
             ),
             None,
         )
@@ -318,7 +321,12 @@ class InvoiceRows:
         )
         try:
             customer = build_customer(
-                new_id(), PLACEHOLDER_NUMBER, command, now=self.clock.now(), existing=None
+                new_id(),
+                PLACEHOLDER_NUMBER,
+                command,
+                now=self.clock.now(),
+                existing=None,
+                currencies=self.uow.currencies.list(),
             )
         except ValidationError as error:
             # The customer's fields are the file's customer columns.

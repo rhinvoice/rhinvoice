@@ -3,11 +3,11 @@
 from datetime import date
 from typing import Self
 
-from rhinvoice.api.schemas import ApiModel, plain_number
+from rhinvoice.api.schemas import ApiModel, Currency, plain_number
 from rhinvoice.domain.country.profile import CountryProfile, NumberStyle, PaymentCode
 from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import RateQuote, RateSource
 from rhinvoice.domain.tax.treatment import VatSystem
 
 
@@ -40,6 +40,17 @@ class TermsResponse(ApiModel):
     it: CountryTermsResponse
 
 
+class ConversionRulesResponse(ApiModel):
+    """How the VAT of an invoice in another currency is converted to ``default_currency``."""
+
+    required: bool
+    """Invoices with VAT in another currency must state it converted (DE, AT)."""
+    sources: list[RateSource]
+    """The rate sources the law allows, the usual one first."""
+    quote: RateQuote
+    """How the country's rates are written: 1 foreign = x home, or 1 home = x foreign."""
+
+
 class CountryProfileResponse(ApiModel):
     country: Country
     vat_system: VatSystem
@@ -55,6 +66,7 @@ class CountryProfileResponse(ApiModel):
     """Whether rounding CHF totals to 0.05 is offered."""
     tax_number: bool
     """Whether the national tax number can stand in for the VAT ID."""
+    vat_conversion: ConversionRulesResponse
 
     @classmethod
     def of(cls, profile: CountryProfile, today: date) -> Self:
@@ -92,4 +104,9 @@ class CountryProfileResponse(ApiModel):
             default_currency=profile.default_currency,
             cash_rounding=profile.cash_rounding,
             tax_number=profile.tax_number,
+            vat_conversion=ConversionRulesResponse(
+                required=profile.vat_conversion.required,
+                sources=list(profile.vat_conversion.sources),
+                quote=profile.vat_conversion.quote,
+            ),
         )

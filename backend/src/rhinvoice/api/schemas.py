@@ -5,11 +5,23 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import TYPE_CHECKING, Annotated, Any
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    PlainSerializer,
+    PlainValidator,
+    WithJsonSchema,
+)
 
 from rhinvoice.application.common import MAX_PAGE_SIZE, AddressInput, PageRequest, SortDirection
 from rhinvoice.domain.company.print_layout import MAX_INFO_KEY
 from rhinvoice.domain.shared.country import ISO_3166_ALPHA2
+from rhinvoice.domain.shared.errors import ValidationError
+from rhinvoice.domain.shared.money import CURRENCY_CODES
+from rhinvoice.domain.shared.money import Currency as DomainCurrency
 
 if TYPE_CHECKING:
     from rhinvoice.domain.shared.address import Address
@@ -56,6 +68,29 @@ CountryField = Annotated[
     AfterValidator(_known_country),
     Field(json_schema_extra={"enum": _COUNTRY_ENUM}),
 ]
+
+
+def _currency(value: object) -> DomainCurrency:
+    if isinstance(value, DomainCurrency):
+        return value
+    if not isinstance(value, str):
+        msg = "a currency is a three-letter ISO 4217 code"
+        raise ValueError(msg)  # noqa: TRY004 - pydantic turns ValueError into a 422
+    try:
+        return DomainCurrency(value)
+    except ValidationError as error:
+        raise ValueError(error.message) from None
+
+
+_CURRENCY_ENUM: list[JsonValue] = [*CURRENCY_CODES]
+Currency = Annotated[
+    DomainCurrency,
+    PlainValidator(_currency),
+    PlainSerializer(str, return_type=str),
+    WithJsonSchema({"type": "string", "enum": _CURRENCY_ENUM}),
+]
+"""An ISO 4217 currency code; which of them an installation offers is checked by the handlers."""
+
 DECIMAL_PATTERN = r"^\d{1,8}(\.\d{1,4})?$"
 PERCENT_PATTERN = r"^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$"
 

@@ -66,6 +66,8 @@ from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.treatment import TaxTreatment
 from rhinvoice.infrastructure.db.search import NATURAL_COLLATION, prefix_query
 from rhinvoice.infrastructure.db.serialization import (
+    conversion_from_json,
+    conversion_to_json,
     fields_from_json,
     fields_to_json,
     snapshot_from_json,
@@ -126,6 +128,7 @@ FROZEN_COLUMNS = frozenset(
         "subject",
         "reference",
         "fields",
+        "vat_conversion",
         "intro_text",
         "payment_text",
         "closing_text",
@@ -165,6 +168,7 @@ def _document_values(document: Document, index: DocumentIndex) -> dict[str, Any]
         "subject": content.subject,
         "reference": content.reference,
         "fields": fields_to_json(content.fields),
+        "vat_conversion": conversion_to_json(content.vat_conversion),
         "intro_text": content.intro_text,
         "payment_text": content.payment_text,
         "closing_text": content.closing_text,
@@ -428,6 +432,7 @@ class SqlDocumentRepository:
             subject=row["subject"],
             reference=row["reference"],
             fields=fields_from_json(row["fields"]),
+            vat_conversion=conversion_from_json(row["vat_conversion"]),
             intro_text=row["intro_text"],
             payment_text=row["payment_text"],
             closing_text=row["closing_text"],

@@ -45,7 +45,7 @@ from rhinvoice.domain.company.print_layout import InfoField
 from rhinvoice.domain.document.document import DocumentType
 from rhinvoice.domain.document.lines import HUNDRED, LineKind, PriceMode
 from rhinvoice.domain.shared.language import Language
-from rhinvoice.domain.shared.money import Currency, round_half_up
+from rhinvoice.domain.shared.money import Currency, Money, round_half_up
 from rhinvoice.domain.tax.category import TaxCategory
 from rhinvoice.domain.tax.tax_rate import RateCategory
 from rhinvoice.domain.tax.vat_code import VatCode, vat_code
@@ -242,12 +242,21 @@ class EInvoice:
     """BT-109."""
     tax_total: Decimal
     """BT-110."""
+    accounting_tax: Money | None
+    """BT-111 in the VAT accounting currency BT-6: the VAT converted to the currency of the
+    VAT return, for invoices in another currency with a rate (ADR 0048)."""
     grand_total: Decimal
     """BT-112."""
     rounding: Decimal
     """BT-114, the Swiss 5-centime rounding."""
     due_payable: Decimal
     """BT-115."""
+
+
+def _accounting_tax(model: PrintModel, sign: int) -> Money | None:
+    """BT-111: the converted VAT, signed like the other totals of a credit note."""
+    converted = model.view.converted_vat
+    return None if converted is None else converted.total * sign
 
 
 def _seller(model: PrintModel, profile: EInvoiceProfile) -> Party:
@@ -293,8 +302,8 @@ def _payment(model: PrintModel, profile: EInvoiceProfile) -> Payment | None:
     iban, reference = account.iban.value, None
     if qr_bill_account(model) is not None:
         iban, reference = payment_reference(account, number, model.issue_date)
-    # QR-IBANs take no SEPA payments, also in euros.
-    sepa = account.currency is Currency.EUR and iban == account.iban.value
+    # Euros always go to the IBAN, also from a QR-bill (SIX IG 2.4).
+    sepa = account.currency == Currency.EUR
     return Payment(
         means=SEPA_CREDIT_TRANSFER if sepa else CREDIT_TRANSFER,
         iban=iban,
@@ -563,6 +572,7 @@ def build(model: PrintModel, profile: EInvoiceProfile) -> EInvoice:
         allowance_total=sum((allowance.amount for allowance in allowances), Decimal(0)),
         tax_basis=(totals.net.amount + totals.pass_through.amount) * sign,
         tax_total=totals.tax.amount * sign,
+        accounting_tax=_accounting_tax(model, sign),
         grand_total=totals.gross.amount * sign,
         rounding=totals.rounding.amount * sign,
         due_payable=totals.total.amount * sign,

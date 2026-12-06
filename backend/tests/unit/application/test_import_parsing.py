@@ -383,11 +383,12 @@ def test_languages() -> None:
 
 def test_currencies() -> None:
     assert parse_currency(" ") is None
-    assert parse_currency("chf") is Currency.CHF
-    assert parse_currency("Fr.") is Currency.CHF
-    assert parse_currency("€") is Currency.EUR
+    assert parse_currency("chf") == Currency.CHF
+    assert parse_currency("Fr.") == Currency.CHF
+    assert parse_currency("€") == Currency.EUR
+    assert parse_currency(" usd ") == Currency("USD")
     with pytest.raises(ValidationError) as caught:
-        parse_currency("USD")
+        parse_currency("Dollar")
     assert (caught.value.field, caught.value.code) == ("default_currency", "unknown_currency")
 
 

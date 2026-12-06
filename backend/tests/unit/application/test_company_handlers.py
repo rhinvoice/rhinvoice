@@ -107,7 +107,7 @@ def test_all_company_fields_are_stored(handlers: CompanyHandlers) -> None:
     )
     assert company.address.street_line == "Bahnhofstrasse 1"
     assert company.default_language is Language.EN
-    assert company.default_currency is Currency.EUR
+    assert company.default_currency == Currency.EUR
     assert company.website == "https://muster.ch"
     assert company.tax_number == "12/345/67890"
     assert company.commercial_register == "Handelsregister Zürich"

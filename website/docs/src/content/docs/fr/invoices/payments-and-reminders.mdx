@@ -70,12 +70,12 @@ Après le dernier rappel, Rhinvoice s’arrête. Les étapes suivantes, comme un
 Sous *Paramètres → Rappels* (ou *Configurer les niveaux de relance* sur la page des rappels), vous définissez pour chaque niveau :
 
 - après combien de jours il devient dû (0 à 365) et le *Nouveau délai de paiement en jours* (1 à 365),
-- les *Frais de rappel*,
+- les *Frais de rappel*, avec un champ par monnaie proposée (*En CHF*, *En EUR* …),
 - le texte en allemand, en anglais, en français et en italien. Les espaces réservés sont `{faellig}` (nouveau délai), `{betrag}`, `{waehrung}`, `{nummer}` et `{kunde}`.
 
 ### Frais de rappel
 
-Les frais de rappel sont **de 0 par défaut**. Ils sont dans la monnaie de la facture, sans TVA, et se situent entre 0 et 1000 par pas de 0.05. Selon le pays, des frais exigent un accord avec le client ou des coûts prouvés. Rhinvoice ne calcule pas d’intérêts moratoires.
+Les frais de rappel sont **de 0 par défaut**. Vous les fixez par monnaie, et une facture reçoit les frais de sa monnaie, sans TVA. Ils se situent entre 0 et 1000 par pas de 0.05; dans les monnaies sans centimes, comme le JPY, ce sont des montants entiers jusqu’à 100000. Selon le pays, des frais exigent un accord avec le client ou des coûts prouvés. Rhinvoice ne calcule pas d’intérêts moratoires.
 
 <Aside type="caution" title="Pas de conseil fiscal">
 Rhinvoice traite les frais de rappel comme des dommages-intérêts sans TVA (Suisse : art. 18, al. 2, let. i LTVA, Allemagne : UStAE 1.3 al. 6). En cas de doute, demandez à votre fiduciaire ou à votre conseiller fiscal si et quels frais vous pouvez facturer.

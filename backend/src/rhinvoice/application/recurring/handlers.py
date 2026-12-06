@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import TYPE_CHECKING, Final
 
+from rhinvoice.application.company.currencies import offered_currency
 from rhinvoice.application.company.handlers import check_print_layout
 from rhinvoice.application.document.handlers import (
     DraftInput,
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from rhinvoice.domain.document.lines import DocumentLine
     from rhinvoice.domain.recurring.plan import Interval
     from rhinvoice.domain.shared.clock import Clock
-    from rhinvoice.domain.shared.money import Money
+    from rhinvoice.domain.shared.money import Currency, Money
     from rhinvoice.domain.tax.tax_rate import TaxRate
 
 logger = logging.getLogger(__name__)
@@ -112,6 +113,7 @@ class RecurringHandlers:
         with self.uow() as uow:
             _require_customer(uow, command.customer_id)
             _check_account(uow, command.template)
+            _check_currency(uow, command.template, kept=None)
             plan = RecurringPlan.new(
                 new_id(),
                 name=command.name,
@@ -139,6 +141,7 @@ class RecurringHandlers:
             _require_customer(uow, command.customer_id)
             _check_account(uow, command.template)
             previous = _require(uow, plan_id, for_update=True)
+            _check_currency(uow, command.template, kept=previous.template.currency)
             plan = previous.change(
                 name=command.name,
                 customer_id=command.customer_id,
@@ -279,6 +282,7 @@ class RecurringHandlers:
                 draft,
                 kept_rates=plan.template.rate_ids,
                 kept_units=plan.template.unit_ids,
+                kept_currency=plan.template.currency,
             ).document.id
         except DomainError as error:
             return _failed(run, error)
@@ -331,7 +335,7 @@ class RecurringHandlers:
             chosen = draft.bank_account_id
             account = None if chosen is None else uow.bank_accounts.get(chosen)
             layouts = {named.id for named in uow.print_layouts.list()}
-        if account is None or account.currency is not draft.currency:
+        if account is None or account.currency != draft.currency:
             draft = replace(draft, bank_account_id=None)
         if draft.print_layout_id not in layouts:
             draft = replace(draft, print_layout_id=None)
@@ -445,6 +449,15 @@ def _check_account(uow: UnitOfWork, template: DraftInput) -> None:
     if template.currency is not None:
         chosen_account(uow, template.bank_account_id, template.currency)
     check_print_layout(uow, template.print_layout_id)
+
+
+def _check_currency(uow: UnitOfWork, template: DraftInput, *, kept: Currency | None) -> None:
+    """Check a plan's currency: offered, or hidden but the plan's before (ADR 0048).
+
+    Locked: plans keep their currency in JSON, no foreign key stops a removal.
+    """
+    if template.currency is not None:
+        offered_currency(uow, template.currency, kept=kept, lock=True)
 
 
 def _require_customer(uow: UnitOfWork, customer_id: UUID) -> None:

@@ -108,7 +108,7 @@ def test_create_uses_customer_and_company_defaults(
     )
     view = handlers.create(DocumentType.INVOICE, draft_input())
     document = view.document
-    assert document.content.currency is Currency.EUR
+    assert document.content.currency == Currency.EUR
     assert document.content.language is Language.EN
     assert document.content.discount.value == Decimal("2.5")
     assert document.content.treatment is TaxTreatment.DOMESTIC
@@ -127,7 +127,7 @@ def test_create_falls_back_to_company_defaults(handlers: DocumentHandlers) -> No
     # The company rounds CHF to 0.05: 1659.51 -> 1659.50.
     assert view.totals.total == Money(Decimal("1659.50"), Currency.CHF)
     assert document.type is DocumentType.QUOTE
-    assert document.content.currency is Currency.CHF
+    assert document.content.currency == Currency.CHF
     assert document.content.language is Language.DE
     assert document.content.discount.value == 0
 

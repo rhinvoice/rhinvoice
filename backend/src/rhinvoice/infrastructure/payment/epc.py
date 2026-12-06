@@ -43,8 +43,8 @@ def epc_account(model: PrintModel) -> BankAccount | None:
         model.view.document.type is not DocumentType.INVOICE
         or not _paid_from_the_eu(model)
         or account is None
-        or total.currency is not Currency.EUR
-        or account.currency is not Currency.EUR
+        or total.currency != Currency.EUR
+        or account.currency != Currency.EUR
         or (account.bic is None and account.iban.country in NON_EEA_IBAN_COUNTRIES)
         or not Decimal(0) < total.amount <= EPC_MAX_AMOUNT
     ):

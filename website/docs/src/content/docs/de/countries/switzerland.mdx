@@ -7,7 +7,7 @@ faq:
   - q: Was muss auf einer Rechnung einer MWST-pflichtigen Firma stehen?
     a: Unter anderem die MWST-Nummer, also die UID mit dem Zusatz MWST, zum Beispiel CHE-123.456.789 MWST (Art. 26 Abs. 2 lit. a MWSTG). Rhinvoice stellt keine Rechnung aus, solange sie fehlt, ausser Ihre Firma ist als nicht MWST-pflichtig eingestellt.
   - q: Wann braucht eine QR-Rechnung eine QR-IBAN?
-    a: Nur wenn Sie mit QR-Referenz arbeiten. Mit einer QR-IBAN druckt Rhinvoice die 27-stellige QR-Referenz, mit einer normalen IBAN die Creditor Reference (SCOR, beginnt mit RF). Beide funktionieren in CHF und EUR.
+    a: Nur wenn Sie mit QR-Referenz arbeiten. Mit einer QR-IBAN druckt Rhinvoice die 27-stellige QR-Referenz, mit einer normalen IBAN die Creditor Reference (SCOR, beginnt mit RF). Die QR-Referenz gibt es nur in CHF. Rechnungen in EUR zahlt man immer auf die IBAN, mit der Creditor Reference.
   - q: Rundet Rhinvoice Rechnungsbeträge auf 5 Rappen?
     a: Ja, wenn Sie unter Einstellungen → Firma die Rappenrundung einschalten. Dann wird nur der Endbetrag in CHF auf 0.05 gerundet und als eigene Zeile «Rundung» gezeigt. Die MWST bleibt auf den Rappen genau.
   - q: Kann ich Rechnungen auf Französisch oder Italienisch schreiben?
@@ -60,12 +60,14 @@ Liegt Ihr Umsatz unter **CHF 100’000**, sind Sie in der Regel nicht MWST-pflic
 
 ## QR-Rechnung: QR-Referenz oder SCOR
 
-Jede Rechnung einer Schweizer Firma bekommt den **QR-Zahlteil** nach den Implementation Guidelines QR-bill 2.3 von SIX, auf einer eigenen Seite mit Schneidelinie. Das Konto muss eine Schweizer oder Liechtensteiner IBAN haben, die Währung ist CHF oder EUR.
+Jede Rechnung in CHF oder EUR einer Schweizer Firma bekommt den **QR-Zahlteil** nach den Implementation Guidelines QR-bill 2.3 und 2.4 von SIX, auf einer eigenen Seite mit Schneidelinie. Das Konto muss eine Schweizer oder Liechtensteiner IBAN haben, die Währung ist CHF oder EUR.
 
 | Konto unter *Einstellungen → Bankkonten* | Referenz auf der QR-Rechnung |
 |---|---|
 | mit **QR-IBAN** | QR-Referenz (QRR), 27 Ziffern |
 | nur mit **IBAN** | Creditor Reference (SCOR, ISO 11649), beginnt mit `RF` |
+
+Rechnungen in **EUR** gehen immer auf die IBAN, mit der Creditor Reference, auch wenn das Konto eine QR-IBAN hat. Seit den Implementation Guidelines 2.4 (gültig ab 14. November 2026) ist die QR-Referenz nur für CHF vorgesehen.
 
 Rhinvoice bildet beide Referenzen aus der Rechnungsnummer. So ordnen Sie Zahlungen auf dem Kontoauszug der Rechnung zu. Pro Währung ist ein Konto das Standardkonto: Eine Rechnung in EUR nimmt Ihr Standardkonto in EUR, ausser Sie wählen im Editor ein anderes Konto. Gehört das Konto einem Dritten, etwa einem Finanzdienstleister, nennt die QR-Rechnung dessen Kontoinhaber als Zahlungsempfänger, mit der Adresse des Dritten ([Bankkonto pro Rechnung](/docs/de/invoices/bank-accounts/)). <Since version="0.9.0" /> Entwürfe zeigen an derselben Stelle einen Platzhalter, weil die Referenz erst mit der Nummer entsteht. Wie die QR-Rechnung allgemein funktioniert: [QR-Rechnung erstellen](/docs/de/ratgeber/qr-rechnung-erstellen/).
 

@@ -6,7 +6,7 @@ The format is versioned implicitly by the keys; new keys must be optional.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -41,6 +41,7 @@ from rhinvoice.domain.shared.iban import Bic, Iban
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency, Money
 from rhinvoice.domain.tax.category import TaxCategory
+from rhinvoice.domain.tax.conversion import RateSource, VatConversion
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.tax_rate import FrozenRate, RateCategory
 from rhinvoice.domain.tax.vat_code import VatCode
@@ -309,6 +310,26 @@ def fields_to_json(fields: tuple[FieldValue, ...]) -> list[Json]:
 
 def fields_from_json(data: list[Json]) -> tuple[FieldValue, ...]:
     return tuple(FieldValue(field["key"], field["value"]) for field in data)
+
+
+def conversion_to_json(conversion: VatConversion | None) -> Json | None:
+    if conversion is None:
+        return None
+    return {
+        "rate": str(conversion.rate),
+        "source": conversion.source.value,
+        "rate_date": conversion.rate_date.isoformat(),
+    }
+
+
+def conversion_from_json(data: Json | None) -> VatConversion | None:
+    if data is None:
+        return None
+    return VatConversion(
+        rate=Decimal(data["rate"]),
+        source=RateSource(data["source"]),
+        rate_date=date.fromisoformat(data["rate_date"]),
+    )
 
 
 def layout_from_json(data: Json) -> PrintLayout:

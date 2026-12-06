@@ -91,7 +91,7 @@ def paying_account(
     The chosen one while it exists in that currency, otherwise (no choice, or the
     account was deleted since) the default account of the currency.
     """
-    candidates = [account for account in accounts if account.currency is currency]
+    candidates = [account for account in accounts if account.currency == currency]
     found = next((account for account in candidates if account.id == chosen), None)
     if found is not None:
         return found

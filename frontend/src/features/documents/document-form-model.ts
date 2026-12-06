@@ -29,9 +29,10 @@ import { formatDecimalInput } from "@/lib/format";
 import { MAX_FIELD_VALUE } from "@/lib/info-block";
 import type { MessageKey, T } from "@/lib/i18n";
 import type { Locale } from "@/lib/locale";
+import { currencyField, type Currency } from "@/features/shared/currencies-api";
 
 export type LineRequest = NonNullable<DraftRequest["lines"]>[number];
-export type Currency = "CHF" | "EUR";
+export type { Currency };
 
 export const SUPPLIES = ["service", "goods"] as const;
 /** Treatments that can be chosen for a document; goods get theirs from it. */
@@ -90,7 +91,7 @@ export function documentSchema(t: T, locale: Locale) {
   return z
     .object({
       customer_id: z.string(),
-      currency: z.enum(["CHF", "EUR"]),
+      currency: currencyField,
       language: z.enum(DOCUMENT_LANGUAGES),
       price_mode: z.enum(["net", "gross"]),
       issue_date: isoDate,
@@ -110,6 +111,10 @@ export function documentSchema(t: T, locale: Locale) {
       bank_account_id: z.string(),
       discount_kind: z.enum(["percent", "amount"]),
       discount_value: f.decimal({ max: MAX_DISCOUNT_AMOUNT, decimals: 2 }),
+      /** The rate converting the VAT to the country's currency (ADR 0048); "" for none. */
+      vat_rate: f.decimal({ max: MAX_VAT_RATE, decimals: 6 }),
+      vat_rate_source: z.enum(RATE_SOURCES),
+      vat_rate_date: isoDate,
       treatment: z.enum(["", ...TREATMENTS]),
       override_reason: f.optionalText(200),
       lines: z.array(line).max(MAX_LINES, t("documents.tooManyLines", { max: MAX_LINES })),
@@ -119,6 +124,9 @@ export function documentSchema(t: T, locale: Locale) {
         context.addIssue({ code: "custom", path: [path], message });
       };
       if (values.customer_id === "") issue("customer_id", t("documents.customerRequired"));
+      if (values.vat_rate !== "" && values.vat_rate_date === "") {
+        issue("vat_rate_date", t("validation.required"));
+      }
       if (values.discount_kind === "percent" && values.discount_value !== "") {
         const percent = Number(toApiDecimal(values.discount_value, locale));
         if (percent > 100) issue("discount_value", t("validation.percent"));
@@ -214,6 +222,7 @@ export function emptyDocument(company: Company, issueDate = "", unit = ""): Docu
     bank_account_id: "",
     discount_kind: "percent",
     discount_value: "",
+    ...NO_RATE,
     treatment: "",
     override_reason: "",
     lines: [emptyLine("item", unit)],
@@ -332,6 +341,20 @@ export function customerVatHint(
   return { withNumber: "intra_community", without: goodsTreatment ?? treatment };
 }
 
+/**
+ * Whether the positions have prices typed in another currency than the document's now: after
+ * the currency changed (from ``pricedIn``), the prices stay as they are and are to be checked.
+ */
+export function pricesInOtherCurrency(
+  lines: readonly Pick<LineFormValues, "kind" | "unit_price">[],
+  currency: string,
+  pricedIn: string,
+): boolean {
+  return (
+    currency !== pricedIn && lines.some((line) => line.kind === "item" && line.unit_price !== "")
+  );
+}
+
 /** What to keep for goods that leave the country tax free; null when nothing. */
 export function goodsHintKey(
   goodsTreatment: TaxTreatment | null | undefined,
@@ -367,6 +390,7 @@ export function documentToForm(document: DocumentDetail, locale: Locale): Docume
     bank_account_id: document.bank_account_id ?? "",
     discount_kind: document.discount_kind,
     discount_value: decimalInput(document.discount_value, locale),
+    ...rateToForm(document.vat_conversion, locale),
     treatment:
       document.treatment_overridden && isChoosable(document.treatment) ? document.treatment : "",
     override_reason: "",
@@ -448,6 +472,26 @@ function lineToRequest(line: LineFormValues, locale: Locale, target: number | nu
 
 const optionalDate = (value: string): string | null => (value === "" ? null : value);
 
+export const RATE_SOURCES = ["monthly", "daily", "ecb", "group"] as const;
+export type RateSource = (typeof RATE_SOURCES)[number];
+const MAX_VAT_RATE = 1_000_000;
+
+/** No rate: the usual source (the monthly average) is preselected for when one is typed. */
+const NO_RATE = { vat_rate: "", vat_rate_source: "monthly", vat_rate_date: "" } as const;
+
+/** The rate of a document as the form edits it (ADR 0048). */
+export function rateToForm(
+  conversion: DocumentDetail["vat_conversion"],
+  locale: Locale,
+): Pick<DocumentFormValues, "vat_rate" | "vat_rate_source" | "vat_rate_date"> {
+  if (conversion === null) return NO_RATE;
+  return {
+    vat_rate: formatDecimalInput(conversion.rate, locale, 0, 6),
+    vat_rate_source: conversion.source,
+    vat_rate_date: conversion.rate_date,
+  };
+}
+
 export function formToDraft(values: DocumentFormValues, locale: Locale): DraftRequest {
   return {
     customer_id: values.customer_id,
@@ -471,6 +515,14 @@ export function formToDraft(values: DocumentFormValues, locale: Locale): DraftRe
     treatment_override: values.treatment === "" ? null : values.treatment,
     override_reason: values.treatment === "" ? "" : values.override_reason,
     lines: linesToRequest(values.lines, locale),
+    vat_conversion:
+      values.vat_rate === ""
+        ? null
+        : {
+            rate: toApiDecimal(values.vat_rate, locale),
+            source: values.vat_rate_source,
+            rate_date: values.vat_rate_date,
+          },
   };
 }
 

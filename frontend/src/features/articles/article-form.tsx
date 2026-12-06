@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Controller, useForm } from "react-hook-form";
+import { PlusIcon } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { useI18n } from "@/components/i18n/use-i18n";
 import { ErrorSummary } from "@/components/ui/error-summary";
 import { Field } from "@/components/ui/field";
 import { Fieldset } from "@/components/ui/fieldset";
+import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useSaveShortcut } from "@/components/use-key-shortcuts";
@@ -14,10 +16,13 @@ import {
   ARTICLE_FIELD_ORDER,
   articleFieldFor,
   type ArticleFormValues,
+  addablePrices,
   articleSchema,
   priceCurrencies,
+  shownPrices,
   SUPPLIES,
 } from "@/features/articles/article-form-model";
+import { currenciesQuery } from "@/features/shared/currencies-api";
 import { FormAlert } from "@/features/shared/form-alert";
 import { summaryItems } from "@/features/shared/form-errors";
 import { FormFooter } from "@/features/shared/form-footer";
@@ -43,6 +48,7 @@ export function ArticleForm({ defaultValues, onSubmit }: ArticleFormProps) {
   const company = useQuery(companyQuery).data;
   const profile = company?.profile;
   const rates = useQuery(taxRatesQuery).data;
+  const listed = useQuery(currenciesQuery).data ?? [];
   const form = useForm<ArticleFormValues>({
     resolver: zodResolver(articleSchema(t, locale)),
     mode: "onTouched",
@@ -50,7 +56,10 @@ export function ArticleForm({ defaultValues, onSubmit }: ArticleFormProps) {
     defaultValues,
   });
   const { errors, isSubmitted, submitCount, isDirty } = form.formState;
-  const error = (name: keyof ArticleFormValues) => errors[name]?.message;
+  const error = (name: Exclude<keyof ArticleFormValues, "prices">) => errors[name]?.message;
+  const prices = useWatch({ control: form.control, name: "prices" });
+  const currencies = priceCurrencies(listed, company?.default_currency);
+  const addable = addablePrices(prices, currencies);
 
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -158,25 +167,46 @@ export function ArticleForm({ defaultValues, onSubmit }: ArticleFormProps) {
       </Fieldset>
       <Fieldset legend={t("articles.prices")} description={t("articles.pricesHint")}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {priceCurrencies(company?.default_currency).map((currency) => {
-            const name = currency === "CHF" ? "price_chf" : "price_eur";
-            return (
-              <Field
-                key={currency}
-                label={t("articles.priceIn", { currency })}
-                error={error(name)}
-                optionalLabel={t("common.optional")}
-              >
-                <Input
-                  id={name}
-                  inputMode="decimal"
-                  className="text-right tabular-nums"
-                  {...form.register(name)}
-                />
-              </Field>
-            );
-          })}
+          {shownPrices(prices, currencies).map((currency) => (
+            <Field
+              key={currency}
+              label={t("articles.priceIn", { currency })}
+              error={errors.prices?.[currency]?.message}
+              optionalLabel={t("common.optional")}
+            >
+              <Input
+                id={`price_${currency}`}
+                inputMode="decimal"
+                className="text-right tabular-nums"
+                {...form.register(`prices.${currency}`)}
+              />
+            </Field>
+          ))}
         </div>
+        {/* A price in another currency only where one is needed (ADR 0048, variant 3B). */}
+        {addable.length === 0 ? null : (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t("articles.addPrice")}</span>
+            {addable.map((currency) => (
+              <Button
+                key={currency}
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={t("articles.addPriceIn", { currency })}
+                onClick={() => {
+                  form.setValue(`prices.${currency}`, "", { shouldDirty: false });
+                  requestAnimationFrame(() => {
+                    document.getElementById(`price_${currency}`)?.focus();
+                  });
+                }}
+              >
+                <PlusIcon aria-hidden="true" />
+                {currency}
+              </Button>
+            ))}
+          </div>
+        )}
       </Fieldset>
       <FormFooter saving={once.busy} dirty={isDirty} />
     </form>

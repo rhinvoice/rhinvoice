@@ -70,12 +70,12 @@ Nach der 2. Mahnung ist in Rhinvoice Schluss. Weitere Schritte wie Betreibung od
 Unter *Einstellungen → Mahnwesen* (oder *Mahnstufen einstellen* auf der Mahnseite) legen Sie pro Stufe fest:
 
 - nach wie vielen Tagen sie fällig wird (0 bis 365) und die *Neue Zahlungsfrist in Tagen* (1 bis 365),
-- die *Mahngebühr*,
+- die *Mahngebühr*, mit einem Feld pro angebotener Währung (*In CHF*, *In EUR* …),
 - den Text auf Deutsch, Englisch, Französisch und Italienisch. Platzhalter sind `{faellig}` (neue Frist), `{betrag}`, `{waehrung}`, `{nummer}` und `{kunde}`.
 
 ### Mahngebühren
 
-Die Mahngebühr ist **voreingestellt 0**. Sie steht in der Währung der Rechnung, ohne MWST bzw. USt., und liegt zwischen 0 und 1000 in Schritten von 0.05. Eine Gebühr verlangt je nach Land eine Vereinbarung mit dem Kunden oder belegte Kosten. Verzugszinsen rechnet Rhinvoice nicht.
+Die Mahngebühr ist **voreingestellt 0**. Sie legen sie pro Währung fest, eine Rechnung bekommt die Gebühr ihrer Währung, ohne MWST bzw. USt. Sie liegt zwischen 0 und 1000 in Schritten von 0.05, in Währungen ohne Rappen oder Cent wie JPY ist sie ein ganzer Betrag bis 100000. Eine Gebühr verlangt je nach Land eine Vereinbarung mit dem Kunden oder belegte Kosten. Verzugszinsen rechnet Rhinvoice nicht.
 
 <Aside type="caution" title="Keine Steuerberatung">
 Rhinvoice behandelt Mahngebühren als Schadenersatz ohne Steuer (Schweiz: Art. 18 Abs. 2 lit. i MWSTG, Deutschland: UStAE 1.3 Abs. 6). Ob und welche Gebühr Sie verlangen dürfen, klären Sie im Zweifel mit Ihrer Treuhand oder Steuerberatung.

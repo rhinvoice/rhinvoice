@@ -49,12 +49,19 @@ if TYPE_CHECKING:
     from rhinvoice.domain.shared.language import Language
     from rhinvoice.infrastructure.rendering.pdf import PagePrinter
 
-AMOUNT_FORMAT = "#,##0.00"
+AMOUNT_FORMAT = "#,##0"
+"""Grouped thousands; the decimals follow the amount's currency (JPY none, most two)."""
 DATE_FORMAT = "yyyy-mm-dd"
 SPOOL_BYTES = 16 * 1024 * 1024
 """ZIPs up to this size stay in memory, larger ones go to a temporary file."""
 TEXT_WIDTH = 40
 """The widest an Excel column gets (characters)."""
+
+
+def _amount_format(value: Decimal) -> str:
+    exponent = value.as_tuple().exponent
+    decimals = -exponent if isinstance(exponent, int) and exponent < 0 else 0
+    return AMOUNT_FORMAT + ("." + "0" * decimals if decimals else "")
 
 
 class FileExportWriter:
@@ -145,7 +152,7 @@ def _fill(sheet: Worksheet, header: Sequence[str], rows: Sequence[Sequence[Cell]
         sheet.append(list(values))
         for index, (cell, value) in enumerate(zip(sheet[sheet.max_row], values, strict=True)):
             if isinstance(value, Decimal):
-                cell.number_format = AMOUNT_FORMAT
+                cell.number_format = _amount_format(value)
             elif isinstance(value, date):
                 cell.number_format = DATE_FORMAT
             elif isinstance(value, str):

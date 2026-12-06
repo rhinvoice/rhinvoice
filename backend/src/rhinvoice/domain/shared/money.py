@@ -7,25 +7,59 @@ the document calculation round only the final amount.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
-from enum import StrEnum
-from typing import Self
+from importlib.resources import files
+from types import MappingProxyType
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from rhinvoice.domain.shared.errors import CurrencyMismatchError, ValidationError
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
-class Currency(StrEnum):
-    CHF = "CHF"
-    EUR = "EUR"
+# The file names the source and the date of the list.
+_CODE_LIST = files("rhinvoice.domain.shared").joinpath("currency_codes.json")
+CURRENCY_CODES: Mapping[str, Mapping[str, str | int]] = MappingProxyType(
+    json.loads(_CODE_LIST.read_text(encoding="utf-8"))["codes"]
+)
+"""ISO 4217 codes an invoice may use, with their English name and minor units (0 or 2)."""
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class Currency:
+    """An ISO 4217 currency an invoice may use: one of :data:`CURRENCY_CODES`."""
+
+    value: str
+    """The three-letter code, e.g. CHF."""
+
+    CHF: ClassVar[Currency]
+    EUR: ClassVar[Currency]
+
+    def __post_init__(self) -> None:
+        if self.value not in CURRENCY_CODES:
+            raise ValidationError(
+                "currency",
+                f"'{self.value}' is not an ISO 4217 currency with at most 2 decimals",
+                code="currency_unknown",
+            )
 
     @property
     def minor_units(self) -> int:
-        return 2
+        """Decimals of the currency: 2 for most, 0 for e.g. JPY."""
+        return int(CURRENCY_CODES[self.value]["minor_units"])
 
     @property
     def minor_step(self) -> Decimal:
         return Decimal(1).scaleb(-self.minor_units)
+
+    def __str__(self) -> str:
+        return self.value
+
+
+Currency.CHF = Currency("CHF")
+Currency.EUR = Currency("EUR")
 
 
 def parse_decimal(value: str | int | Decimal, field: str) -> Decimal:
@@ -80,7 +114,7 @@ class Money:
         return int(rounded.amount.scaleb(self.currency.minor_units))
 
     def _check(self, other: Money) -> None:
-        if other.currency is not self.currency:
+        if other.currency != self.currency:
             raise CurrencyMismatchError(
                 f"cannot combine {self.currency} with {other.currency}",
             )

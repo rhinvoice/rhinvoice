@@ -16,6 +16,7 @@ from rhinvoice.domain.country.swiss import (
 )
 from rhinvoice.domain.shared.country import Country
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import ConversionRules, RateQuote, RateSource
 
 PROFILE = CountryProfile(
     country=Country.CH,
@@ -28,6 +29,13 @@ PROFILE = CountryProfile(
     payment_codes=frozenset({PaymentCode.SWISS_QR_BILL, PaymentCode.EPC_TO_EEA}),
     default_currency=Currency.CHF,
     cash_rounding=True,
+    vat_conversion=ConversionRules(
+        # Art. 45 MWSTV: ESTV monthly average or daily selling rate, or a group's rate (Abs. 4);
+        # the invoice need not state the converted VAT (MWST-Info 16, Ziff. 2.4.5).
+        required=False,
+        sources=(RateSource.MONTHLY, RateSource.DAILY, RateSource.GROUP),
+        quote=RateQuote.HOME_PER_FOREIGN,
+    ),
     tax_number=False,
     sources=(
         *SWISS_SOURCES,

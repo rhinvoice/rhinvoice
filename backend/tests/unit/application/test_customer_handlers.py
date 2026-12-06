@@ -85,7 +85,7 @@ def test_create_with_all_fields(handlers: CustomerHandlers, store: Store) -> Non
     assert str(customer.vat_number) == "CHE-123.456.788"
     assert customer.buyer_reference == "991-33333TEST-33"
     assert customer.group == "Privat"
-    assert customer.default_currency is Currency.EUR
+    assert customer.default_currency == Currency.EUR
     assert customer.default_language is Language.EN
     assert customer.tax_exempt is True
     assert customer.default_discount == Decimal("5.5")

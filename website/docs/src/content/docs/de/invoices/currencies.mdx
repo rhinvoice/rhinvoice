@@ -1,0 +1,83 @@
+---
+title: Rechnungen in Fremdwährung, etwa USD oder GBP
+description: "Währungen in Rhinvoice: weitere aus der ISO-Liste hinzufügen, sortieren und ausblenden, Preise pro Währung, Kurs für die Steuer in CHF oder EUR."
+since: 0.17.0
+faq:
+  - q: Kann ich Rechnungen in US-Dollar oder Pfund schreiben?
+    a: Ja. Fügen Sie die Währung unter «Einstellungen → Währungen → Aus Liste hinzufügen» hinzu. Danach steht sie in der Auswahl jeder Rechnung, jedes Kunden, jedes Bankkontos und bei den Artikelpreisen.
+  - q: Welche Währungen bietet Rhinvoice an?
+    a: Alle Währungen der Liste ISO 4217 mit höchstens zwei Nachkommastellen, zum Beispiel USD, GBP, SEK, PLN oder JPY. Währungen mit drei Nachkommastellen wie der Kuwait-Dinar fehlen, weil die E-Rechnung nach EN 16931 höchstens zwei erlaubt.
+  - q: Muss die Steuer auf einer Rechnung in Fremdwährung auch in Euro stehen?
+    a: In Österreich ja, die Umsatzsteuer steht zusätzlich in Euro (§ 11 Abs. 1 Z 3 lit. f UStG 1994). Für Deutschland verlangt es die EU-Richtlinie (Art. 230 MwStSystRL), Rhinvoice verlangt den Kurs deshalb auch dort. In der Schweiz und in Liechtenstein ist es freiwillig. Steuerfreie Rechnungen, etwa Exporte oder Reverse Charge, brauchen keinen Kurs.
+  - q: Holt Rhinvoice die Wechselkurse selbst?
+    a: Nein. Sie tragen den Kurs ein, mit dem Ihre Buchhaltung umrechnet, mit Quelle und Datum. Rhinvoice läuft auch ohne Internet und rechnet nie mit einem Kurs, den Sie nicht kennen.
+  - q: Gibt es für Rechnungen in Dollar eine QR-Rechnung?
+    a: Nein. Die QR-Rechnung kennt nur CHF und EUR, der EPC-QR-Code nur EUR. Rechnungen in anderen Währungen nennen Ihre Bankverbindung ohne Zahlungs-QR.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice schreibt Rechnungen in **CHF und EUR** und in jeder weiteren Währung, die Sie einrichten, zum Beispiel **USD**, **GBP** oder **SEK**. Die Steuerregeln hängen am Land des Kunden, nicht an der Währung: Ein Kunde in den USA bekommt eine steuerfreie Exportrechnung, ob in CHF oder in USD. Steht auf einer Rechnung in Fremdwährung Steuer, rechnet Rhinvoice sie mit Ihrem Kurs in die Landeswährung um.
+
+## Währungen einrichten
+
+Unter *Einstellungen → Währungen* stehen die Währungen in der Reihenfolge, in der die Auswahlfelder sie anbieten. Zu Beginn sind es CHF und EUR, die Währung Ihrer Firma zuoberst.
+
+<Steps>
+
+1. Klicken Sie auf **Aus Liste hinzufügen …**.
+2. Suchen Sie nach dem Code oder dem Namen, zum Beispiel «USD» oder «Dollar».
+3. Wählen Sie eine oder mehrere Währungen und klicken Sie auf **Hinzufügen**. Sie stehen dann am Ende der Liste.
+
+</Steps>
+
+Zum Sortieren ziehen Sie eine Währung an ihren neuen Platz, nutzen die Pfeile neben ihr oder drücken **Alt+↑** und **Alt+↓**.
+
+Die Liste enthält alle Währungen nach ISO 4217 mit höchstens zwei Nachkommastellen. Beträge in Yen oder Won haben keine Nachkommastellen, Rhinvoice rundet sie auf ganze Einheiten.
+
+## Entfernen und ausblenden
+
+**Entfernen** löscht eine Währung, die nichts verwendet. Verwenden Rechnungen, Kunden, Artikelpreise, Bankkonten oder wiederkehrende Rechnungen sie, blendet Rhinvoice sie aus: Was sie hat, behält sie, neue Rechnungen bieten sie nicht mehr an. Über **Aus Liste hinzufügen …** holen Sie sie zurück, ausgeblendete Währungen stehen dort zuoberst. Die Währung Ihrer Firma lässt sich nicht entfernen.
+
+## Wo die Währung gilt
+
+- **Rechnung und Angebot:** im Editor unter *Weitere Angaben → Währung*. Neue Dokumente nehmen die Währung des Kunden, sonst die Ihrer Firma.
+- **Kunde:** *Standardwährung* für seine neuen Dokumente.
+- **Bankkonto:** Jedes Konto hat eine Währung. Eine Rechnung braucht ein Konto in ihrer Währung, bevor Sie sie ausstellen ([Bankkonten](/docs/de/invoices/bank-accounts/)).
+- **Artikel:** Der Preis in der Währung Ihrer Firma steht immer im Formular. Preise in anderen Währungen fügen Sie mit den Knöpfen unter *Preis in anderer Währung* hinzu. Hat ein Artikel keinen Preis in der Währung der Rechnung, bleibt der Preis der Position leer.
+- **Mahngebühren:** pro Währung, unter *Einstellungen → Mahnwesen* ([Zahlungen und Mahnungen](/docs/de/invoices/payments-and-reminders/)).
+
+## Steuer in der Landeswährung
+
+Die Steuererklärung rechnet in der Landeswährung, in CHF für die Schweiz und Liechtenstein, in EUR für Deutschland und Österreich. Hat eine Rechnung in Fremdwährung Steuer, zeigt der Editor unter *Weitere Angaben* einen Block für den Kurs:
+
+| Feld | Inhalt |
+|---|---|
+| *Kurs* | wie die Quelle ihn veröffentlicht: in Deutschland und Österreich «1 EUR in USD», in der Schweiz und Liechtenstein «1 USD in CHF» |
+| *Quelle des Kurses* | amtlicher Monatskurs, Tageskurs, in Österreich auch der EZB-Referenzkurs, in der Schweiz und Liechtenstein auch der Konzernkurs |
+| *Datum des Kurses* | der Tag des Kurses; beim Monatskurs zählt der Monat |
+
+Das PDF nennt unter den Summen die Steuer pro Satz in der Landeswährung und den Kurs, zum Beispiel «USt 19 % in EUR: 175,44 · Umrechnungskurs 1 EUR = 1,083 USD, amtlicher Monatskurs 07/2026». Die E-Rechnung enthält die Steuer in der Landeswährung als eigenes Feld (EN 16931, BT-6 und BT-111). Beim Ausstellen friert Rhinvoice den Kurs mit der Rechnung ein, eine Stornorechnung übernimmt ihn.
+
+| Land | Kurs nötig? | Erlaubte Kurse |
+|---|---|---|
+| Deutschland | ja | Monatsdurchschnitt des BMF; Tageskurs nur mit Zustimmung des Finanzamts (§ 16 Abs. 6 UStG) |
+| Österreich | ja (§ 11 Abs. 1 Z 3 lit. f UStG 1994) | Durchschnittskurs des BMF, letzter EZB-Kurs oder Tageskurs mit Bankbeleg (§ 20 Abs. 6 UStG 1994) |
+| Schweiz | freiwillig | Monatsmittel- oder Tageskurs der ESTV, Konzernkurs (Art. 45 MWSTV) |
+| Liechtenstein | freiwillig | Monatsmittel- oder Tageskurs der Steuerverwaltung, Konzernkurs (Art. 46 MWSTV) |
+
+In Deutschland und Österreich lässt sich eine Rechnung mit Steuer in Fremdwährung erst mit Kurs ausstellen. Schweizer und Liechtensteiner Firmen öffnen den Block mit *MWST zusätzlich in CHF angeben*.
+
+<Aside type="note">
+Rhinvoice holt keine Kurse aus dem Internet. Den Monatskurs des BMF finden Sie auf bundesfinanzministerium.de, den der ESTV auf estv.admin.ch. Wiederkehrende Rechnungen speichern keinen Kurs: Jede Rechnung rechnet mit dem Kurs ihres Monats. Ist ein Kurs Pflicht, bleibt die Rechnung als Entwurf stehen, bis Sie ihn eintragen.
+</Aside>
+
+## Zahlungs-QR und Rundung
+
+- Die **QR-Rechnung** gibt es nur in CHF und EUR, den **EPC-QR-Code** nur in EUR. Rechnungen in anderen Währungen nennen Ihre Bankverbindung ohne QR-Code.
+- Die **Rappenrundung** auf 0.05 gilt nur für CHF.
+
+## Häufige Fragen
+
+<Faq />

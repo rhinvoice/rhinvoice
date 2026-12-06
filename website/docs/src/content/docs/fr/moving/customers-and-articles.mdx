@@ -66,7 +66,7 @@ Ce qui n’est pas reconnu, vous l’attribuez à la main sous *Correspondance d
 | *IDE / n° TVA* | |
 | *Leitweg-ID / référence d’acheteur* | Par exemple depuis «Leitweg-ID» ou «Buyer reference». Pour la XRechnung aux clients en Allemagne |
 | *Groupe*, *Remarque* | |
-| *Monnaie*, *Langue* | CHF ou EUR, allemand, anglais, français ou italien (aussi «fr», «Français», «it», «Italiano») |
+| *Monnaie*, *Langue* | Toute monnaie configurée sous *Paramètres → Monnaies*, par son code ISO (CHF aussi «Fr.» ou «SFr.», EUR aussi «€»); allemand, anglais, français ou italien (aussi «fr», «Français», «it», «Italiano») |
 | *Rabais en %*, *Délai de paiement en jours*, *Exonéré de la TVA* | |
 | *Client depuis* <Since version="0.4.3" /> | Par exemple depuis «Kunde seit», «Angelegt am» ou «Created», au format 14.03.2019 ou 2019-03-14, aussi avec une heure |
 
@@ -104,7 +104,7 @@ Vous pouvez donc importer un fichier deux fois, par exemple une deuxième fois a
 
 ## Lignes avec erreurs
 
-Rhinvoice ne devine jamais. Une ligne avec une valeur peu claire (pas un montant, une unité inconnue, un taux de TVA inconnu, une monnaie autre que CHF et EUR …) est signalée avec le champ, le motif et la valeur et n’est pas importée; elle ne consomme aucun numéro. Les autres lignes sont importées. **Télécharger le rapport (CSV)** vous donne toutes les lignes avec leur résultat.
+Rhinvoice ne devine jamais. Une ligne avec une valeur peu claire (pas un montant, une unité inconnue, un taux de TVA inconnu, une monnaie non configurée …) est signalée avec le champ, le motif et la valeur et n’est pas importée; elle ne consomme aucun numéro. Les autres lignes sont importées. **Télécharger le rapport (CSV)** vous donne toutes les lignes avec leur résultat.
 
 <Aside type="note" title="Dans la démo publique">
 La démo publique n’accepte pas de fichiers : l’import y est désactivé. Essayez-le sur votre propre [installation](/docs/fr/getting-started/installation/); avec Docker, cela prend quelques minutes.

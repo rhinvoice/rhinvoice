@@ -119,6 +119,7 @@ export default defineConfig({
           page("invoices/print-templates", ["Print templates", "Druckvorlagen", "Mises en page d’impression", "Layout di stampa"]),
           page("invoices/tax-rates", ["Tax rates", "Steuersätze", "Taux de TVA", "Aliquote IVA"]),
           page("invoices/units", ["Units", "Einheiten", "Unités", "Unità"]),
+          page("invoices/currencies", ["Currencies", "Währungen", "Monnaies", "Valute"]),
           page("invoices/recurring", ["Recurring invoices", "Wiederkehrende Rechnungen", "Factures récurrentes", "Fatture ricorrenti"]),
           page("invoices/e-invoice", ["E-invoices", "E-Rechnung", "Factures électroniques", "Fatture elettroniche"]),
         ]),

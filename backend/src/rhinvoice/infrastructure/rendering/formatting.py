@@ -144,8 +144,9 @@ def number(value: Decimal, locale: PrintLocale, *, places: int | None = None) ->
     return f"{MINUS}{result}" if negative else result
 
 
-def money(value: Decimal, locale: PrintLocale) -> str:
-    return number(value, locale, places=2)
+def money(value: Decimal, locale: PrintLocale, places: int) -> str:
+    """Format an amount with the decimals of its currency (``Currency.minor_units``)."""
+    return number(value, locale, places=places)
 
 
 def unit_price(value: Decimal, locale: PrintLocale) -> str:

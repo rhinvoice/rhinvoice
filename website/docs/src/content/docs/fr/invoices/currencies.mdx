@@ -1,0 +1,83 @@
+---
+title: Factures en monnaie étrangère, par exemple en USD ou en GBP
+description: "Monnaies dans Rhinvoice : en ajouter depuis la liste ISO, les trier et les masquer, prix par monnaie, cours de change pour la TVA en CHF ou en EUR."
+since: 0.17.0
+faq:
+  - q: Puis-je établir des factures en dollars américains ou en livres?
+    a: "Oui. Ajoutez la monnaie sous « Paramètres → Monnaies → Ajouter depuis la liste … ». Elle figure ensuite dans le choix de chaque facture, de chaque client, de chaque compte bancaire et dans les prix des articles."
+  - q: Quelles monnaies Rhinvoice propose-t-il?
+    a: "Toutes les monnaies de la liste ISO 4217 avec au plus deux décimales, par exemple USD, GBP, SEK, PLN ou JPY. Les monnaies à trois décimales, comme le dinar koweïtien, manquent, car la facture électronique selon EN 16931 en permet au plus deux."
+  - q: La TVA d’une facture en monnaie étrangère doit-elle aussi figurer en euros?
+    a: "En Autriche, oui : la TVA figure aussi en euros (§ 11 Abs. 1 Z 3 lit. f UStG 1994). Pour l’Allemagne, la directive TVA de l’UE l’exige (art. 230), c’est pourquoi Rhinvoice y demande aussi le cours. En Suisse et au Liechtenstein, c’est facultatif. Les factures exonérées, comme les exportations ou l’autoliquidation, n’ont pas besoin de cours."
+  - q: Rhinvoice va-t-il chercher les cours de change lui-même?
+    a: "Non. Vous saisissez le cours avec lequel votre comptabilité convertit, avec sa source et sa date. Rhinvoice fonctionne aussi sans internet et ne calcule jamais avec un cours que vous ne connaissez pas."
+  - q: Existe-t-il une facture QR pour les factures en dollars?
+    a: "Non. La facture QR ne connaît que le CHF et l’EUR, le code QR EPC seulement l’EUR. Les factures dans d’autres monnaies indiquent vos coordonnées bancaires sans code QR de paiement."
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice établit des factures en **CHF et en EUR** et dans toute autre monnaie que vous configurez, par exemple en **USD**, en **GBP** ou en **SEK**. Les règles fiscales dépendent du pays du client, pas de la monnaie : un client aux États-Unis reçoit une facture d’exportation exonérée, en CHF comme en USD. Lorsqu’une facture en monnaie étrangère comporte de la TVA, Rhinvoice la convertit dans la monnaie nationale avec votre cours.
+
+## Configurer les monnaies
+
+*Paramètres → Monnaies* liste les monnaies dans l’ordre où les listes de choix les proposent. Au départ, ce sont le CHF et l’EUR, avec la monnaie de votre entreprise en tête.
+
+<Steps>
+
+1. Cliquez sur **Ajouter depuis la liste …**.
+2. Cherchez le code ou le nom, par exemple « USD » ou « dollar ».
+3. Choisissez une ou plusieurs monnaies et cliquez sur **Ajouter**. Elles se placent à la fin de la liste.
+
+</Steps>
+
+Pour trier, faites glisser une monnaie à sa nouvelle place, utilisez les flèches à côté d’elle ou appuyez sur **Alt+↑** et **Alt+↓**.
+
+La liste contient toutes les monnaies selon ISO 4217 avec au plus deux décimales. Les montants en yens ou en wons n’ont pas de décimales; Rhinvoice les arrondit à l’unité.
+
+## Retirer et masquer
+
+**Retirer** supprime une monnaie que rien n’utilise. Si des factures, des clients, des prix d’articles, des comptes bancaires ou des factures récurrentes l’utilisent, Rhinvoice la masque : ce qui l’a la garde, les nouvelles factures ne la proposent plus. **Ajouter depuis la liste …** la ramène; les monnaies masquées y figurent en tête. La monnaie de votre entreprise ne peut pas être retirée.
+
+## Où la monnaie s’applique
+
+- **Facture et offre :** dans l’éditeur sous *Autres informations → Monnaie*. Les nouveaux documents prennent la monnaie du client, sinon celle de votre entreprise.
+- **Client :** *Monnaie par défaut* pour ses nouveaux documents.
+- **Compte bancaire :** chaque compte a une monnaie. Une facture a besoin d’un compte dans sa monnaie avant que vous l’émettiez ([comptes bancaires](/docs/fr/invoices/bank-accounts/)).
+- **Article :** le prix dans la monnaie de votre entreprise figure toujours dans le formulaire. Vous ajoutez les prix dans d’autres monnaies avec les boutons sous *Prix dans une autre monnaie :*. Si un article n’a pas de prix dans la monnaie de la facture, le prix de la position reste vide.
+- **Frais de rappel :** par monnaie, sous *Paramètres → Relances* ([paiements et rappels](/docs/fr/invoices/payments-and-reminders/)).
+
+## TVA dans la monnaie nationale
+
+Le décompte de TVA se fait dans la monnaie nationale : en CHF pour la Suisse et le Liechtenstein, en EUR pour l’Allemagne et l’Autriche. Lorsqu’une facture en monnaie étrangère comporte de la TVA, l’éditeur affiche sous *Autres informations* un bloc pour le cours :
+
+| Champ | Contenu |
+|---|---|
+| *Cours* | tel que la source le publie : en Allemagne et en Autriche « 1 EUR en USD », en Suisse et au Liechtenstein « 1 USD en CHF » |
+| *Source du cours* | cours mensuel officiel, cours du jour, en Autriche aussi le cours de référence de la BCE, en Suisse et au Liechtenstein aussi le cours du groupe |
+| *Date du cours* | le jour du cours; pour le cours mensuel, c’est le mois qui compte |
+
+Sous les totaux, le PDF indique la TVA par taux dans la monnaie nationale et le cours, par exemple « TVA 19 % en EUR : 175.44 · Taux de change 1 EUR = 1.083 USD, cours mensuel officiel 07/2026 ». La facture électronique contient la TVA dans la monnaie nationale dans un champ à part (EN 16931, BT-6 et BT-111). À l’émission, Rhinvoice fige le cours avec la facture, et une facture d’annulation le reprend.
+
+| Pays | Cours nécessaire? | Cours admis |
+|---|---|---|
+| Allemagne | oui | moyenne mensuelle du BMF; cours du jour seulement avec l’accord de l’administration fiscale (§ 16 Abs. 6 UStG) |
+| Autriche | oui (§ 11 Abs. 1 Z 3 lit. f UStG 1994) | cours moyen du BMF, dernier cours de la BCE ou cours du jour avec justificatif bancaire (§ 20 Abs. 6 UStG 1994) |
+| Suisse | facultatif | cours moyen mensuel ou cours du jour de l’AFC, cours du groupe (art. 45 OTVA) |
+| Liechtenstein | facultatif | cours moyen mensuel ou cours du jour de l’administration fiscale, cours du groupe (art. 46 MWSTV) |
+
+En Allemagne et en Autriche, une facture avec TVA en monnaie étrangère ne peut être émise qu’avec un cours. Les entreprises suisses et liechtensteinoises ouvrent le bloc avec *Indiquer aussi la TVA en CHF*.
+
+<Aside type="note">
+Rhinvoice ne va pas chercher de cours sur internet. Vous trouvez le cours mensuel du BMF sur bundesfinanzministerium.de, celui de l’AFC sur estv.admin.ch. Les factures récurrentes n’enregistrent pas de cours : chaque facture convertit avec le cours de son mois. Si un cours est obligatoire, la facture reste à l’état de brouillon jusqu’à ce que vous le saisissiez.
+</Aside>
+
+## Code QR de paiement et arrondi
+
+- La **facture QR** n’existe qu’en CHF et en EUR, le **code QR EPC** seulement en EUR. Les factures dans d’autres monnaies indiquent vos coordonnées bancaires sans code QR.
+- L’**arrondi à 0.05** ne s’applique qu’au CHF.
+
+## Questions fréquentes
+
+<Faq />

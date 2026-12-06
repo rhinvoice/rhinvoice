@@ -10,7 +10,12 @@ import pytest
 from qrbill import QRBill
 from segno import helpers as segno_helpers
 
-from rhinvoice.application.document.handlers import DocumentHandlers, DraftInput, LineInput
+from rhinvoice.application.document.handlers import (
+    ConversionInput,
+    DocumentHandlers,
+    DraftInput,
+    LineInput,
+)
 from rhinvoice.application.document.printing import PrintHandlers, PrintModel
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.document.document import DocumentType
@@ -21,6 +26,7 @@ from rhinvoice.domain.shared.country import CountryCode
 from rhinvoice.domain.shared.iban import Bic, Iban
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
+from rhinvoice.domain.tax.conversion import RateSource
 from rhinvoice.domain.tax.vat_number import VatNumber
 from rhinvoice.infrastructure.payment import qr_bill
 from rhinvoice.infrastructure.payment.epc import epc_qr
@@ -147,6 +153,15 @@ def test_references_fall_back_when_the_number_does_not_fit() -> None:
     )
     assert payment_reference(plain, "R20260042", on) == (plain.iban.value, "RF15R20260042")
     assert payment_reference(plain, "R-" + "1" * 21, on) == (plain.iban.value, None)
+
+
+def test_euros_take_the_iban_even_when_the_account_has_a_qr_iban() -> None:
+    # SIX IG 2.4: a QR-IBAN with QR reference is for CHF only.
+    euro = factories.bank_account(currency=Currency.EUR, qr_iban=Iban(CH_QR_IBAN))
+    assert payment_reference(euro, "R20260042", date(2026, 11, 14)) == (
+        euro.iban.value,
+        "RF15R20260042",
+    )
 
 
 def test_long_numbers_still_get_a_payment_part(store: Store) -> None:
@@ -378,7 +393,8 @@ def test_no_epc_qr(german: Store, change: str) -> None:
     assert account is not None
     if change == "chf":
         german.bank_accounts[account.id] = replace(account, currency=Currency.CHF)
-        model = issued(german, currency=Currency.CHF)
+        to_euro = ConversionInput("0.9412", RateSource.MONTHLY, date(2026, 3, 1))
+        model = issued(german, currency=Currency.CHF, vat_conversion=to_euro)
     elif change == "swiss_company":
         # Swiss customers pay with the QR-bill.
         model = replace(model, company=factories.company(), recipient=factories.customer())

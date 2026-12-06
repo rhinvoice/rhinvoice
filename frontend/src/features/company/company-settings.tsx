@@ -50,6 +50,7 @@ import { countryProfilesQuery } from "@/features/shared/reference-api";
 import { useErrorMessage } from "@/features/shared/use-error-message";
 import { applyAccentHue } from "@/lib/theme";
 import { NotInDemo } from "@/features/shared/not-in-demo";
+import { CurrencyOptions } from "@/features/shared/currency-options";
 
 const MAX_LOGO_BYTES = 1024 * 1024;
 
@@ -207,8 +208,7 @@ export function CompanySettings({ company }: { readonly company: Company | null 
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label={t("company.defaultCurrency")} error={error("default_currency")}>
               <NativeSelect id="default_currency" {...form.register("default_currency")}>
-                <option value="CHF">CHF</option>
-                <option value="EUR">EUR</option>
+                <CurrencyOptions kept={company?.default_currency ?? null} />
               </NativeSelect>
             </Field>
             <Field label={t("company.defaultLanguage")} error={error("default_language")}>

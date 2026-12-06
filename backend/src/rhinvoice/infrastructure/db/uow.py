@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from rhinvoice.infrastructure.db.repositories.backups import SqlBackupRepository
+from rhinvoice.infrastructure.db.repositories.currencies import SqlCurrencyRepository
 from rhinvoice.infrastructure.db.repositories.documents import SqlDocumentRepository
 from rhinvoice.infrastructure.db.repositories.dunning import SqlDunningRepository
 from rhinvoice.infrastructure.db.repositories.idempotency import SqlIdempotencyRepository
@@ -66,6 +67,7 @@ class SqlUnitOfWork:
         self.sessions = SqlSessionRepository(self._connection)
         self.company = SqlCompanyRepository(self._connection)
         self.bank_accounts = SqlBankAccountRepository(self._connection)
+        self.currencies = SqlCurrencyRepository(self._connection)
         self.print_layouts = SqlPrintLayoutRepository(self._connection)
         self.tax_rates = SqlTaxRateRepository(self._connection)
         self.customers = SqlCustomerRepository(self._connection)

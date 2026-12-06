@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type { components } from "@/api/client";
+import type { Currency } from "@/features/shared/currencies-api";
 
 type Customer = components["schemas"]["CustomerResponse"];
 
@@ -13,7 +14,7 @@ export interface EditorSheets {
   /** Create a customer named ``name``; null when closed without saving. */
   readonly createCustomer: (name: string) => Promise<Customer | null>;
   readonly editCustomer: (id: string) => Promise<void>;
-  readonly addBankAccount: (currency: "CHF" | "EUR") => Promise<void>;
+  readonly addBankAccount: (currency: Currency) => Promise<void>;
   readonly editCompanyTaxIds: () => Promise<void>;
 }
 

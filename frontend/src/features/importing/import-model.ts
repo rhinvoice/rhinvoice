@@ -178,6 +178,8 @@ const PROBLEM_CODES = [
   "unknown_supply",
   "unknown_language",
   "unknown_currency",
+  "currency_not_offered",
+  "currency_hidden",
   "unknown_country_prefix",
   "non_positive_total",
   "net_above_total",

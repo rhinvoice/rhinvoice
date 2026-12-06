@@ -162,11 +162,11 @@ def quote_figures(
     currencies = sorted({quote.currency for quote in [*open_quotes, *this_year]})
     result: list[QuoteFigures] = []
     for currency in currencies:
-        mine = [quote for quote in open_quotes if quote.currency is currency]
+        mine = [quote for quote in open_quotes if quote.currency == currency]
         decided = [
             quote
             for quote in this_year
-            if quote.currency is currency and quote.display_status in _DECIDED
+            if quote.currency == currency and quote.display_status in _DECIDED
         ]
         result.append(
             QuoteFigures(

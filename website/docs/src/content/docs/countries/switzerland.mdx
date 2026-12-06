@@ -7,7 +7,7 @@ faq:
   - q: What must the invoice of a VAT registered company state?
     a: Among other things its VAT number, the UID with the suffix MWST, for example CHE-123.456.789 MWST (Art. 26 para. 2 let. a MWSTG). Rhinvoice does not issue an invoice without it, unless your company is set as not VAT registered.
   - q: When does a QR-bill need a QR-IBAN?
-    a: Only when you use the QR reference. With a QR-IBAN Rhinvoice prints the 27-digit QR reference, with an ordinary IBAN the creditor reference (SCOR, starting with RF). Both work in CHF and EUR.
+    a: Only when you use the QR reference. With a QR-IBAN Rhinvoice prints the 27-digit QR reference, with an ordinary IBAN the creditor reference (SCOR, starting with RF). The QR reference exists in CHF only. Invoices in EUR are always paid to the IBAN, with the creditor reference.
   - q: Does Rhinvoice round totals to 5 centimes?
     a: Yes, once you switch on cash rounding under Settings → Company. Only the CHF total is rounded to 0.05 and shown as a line of its own, "Rounding". The VAT stays exact to the centime.
   - q: Can I write invoices in French or Italian?
@@ -60,12 +60,14 @@ With a turnover below **CHF 100,000** you are usually not VAT registered. Then s
 
 ## QR-bill: QR reference or SCOR
 
-Every invoice of a Swiss company gets the **QR-bill payment part** according to the SIX Implementation Guidelines QR-bill 2.3, on a page of its own with a scissors line. The account must have a Swiss or Liechtenstein IBAN; the currency is CHF or EUR.
+Every invoice in CHF or EUR of a Swiss company gets the **QR-bill payment part** according to the SIX Implementation Guidelines QR-bill 2.3 and 2.4, on a page of its own with a scissors line. The account must have a Swiss or Liechtenstein IBAN; the currency is CHF or EUR.
 
 | Account under *Settings → Bank accounts* | Reference on the QR-bill |
 |---|---|
 | with a **QR-IBAN** | QR reference (QRR), 27 digits |
 | with an **IBAN** only | creditor reference (SCOR, ISO 11649), starting with `RF` |
+
+Invoices in **EUR** always go to the IBAN, with the creditor reference, even when the account has a QR-IBAN. Since the Implementation Guidelines 2.4 (valid from 14 November 2026) the QR reference is for CHF only.
 
 Rhinvoice builds both references from the invoice number, so you can match payments on your bank statement to the invoice. Each currency has one default account: an invoice in EUR uses your default EUR account, unless you choose another account in the editor. If the account belongs to a third party, such as a financial service provider, the QR-bill names its holder as creditor, with the third party's address ([bank accounts per invoice](/docs/invoices/bank-accounts/)). <Since version="0.9.0" /> Drafts show a placeholder in the same place, because the reference only exists once the number does.
 

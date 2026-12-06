@@ -109,9 +109,9 @@ def test_payment_codes_fit_the_currency(profile: CountryProfile) -> None:
     assert profile.payment_codes
     assert not {PaymentCode.EPC, PaymentCode.EPC_TO_EEA} <= profile.payment_codes
     if PaymentCode.EPC in profile.payment_codes:
-        assert profile.default_currency is Currency.EUR
+        assert profile.default_currency == Currency.EUR
     if PaymentCode.SWISS_QR_BILL in profile.payment_codes or profile.cash_rounding:
-        assert profile.default_currency is Currency.CHF
+        assert profile.default_currency == Currency.CHF
 
 
 @ALL

@@ -15,6 +15,7 @@ from rhinvoice.domain.document.document import DocumentType
 from rhinvoice.domain.dunning.reminder import DEFAULT_LEVELS
 from rhinvoice.domain.shared.clock import FixedClock
 from rhinvoice.domain.shared.identifier import new_id
+from rhinvoice.domain.shared.money import Currency
 from rhinvoice.infrastructure.db.uow import SqlUnitOfWork
 from tests.integration.test_document_persistence import TODAY, draft, factory, setup
 
@@ -26,7 +27,12 @@ def test_levels_are_saved(engine: Engine, setup: tuple[DocumentHandlers, UUID, F
     dunning = DunningHandlers(uow=factory(engine), clock=clock, documents=documents)
     assert dunning.levels() == list(DEFAULT_LEVELS)
     changed = [
-        replace(level, fee=Decimal("12.50"), text_en="Please pay.") for level in DEFAULT_LEVELS
+        replace(
+            level,
+            fees={Currency.CHF: Decimal("12.50"), Currency.EUR: Decimal("10.00")},
+            text_en="Please pay.",
+        )
+        for level in DEFAULT_LEVELS
     ]
     dunning.save_levels(changed)
     assert dunning.levels() == changed

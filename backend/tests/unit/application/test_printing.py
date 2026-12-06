@@ -112,7 +112,7 @@ def test_drafts_print_with_current_data_and_derived_dates(
     assert model.company == store.company
     assert model.recipient == store.customers[CUSTOMER]
     default_chf = next(
-        a for a in store.bank_accounts.values() if a.currency is Currency.CHF and a.is_default
+        a for a in store.bank_accounts.values() if a.currency == Currency.CHF and a.is_default
     )
     assert model.bank_account == default_chf
     assert model.logo is None
@@ -135,7 +135,7 @@ def test_customer_terms_and_given_dates_win(
     assert (first.issue_date, first.due_date) == (TODAY, date(2026, 3, 19))
     assert (second.issue_date, second.due_date) == (date(2026, 3, 1), date(2026, 3, 31))
     assert second.bank_account is not None
-    assert second.bank_account.currency is Currency.EUR
+    assert second.bank_account.currency == Currency.EUR
     assert quote.due_date == date(2026, 3, 31)
     # The preview is not saved.
     assert store.documents == {}

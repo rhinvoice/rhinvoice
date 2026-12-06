@@ -5,6 +5,38 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-12-04
+
+### Neu
+- Weitere Währungen (#104). *Einstellungen → Währungen* listet die angebotenen Währungen, zu
+  Beginn CHF und EUR; *Aus Liste hinzufügen …* fügt jede Währung nach ISO 4217 mit höchstens
+  zwei Nachkommastellen hinzu, etwa USD, GBP, SEK oder JPY. Die Liste lässt sich sortieren wie
+  die Einheiten; Entfernen löscht eine unbenutzte Währung und blendet eine benutzte aus, die über
+  dieselbe Liste zurückkommt. Rechnungen, Angebote, Kunden, Bankkonten, Artikelpreise und
+  Mahngebühren nehmen jede angebotene Währung; Beträge zeigen die Nachkommastellen ihrer
+  Währung (Yen keine).
+- Steuer von Rechnungen in Fremdwährung in der Landeswährung. Eine Rechnung mit Steuer in einer
+  anderen Währung als der des Landes fragt nach dem Kurs, mit dem die Buchhaltung umrechnet,
+  samt Quelle und Datum: Pflicht in Deutschland und Österreich (§ 11 Abs. 1 Z 3 lit. f UStG 1994,
+  Art. 230 MwStSystRL), freiwillig in der Schweiz und in Liechtenstein. Das PDF nennt die Steuer
+  pro Satz in CHF oder EUR mit dem Kurs, die E-Rechnung enthält sie als BT-6 und BT-111.
+  Rhinvoice holt keine Kurse.
+- Artikel zeigen den Preis in der Währung der Firma; Preise in anderen Währungen kommen über
+  *Preis in anderer Währung* dazu.
+- Mahngebühren pro Währung.
+
+### Geändert
+- Importe lesen jede angebotene Währung an ihrem ISO-Code.
+- Eigene PDF-Vorlagen in einem Theme-Ordner drucken die Steuer in der Landeswährung erst, wenn
+  sie den neuen Block `converted_vat` aus `document.html.j2` übernehmen; österreichische
+  Rechnungen in Fremdwährung brauchen ihn.
+
+### Behoben
+- QR-Rechnungen in EUR gehen immer auf die IBAN mit Creditor Reference (`RF…`), auch wenn das
+  Konto eine QR-IBAN hat. Seit den Implementation Guidelines QR-bill 2.4 von SIX (gültig ab
+  14. November 2026) ist die QR-IBAN mit QR-Referenz nur für CHF vorgesehen. Die eingebettete
+  E-Rechnung nennt dieselbe IBAN als SEPA-Überweisung.
+
 ## [0.16.0] – 2026-11-29
 
 ### Neu

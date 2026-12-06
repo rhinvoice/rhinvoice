@@ -9,7 +9,7 @@ faq:
   - q: Comment mon pays arrive-t-il dans Rhinvoice?
     a: "Ouvrez un ticket sur GitHub avec le formulaire « Tax or legal rule » et indiquez les sources officielles. Un pays est construit selon le guide « Adding a country » et arrive par pull request."
   - q: Qu’est-ce qui rend un nouveau pays plus coûteux?
-    a: "Une monnaie propre en plus du CHF et de l’EUR, des factures dans une autre langue que l’allemand, l’anglais, le français ou l’italien, un réseau national de factures électroniques comme celui de l’Italie, ou un droit de la TVA hors de l’UE. Pour un pays de l’UE avec l’euro, la logique fiscale existe déjà."
+    a: "Des factures dans une autre langue que l’allemand, l’anglais, le français ou l’italien, un réseau national de factures électroniques comme celui de l’Italie, ou un droit de la TVA hors de l’UE. Une monnaie propre n’est plus un obstacle : d’autres monnaies s’ajoutent sous Paramètres → Monnaies. Pour un pays de l’UE avec l’euro, la logique fiscale existe déjà."
 ---
 
 import Faq from "../../../../components/Faq.astro";
@@ -54,7 +54,7 @@ Comme les pays de l’UE partagent la logique de la directive TVA, un nouveau pa
 
 Certaines choses ne sont pas encore dans un profil. Elles déterminent l’ampleur du travail pour un pays :
 
-- **Une monnaie propre.** Rhinvoice connaît le CHF et l’EUR. Un pays avec sa propre monnaie (par exemple PLN ou SEK) doit d’abord la faire ajouter.
+- **Une monnaie propre** n’est plus un obstacle. Les factures en PLN, en SEK et dans toute autre monnaie ISO avec au plus deux décimales existent déjà ([monnaies](/docs/fr/invoices/currencies/)). Le profil de pays indique seulement sa monnaie nationale et les cours avec lesquels il convertit la TVA.
 - **Une autre langue.** Les documents sont établis en allemand, en anglais, en français ou en italien. Si les clients attendent leur propre langue, il faut d’abord une nouvelle langue avec tous ses textes.
 - **Un réseau national de factures électroniques**, comme celui de l’Italie. Chaque facture contient déjà ZUGFeRD / Factur-X selon EN 16931 ([factures électroniques](/docs/fr/invoices/e-invoice/)); un réseau obligatoire serait un module à part.
 - **Un droit de la TVA hors de l’UE.** Un pays avec son propre droit de la TVA a besoin de ses propres règles pour les traitements fiscaux.

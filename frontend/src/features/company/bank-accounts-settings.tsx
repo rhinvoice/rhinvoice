@@ -59,6 +59,8 @@ import {
 import { useErrorMessage } from "@/features/shared/use-error-message";
 import { formatIban } from "@/lib/validation/iban";
 import { useUnsavedChanges } from "@/features/shared/use-unsaved-changes";
+import { CurrencyOptions } from "@/features/shared/currency-options";
+import type { Currency } from "@/features/shared/currencies-api";
 
 type Editing = { readonly account: BankAccount | null } | null;
 
@@ -68,7 +70,7 @@ export function BankAccountsSettings({
   profile,
 }: {
   readonly defaultHolder: string;
-  readonly defaultCurrency: "CHF" | "EUR";
+  readonly defaultCurrency: Currency;
   /** The company's country profile: the QR-IBAN belongs to the Swiss QR-bill. */
   readonly profile: CountryProfile | undefined;
 }) {
@@ -283,8 +285,7 @@ export function BankAccountDialog({
             </Field>
             <Field label={t("bank.currency")} error={error("currency")}>
               <NativeSelect id="bank-currency" {...form.register("currency")}>
-                <option value="CHF">CHF</option>
-                <option value="EUR">EUR</option>
+                <CurrencyOptions kept={account?.currency ?? null} />
               </NativeSelect>
             </Field>
           </div>

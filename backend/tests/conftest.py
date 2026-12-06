@@ -12,7 +12,9 @@ import pytest
 from sqlalchemy import Engine, text
 from testcontainers.community.postgres import PostgresContainer
 
+from rhinvoice.domain.shared.money import Currency
 from rhinvoice.infrastructure.db.migrate import upgrade
+from rhinvoice.infrastructure.db.repositories.currencies import SqlCurrencyRepository
 from rhinvoice.infrastructure.db.repositories.masterdata import SqlPrintLayoutRepository
 from rhinvoice.infrastructure.db.repositories.units import SqlUnitRepository
 from rhinvoice.infrastructure.db.tables import metadata
@@ -63,3 +65,6 @@ def _reset(engine: Engine) -> None:
         # Like migration 0029: every installation starts with the units of before.
         for unit in factories.units().values():
             SqlUnitRepository(connection).add(unit)
+        # Like migration 0031: every installation offers CHF and EUR.
+        for currency in (Currency.CHF, Currency.EUR):
+            SqlCurrencyRepository(connection).add(currency)

@@ -61,8 +61,10 @@ class _Printer:
 
     def amount(self, value: Money | None, sub: Money | None = None) -> PrintedCell:
         return PrintedCell(
-            main="" if value is None else money(value.amount, self.locale),
-            sub="" if sub is None else money(sub.amount, self.locale),
+            main=""
+            if value is None
+            else money(value.amount, self.locale, value.currency.minor_units),
+            sub="" if sub is None else money(sub.amount, self.locale, sub.currency.minor_units),
             amount=True,
         )
 
@@ -105,7 +107,11 @@ class _Printer:
             *self.pass_through(row),
             *self.rounding(row),
             self.amount(row.total),
-            PrintedCell(money(row.paid.amount, self.locale), day(row.paid_on), amount=True),
+            PrintedCell(
+                money(row.paid.amount, self.locale, row.paid.currency.minor_units),
+                day(row.paid_on),
+                amount=True,
+            ),
             self.amount(row.open),
             self.amount(row.written_off),
             PrintedCell(STATUSES[language][row.status]),

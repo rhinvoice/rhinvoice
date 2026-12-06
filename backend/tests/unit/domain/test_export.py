@@ -191,7 +191,7 @@ def test_a_row_describes_an_issued_invoice() -> None:
     assert row.customer_name == "Beispiel AG"
     assert row.country == "CH"
     assert row.customer_vat_number == "CHE-109.322.551 MWST"
-    assert row.currency is Currency.CHF
+    assert row.currency == Currency.CHF
     assert row.treatments == (TaxTreatment.DOMESTIC,)
     # 10 x 150 at 8.1 %, 3 x 12.35 at 2.6 %.
     assert row.net == chf("1537.05")
@@ -411,7 +411,7 @@ def test_sums_per_currency_never_mix_currencies() -> None:
         with_files=False,
     )
     franc, euros = listing.sums
-    assert franc.currency is Currency.CHF
+    assert franc.currency == Currency.CHF
     assert franc.count == 5
     assert franc.net == chf("1537.05") * 3 - chf("1537.05") + chf("1200.00")
     assert franc.rates == (
@@ -425,7 +425,7 @@ def test_sums_per_currency_never_mix_currencies() -> None:
     assert franc.paid == chf("1659.50") + chf("659.50") + chf("1296.00")
     assert franc.open == chf("0")
     assert franc.written_off == chf("1000.00")
-    assert euros.currency is Currency.EUR
+    assert euros.currency == Currency.EUR
     assert euros.count == 1
     assert euros.net == eur("100.00")
     assert euros.rates == (RateAmounts(Decimal("8.1"), eur("100.00"), eur("8.10")),)

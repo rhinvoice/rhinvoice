@@ -946,9 +946,16 @@ def test_a_credit_note_as_xrechnung_names_the_account_of_the_invoice() -> None:
     assert absent(xml("de-authority-cancellation"), means)
 
 
-def test_qr_ibans_take_no_sepa_payments() -> None:
+def test_euros_go_to_the_iban_as_sepa_payments_also_with_a_qr_iban() -> None:
     printed = model(samples()["ch-domestic"])
     assert printed.bank_account is not None
+    assert printed.bank_account.qr_iban is not None
+    means = f"{SETTLEMENT}/ram:SpecifiedTradeSettlementPaymentMeans"
+    francs = fromstring(WRITER.xml(printed, EInvoiceProfile.EN16931))  # noqa: S314 - our own
+    assert text(francs, f"{means}/ram:PayeePartyCreditorFinancialAccount/ram:IBANID") == (
+        factories.CH_QR_IBAN
+    )
+    assert text(francs, f"{means}/ram:TypeCode") == "30"
     euro = replace(
         printed,
         bank_account=replace(printed.bank_account, currency=Currency.EUR),
@@ -962,11 +969,11 @@ def test_qr_ibans_take_no_sepa_payments() -> None:
         ),
     )
     root = fromstring(WRITER.xml(euro, EInvoiceProfile.EN16931))  # noqa: S314 - our own
-    means = f"{SETTLEMENT}/ram:SpecifiedTradeSettlementPaymentMeans"
     assert text(root, f"{means}/ram:PayeePartyCreditorFinancialAccount/ram:IBANID") == (
-        factories.CH_QR_IBAN
+        printed.bank_account.iban.value
     )
-    assert text(root, f"{means}/ram:TypeCode") == "30"
+    assert text(root, f"{means}/ram:TypeCode") == "58"
+    assert text(root, f"{SETTLEMENT}/ram:PaymentReference").startswith("RF")
 
 
 def test_discounted_credit_lines_keep_their_discount() -> None:

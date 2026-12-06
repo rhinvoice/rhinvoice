@@ -9,6 +9,10 @@ name: Promote release
 #
 # Started by the maintainer: Actions → Promote release → Run workflow. Without a candidate it
 # takes the newest one that is not released yet (ADR 0029).
+#
+# A run that stopped after creating the release (e.g. GitHub answered 502 starting the demos)
+# is finished by running it again with that candidate named: the release stays as it is, the
+# demos and main follow.
 
 on:
   workflow_dispatch:
@@ -80,14 +84,24 @@ jobs:
           fi
           version="${CANDIDATE#v}"
           version="${version%-rc.*}"
+          finish=false
           if printf '%s\n' "$releases" | grep -qx "v$version"; then
-            echo "::error::v$version is released already"
-            exit 1
+            # Released from this very candidate: an earlier run stopped after the release.
+            released="$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha)"
+            candidate="$(gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE" --jq .sha)"
+            if [ "$released" != "$candidate" ]; then
+              echo "::error::v$version is released already, from another commit than $CANDIDATE"
+              exit 1
+            fi
+            finish=true
+            echo "v$version is released already from $CANDIDATE: only the demos and main follow" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           echo "Candidate: $CANDIDATE" | tee -a "$GITHUB_STEP_SUMMARY"
           {
             echo "name=$CANDIDATE"
             echo "version=$version"
+            echo "finish=$finish"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -135,6 +149,7 @@ jobs:
           enable-cache: false
 
       - name: Take the candidate's files
+        if: steps.candidate.outputs.finish != 'true'
         env:
           CANDIDATE: ${{ steps.candidate.outputs.name }}
         run: |
@@ -152,6 +167,7 @@ jobs:
       # Signed again below, so first make sure these are the files that were tested: the
       # candidate's signed release.json must list each with its size and SHA-256 (ADR 0033).
       - name: The files are the candidate's
+        if: steps.candidate.outputs.finish != 'true'
         env:
           CANDIDATE: ${{ steps.candidate.outputs.name }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -164,6 +180,7 @@ jobs:
 
       # The key is in this step only, and only cryptography runs beside it (ADR 0033).
       - name: Write and sign release.json for the release (ADR 0022)
+        if: steps.candidate.outputs.finish != 'true'
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -176,6 +193,7 @@ jobs:
             "$VERSION" build/release
 
       - name: Release notes from the changelog
+        if: steps.candidate.outputs.finish != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -190,13 +208,16 @@ jobs:
           PY
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        if: steps.candidate.outputs.finish != 'true'
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        if: steps.candidate.outputs.finish != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tag the candidate's images as the release
+        if: steps.candidate.outputs.finish != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CANDIDATE: ${{ steps.candidate.outputs.name }}
@@ -210,6 +231,7 @@ jobs:
           done
 
       - name: Create the release
+        if: steps.candidate.outputs.finish != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           COMMIT: ${{ steps.version.outputs.commit }}
@@ -220,8 +242,14 @@ jobs:
       - name: Deploy the demos
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        # A release made with this token starts no workflow by itself.
-        run: gh workflow run demo.yml --ref dev -f version="$VERSION"
+        # A release made with this token starts no workflow by itself. GitHub's API answers a
+        # 502 now and then: a few tries before the run stops.
+        run: |
+          for wait in 10 30 60 0; do
+            gh workflow run demo.yml --ref dev -f version="$VERSION" && exit 0
+            [ "$wait" -gt 0 ] && sleep "$wait"
+          done
+          exit 1
 
       - name: Bring the release to main
         env:
@@ -233,13 +261,27 @@ jobs:
         # Should the merge not work (for instance without "Allow GitHub Actions to create and
         # approve pull requests"), the summary links the pull request to merge by hand.
         run: |
+          # A few tries for the calls that only start a workflow; GitHub answers a 502 now and then.
+          retry() {
+            for wait in 10 30 60 0; do
+              "$@" && return 0
+              [ "$wait" -gt 0 ] && sleep "$wait"
+            done
+            return 1
+          }
+          git fetch -q origin main
+          if git merge-base --is-ancestor "$COMMIT" FETCH_HEAD; then
+            retry gh workflow run pages.yml --ref main
+            echo "main holds v$VERSION already; rhinvoice.com follows." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           branch="release/v$VERSION"
           git push origin "$COMMIT:refs/heads/$branch"
           url="https://github.com/${GITHUB_REPOSITORY}/compare/main...$branch?expand=1"
           if gh pr create --base main --head "$branch" --title "Release $VERSION" \
               --body "The released commit of v$VERSION (ADR 0026)." \
             && gh pr merge "$branch" --merge --delete-branch; then
-            gh workflow run pages.yml --ref main
+            retry gh workflow run pages.yml --ref main
             echo "Released v$VERSION; main and rhinvoice.com follow." >> "$GITHUB_STEP_SUMMARY"
           else
             {

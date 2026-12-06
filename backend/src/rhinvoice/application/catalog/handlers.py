@@ -10,6 +10,7 @@ from rhinvoice.application.errors import ConflictError, NotFoundError
 from rhinvoice.application.numbering.handlers import allocate_number
 from rhinvoice.application.tax.handlers import chosen_rate
 from rhinvoice.domain.catalog.article import Article
+from rhinvoice.domain.company.currency_list import ListedCurrency, chosen_currency
 from rhinvoice.domain.numbering.sequence import SequenceKind
 from rhinvoice.domain.shared.identifier import new_id
 from rhinvoice.domain.shared.money import Currency, parse_decimal
@@ -71,6 +72,7 @@ class ArticleHandlers:
                 existing=None,
                 rates=uow.tax_rates.list(),
                 units=uow.units.list(),
+                currencies=uow.currencies.list(),
             )
             self._ensure_unique(uow, article.number, exclude_id=None)
             uow.articles.add(article)
@@ -89,6 +91,7 @@ class ArticleHandlers:
                 existing=existing,
                 rates=uow.tax_rates.list(),
                 units=uow.units.list(),
+                currencies=uow.currencies.list(),
             )
             self._ensure_unique(uow, article.number, exclude_id=article_id)
             uow.articles.update(article)
@@ -131,10 +134,11 @@ def build_article(  # noqa: PLR0913 - the command and what it is built against
     existing: Article | None,
     rates: Sequence[TaxRate],
     units: Sequence[Unit],
+    currencies: Sequence[ListedCurrency],
 ) -> Article:
     """Build the article of a create or update command; raise ValidationError if invalid.
 
-    A hidden rate or unit stays on the article that had it, but is not chosen anew.
+    A hidden rate, unit or currency stays on the article that had it, but is not chosen anew.
     """
     category, rate_id = chosen_rate(
         rates,
@@ -146,7 +150,12 @@ def build_article(  # noqa: PLR0913 - the command and what it is built against
         units, command.unit_id, kept=() if existing is None else (existing.unit_id,)
     )
     prices = {
-        currency: parse_decimal(price, f"prices.{currency}")
+        chosen_currency(
+            currencies,
+            currency,
+            field=f"prices.{currency}",
+            kept=currency if existing is not None and currency in existing.prices else None,
+        ): parse_decimal(price, f"prices.{currency}")
         for currency, price in command.prices.items()
         if price.strip()
     }

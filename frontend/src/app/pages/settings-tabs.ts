@@ -3,6 +3,7 @@ export const SETTINGS_TABS = [
   "bank-accounts",
   "tax-rates",
   "units",
+  "currencies",
   "numbering",
   "texts",
   "mail",

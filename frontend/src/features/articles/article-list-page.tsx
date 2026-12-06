@@ -35,6 +35,7 @@ import { FormAlert } from "@/features/shared/form-alert";
 import { useErrorMessage } from "@/features/shared/use-error-message";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
+import { currenciesQuery } from "@/features/shared/currencies-api";
 
 interface ArticleListPageProps {
   readonly search: ListSearch<ArticleSort>;
@@ -46,7 +47,10 @@ export function ArticleListPage({ search, onSearchChange }: ArticleListPageProps
   useDocumentTitle(t("app.pageTitle", { title: t("articles.title") }));
   const errorMessage = useErrorMessage();
   // The company's currency first; on narrow screens only that one.
-  const currencies = priceCurrencies(useQuery(companyQuery).data?.default_currency);
+  const currencies = priceCurrencies(
+    useQuery(currenciesQuery).data ?? [],
+    useQuery(companyQuery).data?.default_currency,
+  );
   const units = useQuery(unitsQuery).data;
   const [term, setTerm] = useState(search.q);
   const debounced = useDebouncedValue(term, 250);

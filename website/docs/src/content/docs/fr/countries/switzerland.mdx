@@ -7,7 +7,7 @@ faq:
   - q: Que doit indiquer la facture d’une entreprise assujettie à la TVA?
     a: "Entre autres son numéro TVA, soit l’IDE avec le suffixe TVA (en allemand MWST, en italien IVA), par exemple CHE-123.456.789 TVA (art. 26, al. 2, let. a LTVA). Rhinvoice n’émet pas de facture sans ce numéro, sauf si votre entreprise est réglée comme non assujettie à la TVA."
   - q: Quand une facture QR a-t-elle besoin d’un QR-IBAN?
-    a: "Seulement si vous utilisez la référence QR. Avec un QR-IBAN, Rhinvoice imprime la référence QR à 27 chiffres, avec un IBAN ordinaire la référence créancier (SCOR, commençant par RF). Les deux fonctionnent en CHF et en EUR."
+    a: "Seulement si vous utilisez la référence QR. Avec un QR-IBAN, Rhinvoice imprime la référence QR à 27 chiffres, avec un IBAN ordinaire la référence créancier (SCOR, commençant par RF). La référence QR n’existe qu’en CHF. Les factures en EUR se paient toujours sur l’IBAN, avec la référence créancier."
   - q: Rhinvoice arrondit-il les totaux à 5 centimes?
     a: "Oui, dès que vous activez l’arrondi sous Paramètres → Entreprise. Seul le total en CHF est arrondi à 0.05 et affiché sur une ligne séparée, « Arrondi ». La TVA reste exacte au centime."
   - q: Puis-je établir des factures en français ou en italien?
@@ -60,12 +60,14 @@ Avec un chiffre d’affaires inférieur à **CHF 100’000**, vous n’êtes en 
 
 ## Facture QR : référence QR ou SCOR
 
-Chaque facture d’une entreprise suisse reçoit la **section paiement de la facture QR** selon les SIX Implementation Guidelines QR-bill 2.3, sur une page séparée avec une ligne de découpe et ciseaux. Le compte doit avoir un IBAN suisse ou liechtensteinois; la monnaie est le CHF ou l’EUR.
+Chaque facture en CHF ou en EUR d’une entreprise suisse reçoit la **section paiement de la facture QR** selon les SIX Implementation Guidelines QR-bill 2.3 et 2.4, sur une page séparée avec une ligne de découpe et ciseaux. Le compte doit avoir un IBAN suisse ou liechtensteinois; la monnaie est le CHF ou l’EUR.
 
 | Compte sous *Paramètres → Comptes bancaires* | Référence sur la facture QR |
 |---|---|
 | avec un **QR-IBAN** | référence QR (QRR), 27 chiffres |
 | avec seulement un **IBAN** | référence créancier (SCOR, ISO 11649), commençant par `RF` |
+
+Les factures en **EUR** vont toujours sur l’IBAN, avec la référence créancier, même si le compte a un QR-IBAN. Depuis les Implementation Guidelines 2.4 (valables dès le 14 novembre 2026), la référence QR est réservée au CHF.
 
 Rhinvoice construit les deux références à partir du numéro de facture, vous pouvez donc rapprocher les paiements de votre relevé bancaire de la facture. Chaque monnaie a un compte par défaut : une facture en EUR utilise votre compte par défaut en EUR, sauf si vous choisissez un autre compte dans l’éditeur. Si le compte appartient à un tiers, par exemple un prestataire financier, la facture QR indique son titulaire comme créancier, avec l’adresse du tiers ([compte bancaire par facture](/docs/fr/invoices/bank-accounts/)). <Since version="0.9.0" /> Les brouillons montrent un emplacement réservé au même endroit, car la référence n’existe qu’une fois le numéro attribué.
 

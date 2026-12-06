@@ -740,7 +740,8 @@ export const fr: Catalog<MessageKey> = {
   "bank.holder": "Titulaire du compte",
   "bank.iban": "IBAN",
   "bank.qrIban": "QR-IBAN",
-  "bank.qrIbanHint": "Uniquement pour les factures QR avec référence QR (Suisse et Liechtenstein).",
+  "bank.qrIbanHint":
+    "Uniquement pour les factures QR en CHF avec référence QR (Suisse et Liechtenstein).",
   "bank.bic": "BIC / SWIFT",
   "bank.bicEpcHint":
     "Nécessaire pour le code QR EPC sur les factures en euros aux clients de l’UE : sans BIC, il n’y en a pas.",
@@ -1526,7 +1527,7 @@ export const fr: Catalog<MessageKey> = {
   "import.problem.unknown_supply": "ni marchandise ni prestation de services",
   "import.problem.unknown_language":
     "langue non prise en charge (allemand, anglais, français ou italien)",
-  "import.problem.unknown_currency": "monnaie non prise en charge (CHF ou EUR)",
+  "import.problem.unknown_currency": "Monnaie inconnue (code ISO, p. ex. CHF, EUR, USD)",
   "import.doneTitle": "Importation terminée",
   "import.show.customers": "Vers les clients",
   "import.show.articles": "Vers les articles",
@@ -1913,7 +1914,7 @@ export const fr: Catalog<MessageKey> = {
   "dunning.paymentDays": "Nouveau délai de paiement en jours",
   "dunning.fee": "Frais de rappel",
   "dunning.feeHint":
-    "Dans la monnaie de la facture, hors TVA. Uniquement en cas d’accord ou de frais justifiés ; 0 pour aucun.",
+    "Par monnaie, pour les factures dans celle-ci, sans TVA. Seulement avec un accord ou des frais justifiés ; 0 pour aucun.",
   "dunning.textDe": "Texte (allemand)",
   "dunning.textEn": "Texte (anglais)",
   "dunning.textFr": "Texte (français)",
@@ -2124,4 +2125,63 @@ export const fr: Catalog<MessageKey> = {
     "Les PDF de cette période sont trop volumineux pour un seul fichier ZIP (2 Go au plus). Choisissez une période plus courte.",
   "error.export_busy":
     "Un autre export est en cours de préparation. Veuillez réessayer dans un instant.",
+  "settings.tabCurrencies": "Monnaies",
+  "currencies.title": "Monnaies",
+  "currencies.description":
+    "Les monnaies de vos factures, prix et comptes bancaires, dans l’ordre des listes de choix. Les documents émis gardent leur monnaie.",
+  "currencies.sortHint":
+    "Pour trier, faites glisser une monnaie, utilisez les flèches ou appuyez sur Alt+↑/↓.",
+  "currencies.fromList": "Ajouter depuis la liste …",
+  "currencies.moved": "{code} en position {position}.",
+  "currencies.companyCurrency": "Monnaie de l’entreprise",
+  "currencies.remove": "Retirer {code}",
+  "currencies.removeShort": "Retirer",
+  "currencies.sort": "Déplacer {code}",
+  "currencies.moveUp": "Monter {code}",
+  "currencies.moveDown": "Descendre {code}",
+  "currencies.removed": "{code} retirée.",
+  "currencies.removedHidden":
+    "{code} est utilisée et a été masquée. « Ajouter depuis la liste » la fait revenir.",
+  "currencies.pickerTitle": "Ajouter des monnaies",
+  "currencies.pickerHint":
+    "Toutes les monnaies ISO 4217 avec au plus deux décimales, comme le permet la facture électronique. Les masquées viennent en premier.",
+  "currencies.search": "Chercher un code ou un nom",
+  "currencies.noMatch": "Aucune monnaie trouvée.",
+  "currencies.hiddenNote": "masquée",
+  "currencies.chosen": { zero: "Aucune choisie", one: "1 choisie", other: "{count} choisies" },
+  "currencies.added": { one: "{count} monnaie ajoutée.", other: "{count} monnaies ajoutées." },
+  "currencies.add": "Ajouter",
+  "currencies.codeHidden": "{code} (masquée)",
+  "articles.addPrice": "Prix dans une autre monnaie :",
+  "articles.addPriceIn": "Ajouter un prix en {currency}",
+  "documents.checkPrices":
+    "Les prix des positions sont encore ceux en {from}. Veuillez les vérifier en {to}.",
+  "documents.pricesChecked": "Vérifié",
+  "documents.vatRateTitle": "{tax} en {home}",
+  "documents.vatRateHint":
+    "La facture indique aussi la {tax} en {home}. Saisissez le cours avec lequel votre comptabilité convertit.",
+  "documents.vatRateOptional": "Indiquer aussi la {tax} en {home}",
+  "documents.vatRate": "Cours : 1 {one} en {other}",
+  "documents.vatRateSource": "Source du cours",
+  "documents.vatRateDate": "Date du cours",
+  "documents.rateSource.monthly": "Cours mensuel officiel",
+  "documents.rateSource.daily": "Cours du jour",
+  "documents.rateSource.ecb": "Cours de référence de la BCE",
+  "documents.rateSource.group": "Cours du groupe",
+  "documents.vatConverted": "{tax} en monnaie nationale : {amount}",
+  "dunning.feeIn": "En {currency}",
+  "dunning.problem.feeWhole": "Montant entier jusqu’à 100000",
+  "import.problem.currency_not_offered": "Monnaie non configurée (Paramètres → Monnaies)",
+  "import.problem.currency_hidden": "Monnaie masquée",
+  "error.currency_not_offered":
+    "Cette monnaie n’est pas configurée. Ajoutez-la sous Paramètres → Monnaies.",
+  "error.currency_hidden": "Cette monnaie est masquée. Veuillez en choisir une autre.",
+  "error.currency_of_company": "La monnaie de l’entreprise reste.",
+  "error.currency_order_incomplete": "La liste a changé. Veuillez recharger la page.",
+  "error.too_many_currencies": "Au plus 50 monnaies sont possibles.",
+  "error.currency_unknown": "Rhinvoice ne connaît pas cette monnaie.",
+  "error.vat_conversion_missing":
+    "Le cours pour la TVA en monnaie nationale manque. Saisissez-le sous « Autres indications ».",
+  "error.vat_rate_invalid": "Le cours doit être un nombre positif avec au plus 6 décimales.",
+  "error.vat_rate_source": "Cette source de cours n’est pas prévue dans votre pays.",
 };

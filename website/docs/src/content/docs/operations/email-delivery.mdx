@@ -1,0 +1,62 @@
+---
+title: "Invoices by e-mail: do they arrive?"
+description: "Keep invoices from Rhinvoice out of spam: send through your own domain, set up SPF, DKIM and DMARC, test with three mailboxes and fix the usual causes."
+faq:
+  - q: Why does Rhinvoice show no error when an invoice lands in spam?
+    a: Rhinvoice hands the e-mail to your provider's mail server and only sees whether that server accepted it. Whether the customer's mailbox then puts it in the inbox or the spam folder is something Rhinvoice never learns.
+  - q: Where do bounce messages go?
+    a: To the sender address under Settings → E-mail. If the recipient's server rejects an e-mail later, it sends the message there, not to Rhinvoice.
+  - q: Do I have to set up SPF, DKIM and DMARC myself?
+    a: The records belong in the DNS settings of your domain. Your mail provider gives you the values, and many providers add them themselves for domains they host. Check with a test e-mail that all three pass.
+---
+
+import Faq from "../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice sends invoices, quotes and reminders through the outgoing mail server (SMTP) of your mail provider. Once that server accepts the e-mail, sending has worked as far as Rhinvoice is concerned. Whether it reaches the customer's inbox, the spam folder or nowhere at all is then up to the customer's mailbox. This page shows what you can do about it and how to check.
+
+## Send through the mail provider of your own domain
+
+Under *Settings → E-mail*, enter the outgoing server of the provider that handles the e-mail of your domain. That can be your web host, Microsoft 365, Google Workspace or a sending service such as Mailgun or Postmark. Server, port and encryption are in your provider's help pages.
+
+Use an address of your own domain as the **sender address**, e.g. `invoices@your-company.com`. An address of another domain, such as a private Gmail address sent through your web host's server, fails the checks below.
+
+The **test e-mail** on the same page shows whether the server accepts your settings. Whether the e-mail also reaches the inbox is what the test further down shows.
+
+## SPF, DKIM and DMARC
+
+These three records live in the DNS settings of your domain. Mailboxes such as Gmail or Outlook use them to check that an e-mail really comes from you. Your mail provider gives you the values, and many add them themselves for domains they host.
+
+- **SPF** names the servers allowed to send for your domain. A domain has exactly one SPF record. If several services send for you, they are all listed in it.
+- **DKIM** is a signature your mail provider adds to every e-mail. You publish the matching public key as the DNS record your provider gives you.
+- **DMARC** tells mailboxes what to do with e-mails that fail SPF and DKIM for your domain. The record is named `_dmarc.your-company.com`. A good start is `p=none`: e-mails are only checked, none are rejected.
+
+## Test with three mailboxes
+
+<Steps>
+
+1. Create a mailbox at Gmail, Outlook.com and Yahoo each, if you don't have one.
+2. Open an invoice that is already issued and send it to the three addresses with *Send by e-mail*. Don't issue a new invoice for this: issued invoices can't be deleted and use up a number. The e-mail shows up in the invoice's history.
+3. Check in each mailbox whether the e-mail is in the inbox or in the spam folder.
+4. Open the e-mail's headers. Gmail calls this *Show original*, other mailboxes call it source or message source. Look for the line `Authentication-Results`. It should say `spf=pass`, `dkim=pass` and `dmarc=pass`.
+
+</Steps>
+
+## If the e-mail lands in spam
+
+The most common causes:
+
+- **Your mail provider is missing from the SPF record**, or the domain has two SPF records. The headers then say `spf=fail`, `softfail` or `permerror`.
+- **No DKIM signature**: the key isn't activated at the provider or the DNS record is missing. The headers say `dkim=none` or `dkim=fail`.
+- **The sender address belongs to a different domain** than the one SPF and DKIM are set up for, such as a private Gmail address. Then DMARC fails.
+- **The domain is new**: mailboxes don't know it yet and are more careful. This usually settles once e-mails keep arriving without complaints.
+
+If all three checks pass and the e-mail still lands in spam, your mail provider's support can help. They see how their servers stand with the big mailboxes.
+
+## What Rhinvoice sees
+
+<Aside>
+Rhinvoice only sees whether your provider's SMTP server accepted the e-mail. If it refuses, Rhinvoice shows its answer right away, e.g. a wrong password or a sender address that isn't allowed. Where the e-mail lands afterwards, whether it is opened and whether it bounces later, Rhinvoice doesn't learn. Bounce messages go to the sender address.
+</Aside>
+
+<Faq />

@@ -147,6 +147,7 @@ def test_customers(user_client: TestClient) -> None:
     body = {
         "kind": "company",
         "company_name": "Müller AG",
+        "department": "Finanzen",
         "contact_person": "Frau Muster",
         "address": ADDRESS,
         "delivery_address": {**ADDRESS, "country": "LI", "city": "Vaduz", "postal_code": "9490"},
@@ -158,6 +159,7 @@ def test_customers(user_client: TestClient) -> None:
     customer = created.json()
     assert customer["number"] == "1001"
     assert customer["display_name"] == "Müller AG"
+    assert customer["department"] == "Finanzen"
     assert customer["default_discount"] == "2.5"
     assert customer["delivery_address"]["city"] == "Vaduz"
     assert user_client.get(f"/api/customers/{customer['id']}").json() == customer

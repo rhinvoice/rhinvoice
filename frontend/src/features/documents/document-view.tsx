@@ -73,6 +73,7 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
                 >
                   {recipient.name}
                 </Link>
+                {recipient.department === "" ? null : <span>{recipient.department}</span>}
                 {recipient.contact_person === "" ? null : <span>{recipient.contact_person}</span>}
                 <span>
                   {recipient.address.street} {recipient.address.house_number}

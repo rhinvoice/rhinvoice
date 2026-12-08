@@ -70,10 +70,14 @@ def _tax(parent: Element, category: str, rate: Decimal | None) -> None:
 
 
 def _contact(parent: Element, party: Party) -> None:
-    if party.contact is None:
+    if party.contact is not None:
+        point = ("PersonName", party.contact)
+    elif party.department is not None:
+        point = ("DepartmentName", party.department)
+    else:
         return
     contact = _ram(parent, "DefinedTradeContact")
-    _ram(contact, "PersonName", party.contact)
+    _ram(contact, *point)
     if party.phone is not None:
         _ram(_ram(contact, "TelephoneUniversalCommunication"), "CompleteNumber", party.phone)
     if party.email is not None:

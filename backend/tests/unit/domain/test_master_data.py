@@ -198,11 +198,13 @@ def test_paying_account_falls_back_when_the_choice_is_gone_or_in_another_currenc
 def test_company_customer() -> None:
     customer = factories.customer(
         company_name=" Beispiel AG ",
+        department=" Finanzen ",
         contact_person=" Frau Muster ",
         buyer_reference=" 04011000-1234512345-06 ",
     )
     assert customer.display_name == "Beispiel AG"
     assert customer.is_business
+    assert customer.department == "Finanzen"
     assert customer.contact_person == "Frau Muster"
     assert customer.buyer_reference == "04011000-1234512345-06"
     assert factories.customer().buyer_reference == ""
@@ -218,7 +220,10 @@ def test_person_customer() -> None:
         salutation="Herr",
         first_name=" Max ",
         last_name=" Muster ",
+        department="Finanzen",
     )
+    # A person has no department, whatever an import or a client sends.
+    assert customer.department == ""
     assert customer.display_name == "Max Muster"
     assert customer.person_name == "Max Muster"
     assert not customer.is_business
@@ -243,6 +248,11 @@ def test_person_customer() -> None:
         ),
         ({"salutation": "x" * 51}, "salutation", "salutation must be at most 50 characters long"),
         ({"first_name": "x" * 51}, "first_name", "first_name must be at most 50 characters long"),
+        (
+            {"department": "x" * 71},
+            "department",
+            "department must be at most 70 characters long",
+        ),
         (
             {"contact_person": "x" * 71},
             "contact_person",

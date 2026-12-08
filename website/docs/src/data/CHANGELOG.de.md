@@ -5,6 +5,17 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-12-08
+
+### Neu
+- Eine *Abteilung* bei Firmenkunden (#118), neben der Kontaktperson. Die Adresse nennt sie
+  direkt unter dem Firmennamen, vor der Zeile «z. Hd.», wie es DIN 5008 und die Post vorsehen.
+  Ausgestellte Dokumente behalten die Adresse vom Ausstellen. Die E-Rechnung erlaubt einen
+  Ansprechpartner beim Käufer (BT-56): die Kontaktperson oder, wenn keine eingetragen ist, die
+  Abteilung. Im QR-Zahlteil unter «Zahlbar durch» fehlt sie, weil die QR-Rechnung dafür kein
+  Feld hat. Der Kundenimport nimmt eine Spalte *Abteilung*, und die
+  Kundensuche findet sie.
+
 ## [0.17.0] – 2026-12-04
 
 ### Neu

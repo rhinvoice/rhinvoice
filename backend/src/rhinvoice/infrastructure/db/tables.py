@@ -190,6 +190,7 @@ customers = Table(
     Column("salutation", String(50), nullable=False, server_default=""),
     Column("first_name", String(50), nullable=False, server_default=""),
     Column("last_name", String(50), nullable=False, server_default=""),
+    Column("department", String(70), nullable=False, server_default=""),
     Column("contact_person", String(70), nullable=False, server_default=""),
     *_address_columns(),
     *_address_columns("delivery_", nullable=True),

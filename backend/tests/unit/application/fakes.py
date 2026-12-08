@@ -504,6 +504,7 @@ class InMemoryCustomerRepository:
                     [
                         customer.number,
                         customer.display_name,
+                        customer.department,
                         customer.contact_person,
                         str(customer.email or ""),
                         customer.address.city,

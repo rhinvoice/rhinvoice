@@ -107,6 +107,7 @@ const FIELD_KEYS = [
   "salutation",
   "first_name",
   "last_name",
+  "department",
   "contact_person",
   "street",
   "house_number",

@@ -77,6 +77,7 @@ const CUSTOMER: CustomerOption = {
   salutation: "",
   first_name: "",
   last_name: "",
+  department: "",
   contact_person: "",
   address: ADDRESS,
   delivery_address: null,

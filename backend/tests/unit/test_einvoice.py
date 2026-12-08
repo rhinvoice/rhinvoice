@@ -483,7 +483,20 @@ def test_xrechnung_for_an_authority() -> None:
     assert text(root, f"{agreement}/ram:BuyerOrderReferencedDocument/ram:IssuerAssignedID") == (
         "Bestellung 17"
     )
-    assert text(root, f"{BUYER}/ram:DefinedTradeContact/ram:PersonName") == "Frau Beispiel"
+    contact = f"{BUYER}/ram:DefinedTradeContact"
+    assert text(root, f"{contact}/ram:PersonName") == "Frau Beispiel"
+    # One contact point only (CII-SR-466): the person, the department stays on the PDF.
+    assert absent(root, f"{contact}/ram:DepartmentName")
+
+
+def test_a_department_without_a_contact_person() -> None:
+    printed = model(samples()["de-authority"])
+    assert printed.recipient is not None
+    recipient = replace(printed.recipient, contact_person="")
+    root = fromstring(WRITER.xml(replace(printed, recipient=recipient), EInvoiceProfile.XRECHNUNG))  # noqa: S314
+    contact = f"{BUYER}/ram:DefinedTradeContact"
+    assert absent(root, f"{contact}/ram:PersonName")
+    assert text(root, f"{contact}/ram:DepartmentName") == "Bauamt"
 
 
 def test_austrian_rates() -> None:

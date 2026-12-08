@@ -41,6 +41,7 @@ class SaveCustomer:
     salutation: str = ""
     first_name: str = ""
     last_name: str = ""
+    department: str = ""
     contact_person: str = ""
     email: str | None = None
     phone: str = ""
@@ -165,6 +166,7 @@ def build_customer(  # noqa: PLR0913 - the command and what it is built against
         salutation=command.salutation,
         first_name=command.first_name,
         last_name=command.last_name,
+        department=command.department,
         contact_person=command.contact_person,
         email=optional_email(command.email),
         phone=command.phone,

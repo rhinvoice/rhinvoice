@@ -134,6 +134,7 @@ export default defineConfig({
           page("operations/backup", ["Backup and restore", "Backup und Wiederherstellen", "Sauvegarde et restauration", "Backup e ripristino"]),
           page("operations/backup-desktop", ["Backup in the program", "Backup im Programm", "Sauvegarde dans le programme", "Backup nel programma"]),
           page("operations/backup-google-drive", ["Backup to Google Drive", "Backup auf Google Drive", "Sauvegarde sur Google Drive", "Backup su Google Drive"]),
+          page("operations/email-delivery", ["Invoices by e-mail", "Rechnungen per E-Mail", "Factures par e-mail", "Fatture per e-mail"]),
           page("operations/update", ["Updating", "Update", "Mise à jour", "Aggiornamento"]),
           page("operations/uninstall", ["Uninstalling", "Deinstallieren", "Désinstallation", "Disinstallazione"]),
         ]),

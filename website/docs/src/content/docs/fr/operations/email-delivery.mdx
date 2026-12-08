@@ -1,0 +1,62 @@
+---
+title: "Factures par e-mail : arrivent-elles ?"
+description: "Pour que les factures de Rhinvoice évitent les spams : envoi via votre domaine, SPF, DKIM et DMARC, test avec trois boîtes et causes fréquentes."
+faq:
+  - q: Pourquoi Rhinvoice n’affiche-t-il aucune erreur quand une facture arrive dans les spams ?
+    a: "Rhinvoice remet l’e-mail au serveur de messagerie de votre fournisseur et voit seulement si celui-ci l’a accepté. Que la boîte du client le place ensuite dans la boîte de réception ou dans les spams, Rhinvoice ne l’apprend pas."
+  - q: Où arrivent les messages de non-distribution ?
+    a: "À l’adresse d’expéditeur sous Paramètres → E-mail. Si le serveur du destinataire refuse un e-mail plus tard, il y envoie le message, pas à Rhinvoice."
+  - q: Dois-je configurer SPF, DKIM et DMARC moi-même ?
+    a: "Les enregistrements se trouvent dans les paramètres DNS de votre domaine. Votre fournisseur de messagerie indique les valeurs, et beaucoup les ajoutent eux-mêmes pour les domaines qu’ils hébergent. Vérifiez avec un e-mail de test que les trois sont réussis."
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice envoie les factures, offres et rappels via le serveur d’envoi (SMTP) de votre fournisseur de messagerie. Dès que ce serveur accepte l’e-mail, l’envoi a réussi pour Rhinvoice. Qu’il arrive ensuite dans la boîte de réception du client, dans les spams ou nulle part, c’est la boîte du client qui en décide. Cette page montre ce que vous pouvez faire et comment le vérifier.
+
+## Envoyer via le fournisseur de messagerie de votre domaine
+
+Sous *Paramètres → E-mail*, saisissez le serveur d’envoi du fournisseur qui gère les e-mails de votre domaine. Il peut s’agir de votre hébergeur web, de Microsoft 365, de Google Workspace ou d’un service d’envoi comme Mailgun ou Postmark. Serveur, port et chiffrement figurent dans l’aide du fournisseur.
+
+Comme **adresse d’expéditeur**, utilisez une adresse de votre propre domaine, p. ex. `factures@votre-entreprise.ch`. Une adresse d’un autre domaine, par exemple une adresse Gmail privée envoyée via le serveur de votre hébergeur, échoue aux vérifications ci-dessous.
+
+L’**e-mail de test** sur la même page montre si le serveur accepte vos réglages. Le test plus bas montre si l’e-mail arrive aussi dans la boîte de réception.
+
+## SPF, DKIM et DMARC
+
+Ces trois enregistrements se trouvent dans les paramètres DNS de votre domaine. Les boîtes comme Gmail ou Outlook s’en servent pour vérifier qu’un e-mail vient vraiment de vous. Votre fournisseur de messagerie indique les valeurs, et beaucoup les ajoutent eux-mêmes pour les domaines qu’ils hébergent.
+
+- **SPF** désigne les serveurs autorisés à envoyer pour votre domaine. Un domaine a exactement un enregistrement SPF. Si plusieurs services envoient pour vous, ils y figurent tous.
+- **DKIM** est une signature que votre fournisseur ajoute à chaque e-mail. Vous publiez la clé publique correspondante comme enregistrement DNS indiqué par le fournisseur.
+- **DMARC** indique aux boîtes ce qu’elles doivent faire des e-mails qui échouent à SPF et DKIM pour votre domaine. L’enregistrement s’appelle `_dmarc.votre-entreprise.ch`. Pour commencer, `p=none` suffit : les e-mails sont seulement vérifiés, aucun n’est refusé.
+
+## Tester avec trois boîtes
+
+<Steps>
+
+1. Créez une boîte chez Gmail, Outlook.com et Yahoo, si vous n’en avez pas.
+2. Ouvrez une facture déjà émise et envoyez-la aux trois adresses avec *Envoyer par e-mail*. N’émettez pas de nouvelle facture pour cela : les factures émises ne peuvent pas être supprimées et occupent un numéro. L’envoi apparaît dans l’historique de la facture.
+3. Regardez dans chaque boîte si l’e-mail est dans la boîte de réception ou dans les spams.
+4. Ouvrez les en-têtes de l’e-mail. Gmail l’appelle *Afficher l’original*, d’autres boîtes parlent de source du message. Cherchez la ligne `Authentication-Results`. Elle devrait indiquer `spf=pass`, `dkim=pass` et `dmarc=pass`.
+
+</Steps>
+
+## Si l’e-mail arrive dans les spams
+
+Les causes les plus fréquentes :
+
+- **Votre fournisseur manque dans l’enregistrement SPF**, ou le domaine a deux enregistrements SPF. Les en-têtes indiquent alors `spf=fail`, `softfail` ou `permerror`.
+- **Pas de signature DKIM** : la clé n’est pas activée chez le fournisseur ou l’enregistrement DNS manque. Les en-têtes indiquent `dkim=none` ou `dkim=fail`.
+- **L’adresse d’expéditeur appartient à un autre domaine** que celui pour lequel SPF et DKIM sont configurés, par exemple une adresse Gmail privée. DMARC échoue alors.
+- **Le domaine est récent** : les boîtes ne le connaissent pas encore et sont plus prudentes. Cela s’arrange en général quand les e-mails arrivent régulièrement sans plaintes.
+
+Si les trois vérifications sont réussies et que l’e-mail arrive quand même dans les spams, le support de votre fournisseur peut aider. Il voit comment ses serveurs sont perçus par les grandes boîtes.
+
+## Ce que Rhinvoice voit
+
+<Aside>
+Rhinvoice voit seulement si le serveur SMTP de votre fournisseur a accepté l’e-mail. S’il le refuse, Rhinvoice affiche aussitôt sa réponse, p. ex. un mot de passe erroné ou une adresse d’expéditeur non autorisée. Où l’e-mail arrive ensuite, s’il est ouvert et s’il revient plus tard, Rhinvoice ne l’apprend pas. Les messages de non-distribution arrivent à l’adresse d’expéditeur.
+</Aside>
+
+<Faq />

@@ -439,10 +439,13 @@ def test_installations_without_a_company_get_their_rates_with_it(
     database_url: str, engine: Engine
 ) -> None:
     """Migrations run on start: no country to seed is no reason to stop (#80)."""
-    downgrade(database_url, "0026")
+    # The customer comes first: its table has grown since 0026 (the department, #118).
     customer = factories.customer()
     with SqlUnitOfWork(engine) as uow:
         uow.customers.add(customer)
+        uow.commit()
+    downgrade(database_url, "0026")
+    with SqlUnitOfWork(engine) as uow:
         uow.recurring.add(plan(customer.id, "Hosting", date(2026, 3, 9)))
         uow.commit()
     with engine.begin() as connection:
@@ -827,3 +830,30 @@ def test_other_currencies_and_fees_stop_the_downgrade(
         "documents use currencies other than CHF and EUR: they need version 0.17 or later",
     ):
         downgrade(database_url, "0030")
+
+
+# --- 0032: the department of a company customer (#118) ----------------------------------------
+
+
+@pytest.mark.usefixtures("setup")
+def test_a_department_stops_the_downgrade(
+    database_url: str, engine: Engine, setup: tuple[DocumentHandlers, UUID, FixedClock]
+) -> None:
+    _, customer, _ = setup
+    downgrade(database_url, "0031")
+    try:
+        with engine.connect() as connection:
+            columns = {column["name"] for column in inspect(connection).get_columns("customers")}
+        assert "department" not in columns
+    finally:
+        upgrade(database_url)
+    with SqlUnitOfWork(engine) as uow:
+        stored = uow.customers.get(customer)
+        assert stored is not None
+        assert stored.department == ""
+        uow.customers.update(replace(stored, department="Finanzen"))
+        uow.commit()
+    with raises_exactly(
+        RuntimeError, "a customer has a department: it needs version 0.18 or later"
+    ):
+        downgrade(database_url, "0031")

@@ -431,6 +431,16 @@ def test_the_register_entry_is_split_at_commas(
     assert f'<div class="legal">{legal}</div>' in html
 
 
+def test_the_department_stands_right_below_the_company_name(
+    printing: PrintHandlers, store: Store
+) -> None:
+    store.customers[CUSTOMER] = replace(store.customers[CUSTOMER], department="Finanzen")
+    html = printing.preview_html(DocumentType.INVOICE, draft())
+    lines = ("Beispiel AG", "Finanzen", "z. Hd. Anna Muster", "Marktgasse 5", "3011 Bern")
+    positions = [html.index(f"<div>{line}</div>") for line in lines]
+    assert positions == sorted(positions)
+
+
 def test_an_issued_reverse_charge_invoice_abroad(printing: PrintHandlers, store: Store) -> None:
     store.customers[CUSTOMER] = replace(
         store.customers[CUSTOMER],

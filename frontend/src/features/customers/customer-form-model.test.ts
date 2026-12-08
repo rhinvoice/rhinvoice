@@ -64,6 +64,7 @@ describe("customer form", () => {
       {
         ...emptyCustomer("CH"),
         company_name: "Muster AG",
+        department: "Finanzen",
         contact_person: "Frau X",
         postal_code: "8001",
         city: "Zürich",
@@ -83,11 +84,13 @@ describe("customer form", () => {
     expect(request.email).toBeNull();
     expect(request.delivery_address).toBeNull();
     expect(request.contact_person).toBe("Frau X");
+    expect(request.department).toBe("Finanzen");
     const person = formToRequest(
       {
         ...emptyCustomer("DE"),
         kind: "person",
         company_name: "left over",
+        department: "x",
         contact_person: "x",
         last_name: "Muster",
         has_delivery: true,
@@ -99,6 +102,7 @@ describe("customer form", () => {
     );
     expect(person.company_name).toBe("");
     expect(person.contact_person).toBe("");
+    expect(person.department).toBe("");
     expect(person.default_discount).toBe("0");
     expect(person.payment_terms_days).toBeNull();
     expect(person.delivery_address).toMatchObject({ city: "Vaduz", country: "LI" });
@@ -114,6 +118,7 @@ describe("customer form", () => {
       salutation: "",
       first_name: "",
       last_name: "",
+      department: "",
       contact_person: "",
       address: {
         street: "A",
@@ -165,6 +170,7 @@ describe("customer form", () => {
         salutation: "Frau",
         first_name: "Anna",
         last_name: "Muster",
+        department: "",
         contact_person: "",
         address: {
           street: "B",

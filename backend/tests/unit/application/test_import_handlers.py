@@ -136,9 +136,9 @@ def test_separate_postal_code_city_and_house_number_columns(
 ) -> None:
     content = lines(
         "Firma;Strasse;Hausnummer;PLZ;Ort;Telefon;Gruppe;Notiz;Währung;Sprache;Rabatt;"
-        "Zahlungsziel;Steuerbefreit;Anrede;Kontaktperson;Adresszusatz",
+        "Zahlungsziel;Steuerbefreit;Anrede;Abteilung;Kontaktperson;Adresszusatz",
         "Muster AG;Dorfstrasse;1 a;9470;Buchs SG;+41 81 000 00 00;Stamm;Seit 2014;EUR;Englisch;"
-        "5 %;20;ja;Firma;Frau Beispiel;Postfach 12",
+        "5 %;20;ja;Firma;Einkauf;Frau Beispiel;Postfach 12",
     )
     handlers.run(customers_request(content=content, commit=True))
     [customer] = store.customers.values()
@@ -155,6 +155,7 @@ def test_separate_postal_code_city_and_house_number_columns(
     assert customer.payment_terms_days == 20
     assert customer.tax_exempt
     assert (customer.salutation, customer.contact_person) == ("Firma", "Frau Beispiel")
+    assert customer.department == "Einkauf"
 
 
 def test_duplicates_are_skipped_by_default(handlers: ImportHandlers, store: Store) -> None:

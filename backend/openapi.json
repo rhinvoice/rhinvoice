@@ -4670,6 +4670,12 @@
               }
             ]
           },
+          "department": {
+            "default": "",
+            "maxLength": 70,
+            "title": "Department",
+            "type": "string"
+          },
           "email": {
             "anyOf": [
               {
@@ -4991,6 +4997,10 @@
               }
             ]
           },
+          "department": {
+            "title": "Department",
+            "type": "string"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -5090,6 +5100,7 @@
           "salutation",
           "first_name",
           "last_name",
+          "department",
           "contact_person",
           "address",
           "delivery_address",
@@ -10391,6 +10402,10 @@
             "title": "Contact Person",
             "type": "string"
           },
+          "department": {
+            "title": "Department",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -10409,6 +10424,7 @@
         },
         "required": [
           "name",
+          "department",
           "contact_person",
           "address",
           "vat_number"

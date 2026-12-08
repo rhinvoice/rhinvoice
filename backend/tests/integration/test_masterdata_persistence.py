@@ -198,6 +198,7 @@ def test_customers(engine: Engine) -> None:
         SaveCustomer(
             kind=CustomerKind.COMPANY,
             company_name="Müller & Söhne AG",
+            department="Finanzbuchhaltung",
             contact_person="Frau Muster",
             address=ZURICH,
             email="info@mueller.example",
@@ -234,6 +235,9 @@ def test_customers(engine: Engine) -> None:
 
     assert [c.id for c in handlers.search(CustomerQuery(search="muller")).items] == [mueller.id]
     assert [c.id for c in handlers.search(CustomerQuery(search="ZURCHER")).items] == [person.id]
+    assert [c.id for c in handlers.search(CustomerQuery(search="buchhaltung")).items] == [
+        mueller.id
+    ]
     assert [c.id for c in handlers.search(CustomerQuery(search="stammkunden")).items] == [
         mueller.id
     ]

@@ -111,14 +111,28 @@ export function CustomerForm({ defaultValues, onSubmit, submitLabel }: CustomerF
                 {...form.register("company_name")}
               />
             </Field>
-            <Field
-              label={t("customers.contactPerson")}
-              description={t("customers.contactPersonHint")}
-              error={error("contact_person")}
-              optionalLabel={t("common.optional")}
-            >
-              <Input id="contact_person" autoComplete="name" {...form.register("contact_person")} />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={t("customers.department")}
+                description={t("customers.departmentHint")}
+                error={error("department")}
+                optionalLabel={t("common.optional")}
+              >
+                <Input id="department" {...form.register("department")} />
+              </Field>
+              <Field
+                label={t("customers.contactPerson")}
+                description={t("customers.contactPersonHint")}
+                error={error("contact_person")}
+                optionalLabel={t("common.optional")}
+              >
+                <Input
+                  id="contact_person"
+                  autoComplete="name"
+                  {...form.register("contact_person")}
+                />
+              </Field>
+            </div>
           </>
         ) : (
           <div className="grid gap-4 sm:grid-cols-[8rem_1fr_1fr]">

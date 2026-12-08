@@ -176,7 +176,7 @@ CUSTOMERS: tuple[SaveCustomer, ...] = (
     SaveCustomer(
         kind=CustomerKind.COMPANY,
         company_name="Stadtverwaltung Musterstadt",
-        contact_person="Bauamt",
+        department="Bauamt",
         email="rechnung@musterstadt.example",
         buyer_reference="04011000-1234512345-06",
         default_currency=Currency.EUR,

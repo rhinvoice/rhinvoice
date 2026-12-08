@@ -16,6 +16,7 @@ test("create, find, edit and archive a customer", async ({ page }, testInfo) => 
   await expectAccessible(page);
 
   await page.getByLabel("Firmenname").fill(name);
+  await page.getByLabel("Abteilung").fill("Finanzen");
   await page.getByLabel("Kontaktperson").fill("Frau Muster");
   await page.getByLabel("Strasse").fill("Marktgasse");
   await page.getByLabel(/^Nr\./).fill("5");
@@ -28,6 +29,7 @@ test("create, find, edit and archive a customer", async ({ page }, testInfo) => 
   await expect(page.getByText(`Kunde «${name}» angelegt.`)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByLabel("Standard-Rabatt in %")).toHaveValue("2.5");
+  await expect(page.getByLabel("Abteilung")).toHaveValue("Finanzen");
 
   await page.getByLabel("Ort").fill("Bern-Bümpliz");
   await page.getByLabel("Dokumentsprache").selectOption({ label: "Französisch" });

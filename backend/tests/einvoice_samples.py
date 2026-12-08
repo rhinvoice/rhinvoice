@@ -493,13 +493,14 @@ def samples() -> dict[str, Sample]:
             _draft((CONSULTING,)),
         ),
         # A German authority: XRechnung with the customer's Leitweg-ID as buyer reference,
-        # which wins over the reference of the invoice.
+        # which wins over the reference of the invoice, and its department (#118).
         "de-authority": Sample(
             german,
             replace(
                 german_customer,
                 kind=CustomerKind.COMPANY,
                 company_name="Bezirksamt Beispiel",
+                department="Bauamt",
                 contact_person="Frau Beispiel",
                 buyer_reference="04011000-12345-34",
             ),
@@ -507,14 +508,14 @@ def samples() -> dict[str, Sample]:
             _draft((CONSULTING, DISCOUNTED), reference="Bestellung 17"),
         ),
         # Every reference field (BT-11 to BT-19) next to a Leitweg-ID: the reference becomes
-        # a note, the purchase order BT-13.
+        # a note, the purchase order BT-13. A department without a person is the contact point.
         "de-authority-references": Sample(
             german,
             replace(
                 german_customer,
                 kind=CustomerKind.COMPANY,
                 company_name="Bezirksamt Beispiel",
-                contact_person="Frau Beispiel",
+                department="Bauamt",
                 buyer_reference="04011000-12345-34",
             ),
             (berlin_account,),

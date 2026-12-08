@@ -1,0 +1,62 @@
+---
+title: "Fatture per e-mail: arrivano?"
+description: "Perché le fatture di Rhinvoice non finiscano nello spam: invio dal proprio dominio, SPF, DKIM e DMARC, test con tre caselle e cause frequenti."
+faq:
+  - q: Perché Rhinvoice non mostra un errore quando una fattura finisce nello spam?
+    a: Rhinvoice consegna l’e-mail al server di posta del Suo provider e vede solo se questo l’ha accettata. Se poi la casella del cliente la mette nella posta in arrivo o nello spam, Rhinvoice non lo sa.
+  - q: Dove arrivano i messaggi di mancato recapito?
+    a: All’indirizzo del mittente in Impostazioni → E-mail. Se il server del destinatario rifiuta un’e-mail più tardi, invia il messaggio lì, non a Rhinvoice.
+  - q: Devo configurare io SPF, DKIM e DMARC?
+    a: I record vanno nelle impostazioni DNS del Suo dominio. I valori li indica il Suo provider di posta, e molti li inseriscono da soli per i domini che gestiscono. Verifichi con un’e-mail di prova che tutti e tre risultino superati.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice invia fatture, offerte e solleciti tramite il server di posta in uscita (SMTP) del Suo provider. Quando il server accetta l’e-mail, per Rhinvoice l’invio è riuscito. Se poi arriva nella posta in arrivo del cliente, nello spam o da nessuna parte, lo decide la casella del cliente. Questa pagina mostra cosa può fare e come verificarlo.
+
+## Inviare tramite il provider di posta del proprio dominio
+
+In *Impostazioni → E-mail* inserisca il server in uscita del provider che gestisce la posta del Suo dominio. Può essere il Suo hosting, Microsoft 365, Google Workspace o un servizio di invio come Mailgun o Postmark. Server, porta e cifratura si trovano nella guida del provider.
+
+Come **indirizzo del mittente** usi un indirizzo del Suo dominio, p. es. `fatture@la-sua-azienda.ch`. Un indirizzo di un altro dominio, per esempio un indirizzo Gmail privato inviato tramite il server del Suo hosting, non supera i controlli qui sotto.
+
+L’**e-mail di prova** nella stessa pagina mostra se il server accetta le impostazioni. Se l’e-mail arriva anche nella posta in arrivo lo mostra il test più in basso.
+
+## SPF, DKIM e DMARC
+
+Questi tre record si trovano nelle impostazioni DNS del Suo dominio. Caselle come Gmail o Outlook li usano per verificare che un’e-mail provenga davvero da Lei. I valori li indica il Suo provider di posta, e molti li inseriscono da soli per i domini che gestiscono.
+
+- **SPF** elenca i server autorizzati a inviare per il Suo dominio. Un dominio ha esattamente un record SPF. Se più servizi inviano per Lei, ci sono tutti.
+- **DKIM** è una firma che il provider aggiunge a ogni e-mail. La chiave pubblica corrispondente la pubblica come record DNS indicato dal provider.
+- **DMARC** dice alle caselle cosa fare con le e-mail che non superano SPF e DKIM per il Suo dominio. Il record si chiama `_dmarc.la-sua-azienda.ch`. Per iniziare va bene `p=none`: le e-mail vengono solo controllate, nessuna viene rifiutata.
+
+## Test con tre caselle
+
+<Steps>
+
+1. Crei una casella su Gmail, Outlook.com e Yahoo, se non ne ha una.
+2. Apra una fattura già emessa e la invii ai tre indirizzi con *Invia per e-mail*. Non emetta una nuova fattura per questo: le fatture emesse non si possono eliminare e occupano un numero. L’invio compare nella cronologia della fattura.
+3. Controlli in ogni casella se l’e-mail è nella posta in arrivo o nello spam.
+4. Apra le intestazioni dell’e-mail. Gmail la chiama *Mostra originale*, altre caselle parlano di sorgente del messaggio. Cerchi la riga `Authentication-Results`. Dovrebbe indicare `spf=pass`, `dkim=pass` e `dmarc=pass`.
+
+</Steps>
+
+## Se l’e-mail finisce nello spam
+
+Le cause più frequenti:
+
+- **Il provider manca nel record SPF**, oppure il dominio ha due record SPF. Le intestazioni indicano allora `spf=fail`, `softfail` o `permerror`.
+- **Nessuna firma DKIM**: la chiave non è attivata presso il provider o il record DNS manca. Le intestazioni indicano `dkim=none` o `dkim=fail`.
+- **L’indirizzo del mittente appartiene a un altro dominio** rispetto a quello per cui sono configurati SPF e DKIM, per esempio un indirizzo Gmail privato. Allora DMARC non è superato.
+- **Il dominio è nuovo**: le caselle non lo conoscono ancora e sono più prudenti. Di solito si risolve quando le e-mail arrivano regolarmente senza reclami.
+
+Se tutti e tre i controlli sono superati e l’e-mail finisce comunque nello spam, può aiutarLa il supporto del Suo provider. Vede come i suoi server sono considerati dalle grandi caselle.
+
+## Cosa vede Rhinvoice
+
+<Aside>
+Rhinvoice vede solo se il server SMTP del Suo provider ha accettato l’e-mail. Se la rifiuta, Rhinvoice mostra subito la sua risposta, p. es. una password errata o un indirizzo del mittente non consentito. Dove arriva poi l’e-mail, se viene aperta e se torna indietro più tardi, Rhinvoice non lo sa. I messaggi di mancato recapito arrivano all’indirizzo del mittente.
+</Aside>
+
+<Faq />

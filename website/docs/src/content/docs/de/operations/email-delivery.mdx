@@ -1,0 +1,62 @@
+---
+title: "Rechnungen per E-Mail: kommen sie an?"
+description: "Damit Rechnungen aus Rhinvoice nicht im Spam landen: Versand über die eigene Domain, SPF, DKIM und DMARC, ein Test mit drei Postfächern und häufige Ursachen."
+faq:
+  - q: Warum zeigt Rhinvoice keinen Fehler, wenn eine Rechnung im Spam landet?
+    a: Rhinvoice übergibt die E-Mail dem Mailserver Ihres Anbieters und sieht nur, ob dieser sie angenommen hat. Ob das Postfach des Kunden sie danach in den Posteingang oder in den Spam-Ordner legt, erfährt Rhinvoice nicht.
+  - q: Wohin gehen Fehlermeldungen von unzustellbaren E-Mails?
+    a: An die Absenderadresse aus Einstellungen → E-Mail. Lehnt der Server des Empfängers eine E-Mail später ab, schickt er die Meldung dorthin, nicht an Rhinvoice.
+  - q: Muss ich SPF, DKIM und DMARC selbst einrichten?
+    a: Die Einträge gehören in die DNS-Einstellungen Ihrer Domain. Die Werte gibt Ihr Mailanbieter vor, viele Anbieter richten sie für Domains bei ihnen selbst ein. Prüfen Sie mit einer Test-E-Mail, ob alle drei bestehen.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Rhinvoice sendet Rechnungen, Angebote und Mahnungen über den Postausgangsserver (SMTP) Ihres Mailanbieters. Nimmt der Server die E-Mail an, ist der Versand für Rhinvoice gelungen. Ob sie beim Kunden im Posteingang, im Spam-Ordner oder gar nicht ankommt, entscheidet danach dessen Postfach. Diese Seite zeigt, was Sie dafür tun können und wie Sie es prüfen.
+
+## Über den Mailanbieter der eigenen Domain senden
+
+Tragen Sie unter *Einstellungen → E-Mail* den Postausgangsserver des Anbieters ein, der die E-Mails Ihrer Domain verwaltet. Das kann Ihr Webhoster sein, Microsoft 365, Google Workspace oder ein Versanddienst wie Mailgun oder Postmark. Die Angaben zu Server, Port und Verschlüsselung finden Sie in der Hilfe des Anbieters.
+
+Als **Absenderadresse** verwenden Sie eine Adresse Ihrer eigenen Domain, z. B. `rechnung@ihre-firma.ch`. Eine Adresse einer fremden Domain, etwa eine private Gmail-Adresse über den Server Ihres Webhosters, fällt bei den Prüfungen unten durch.
+
+Mit der **Test-E-Mail** auf derselben Seite sehen Sie, ob der Server die Angaben annimmt. Ob die E-Mail auch im Posteingang ankommt, zeigt der Test weiter unten.
+
+## SPF, DKIM und DMARC
+
+Diese drei Einträge stehen in den DNS-Einstellungen Ihrer Domain. Postfächer wie Gmail oder Outlook prüfen mit ihnen, ob eine E-Mail wirklich von Ihnen kommt. Die Werte gibt Ihr Mailanbieter vor, viele tragen sie für Domains bei ihnen selbst ein.
+
+- **SPF** nennt die Server, die für Ihre Domain senden dürfen. Pro Domain gibt es genau einen SPF-Eintrag. Senden mehrere Dienste für Sie, stehen sie alle darin.
+- **DKIM** ist eine Signatur, die der Mailanbieter jeder E-Mail mitgibt. Den passenden öffentlichen Schlüssel veröffentlichen Sie als DNS-Eintrag, den der Anbieter vorgibt.
+- **DMARC** legt fest, was ein Postfach mit E-Mails tun soll, die SPF und DKIM für Ihre Domain nicht bestehen. Der Eintrag heisst `_dmarc.ihre-firma.ch`. Ein Anfang ist `p=none`: Es wird nur geprüft, nichts abgewiesen.
+
+## Testen mit drei Postfächern
+
+<Steps>
+
+1. Legen Sie sich je ein Postfach bei Gmail, Outlook.com und Yahoo an, falls Sie keines haben.
+2. Öffnen Sie eine bereits ausgestellte Rechnung und senden Sie sie mit *Per E-Mail senden* an die drei Adressen. Stellen Sie dafür keine neue Rechnung aus: Ausgestellte Rechnungen lassen sich nicht löschen und belegen eine Nummer. Der Versand erscheint im Verlauf der Rechnung.
+3. Schauen Sie in jedem Postfach nach, ob die E-Mail im Posteingang oder im Spam-Ordner liegt.
+4. Öffnen Sie die Kopfzeilen der E-Mail. In Gmail heisst das *Original anzeigen*, andere Postfächer nennen es Quelltext oder Nachrichtenquelle. Suchen Sie die Zeile `Authentication-Results`. Dort sollte `spf=pass`, `dkim=pass` und `dmarc=pass` stehen.
+
+</Steps>
+
+## Wenn die E-Mail im Spam landet
+
+Die häufigsten Ursachen:
+
+- **Der Mailanbieter fehlt im SPF-Eintrag**, oder die Domain hat zwei SPF-Einträge. In den Kopfzeilen steht dann `spf=fail`, `softfail` oder `permerror`.
+- **Keine DKIM-Signatur**: Der Schlüssel ist beim Anbieter nicht aktiviert oder der DNS-Eintrag fehlt. In den Kopfzeilen steht `dkim=none` oder `dkim=fail`.
+- **Die Absenderadresse gehört zu einer anderen Domain** als der, für die SPF und DKIM eingerichtet sind, etwa eine private Gmail-Adresse. Dann besteht DMARC nicht.
+- **Die Domain ist neu**: Postfächer kennen sie noch nicht und sind vorsichtiger. Das gibt sich meist, wenn regelmässig E-Mails ohne Beschwerden ankommen.
+
+Bestehen alle drei Prüfungen und landet die E-Mail trotzdem im Spam, hilft der Support Ihres Mailanbieters weiter. Er sieht, wie seine Server bei den grossen Postfächern dastehen.
+
+## Was Rhinvoice sieht
+
+<Aside>
+Rhinvoice sieht nur, ob der SMTP-Server Ihres Anbieters die E-Mail angenommen hat. Lehnt er sie ab, zeigt Rhinvoice sofort seine Antwort, z. B. ein falsches Passwort oder eine nicht erlaubte Absenderadresse. Wo die E-Mail danach landet, ob sie geöffnet wird und ob sie später zurückkommt, erfährt Rhinvoice nicht. Unzustellbarkeitsmeldungen gehen an die Absenderadresse.
+</Aside>
+
+<Faq />

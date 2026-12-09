@@ -729,7 +729,7 @@ def _recipient_lines(customer: Customer, company: Company, language: Language) -
         if customer.contact_person
         else ""
     )
-    lines = [customer.display_name, attention]
+    lines = [customer.display_name, customer.department, attention]
     lines += [_street(address), address.supplement, f"{address.postal_code} {address.city}"]
     if address.country.value != company.address.country.value:
         lines.append(country_name(address.country.value, language))

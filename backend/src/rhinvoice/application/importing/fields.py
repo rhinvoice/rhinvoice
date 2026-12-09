@@ -70,6 +70,7 @@ CUSTOMER_FIELDS: tuple[ImportField, ...] = (
         "last_name",
         ("Nachname", "Familienname", "Name 2", "Name2", "Last name", "Lastname", "Surname"),
     ),
+    ImportField("department", ("Abteilung", "Department", "Service", "Reparto")),
     ImportField(
         "contact_person",
         (

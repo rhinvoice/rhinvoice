@@ -3120,6 +3120,11 @@ export interface components {
             default_discount: string;
             default_language?: components["schemas"]["Language"] | null;
             delivery_address?: components["schemas"]["AddressSchema"] | null;
+            /**
+             * Department
+             * @default
+             */
+            department: string;
             /** Email */
             email?: string | null;
             /**
@@ -3193,6 +3198,8 @@ export interface components {
             default_discount: string;
             default_language: components["schemas"]["Language"] | null;
             delivery_address: components["schemas"]["AddressSchema"] | null;
+            /** Department */
+            department: string;
             /** Display Name */
             display_name: string;
             /** Email */
@@ -4483,6 +4490,8 @@ export interface components {
             address: components["schemas"]["AddressSchema"];
             /** Contact Person */
             contact_person: string;
+            /** Department */
+            department: string;
             /** Name */
             name: string;
             /** Vat Number */

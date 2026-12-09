@@ -127,6 +127,7 @@ def customer_to_json(customer: Customer) -> Json:
         "salutation": customer.salutation,
         "first_name": customer.first_name,
         "last_name": customer.last_name,
+        "department": customer.department,
         "contact_person": customer.contact_person,
         "email": _opt(customer.email),
         "phone": customer.phone,
@@ -160,6 +161,8 @@ def customer_from_json(data: Json) -> Customer:
         salutation=data["salutation"],
         first_name=data["first_name"],
         last_name=data["last_name"],
+        # Customers frozen before version 0.18 have no department.
+        department=data.get("department", ""),
         contact_person=data["contact_person"],
         email=None if data["email"] is None else EmailAddress(data["email"]),
         phone=data["phone"],

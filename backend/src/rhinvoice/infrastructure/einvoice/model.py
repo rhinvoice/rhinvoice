@@ -117,6 +117,11 @@ class Party:
     """BT-42."""
     contact: str | None = None
     """BT-41 / BT-56 contact point."""
+    department: str | None = None
+    """BT-56 as a department: the buyer's contact point when no person is named.
+
+    EN 16931 allows one contact point (CII-SR-466): a person wins, the PDF prints both.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +293,7 @@ def _buyer(model: PrintModel) -> Party:
         vat_id=(None if vat_number is None or not_subject(model) else vat_id(vat_number.value)),
         email=None if recipient.email is None else recipient.email.value,
         contact=recipient.contact_person.strip() or None,
+        department=None if recipient.contact_person.strip() else recipient.department or None,
     )
 
 

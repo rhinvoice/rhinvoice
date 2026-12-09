@@ -5,6 +5,16 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-12-08
+
+### Added
+- A *Department* for company customers (#118), next to the contact person. The address prints
+  it right below the company name, before the "Attn." line, as DIN 5008 and the Swiss Post
+  have it. Issued documents keep the address they were issued with. The e-invoice allows one
+  contact point of the buyer (BT-56): the contact person, or the department when no person is
+  named. The QR-bill's *Payable by* leaves it out, as the QR-bill has no field for it. The customer import takes a *Department* column, and the
+  customer search finds it.
+
 ## [0.17.0] – 2026-12-04
 
 ### Added

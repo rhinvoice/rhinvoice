@@ -306,6 +306,31 @@ section.river { padding-block: 8px 24px; }
 .card h3 { font-size: 19px; }
 .card p { color: var(--muted); font-size: 15px; }
 
+/* Users' own words under the cards they back up: one sits centred, more share a row. */
+.quotes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px 48px;
+  margin-top: 48px;
+}
+.quote {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  flex: 0 1 46ch;
+  text-align: center;
+}
+.quote::before {
+  content: "";
+  width: 32px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.quote blockquote { margin: 0; font-family: var(--display); font-size: 22px; line-height: 1.4; text-wrap: balance; }
+.quote figcaption { color: var(--muted); font-size: 14px; }
+
 /* ---------- Hero ----------------------------------------------------------- */
 
 .hero {

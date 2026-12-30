@@ -15,12 +15,17 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.6",
-    "astro": "7.3.8",
-    "marked": "^18.1.1",
-    "sharp": "^0.35.5"
+    "astro": "7.5.5",
+    "marked": "^18.4.5",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "typescript": "^6.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "css-select@6>domutils": "^4.1.0"
+    }
   }
 }

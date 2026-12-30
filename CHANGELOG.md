@@ -5,12 +5,6 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
-### Fixed
-- The paper preview in the editor and under *Settings → Print template* shows the footer as the
-  PDF prints it: three columns, company and contact on the left, at the same places and in the
-  same type. With *Bank details: All accounts* and a long bank line, its right column ran over
-  the edge of the page. PDFs do not change.
-
 ## [0.18.0] – 2026-12-08
 
 ### Added

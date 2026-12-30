@@ -4,6 +4,7 @@ import {
   ArchiveIcon,
   BanIcon,
   Building2Icon,
+  ChevronDownIcon,
   CircleOffIcon,
   CircleCheckIcon,
   CopyIcon,
@@ -15,6 +16,7 @@ import {
   ListIcon,
   PrinterIcon,
   RepeatIcon,
+  TruckIcon,
   Share2Icon,
   ThumbsDownIcon,
   ThumbsUpIcon,
@@ -60,6 +62,7 @@ import {
   useAddPayment,
   useAttachToNewDraft,
   useConvertQuote,
+  useCreateDeliveryNote,
   useCreateDocument,
   useDeleteDocument,
   useDocumentAction,
@@ -97,22 +100,38 @@ import { showUndoToast } from "@/features/shared/undo";
 import { useErrorMessage } from "@/features/shared/use-error-message";
 import { cn } from "@/lib/cn";
 import { todayIso } from "@/lib/dates";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { inProgramWindow } from "@/lib/program-window";
 import { canSharePdf, pdfFile, shareFile } from "@/lib/share";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { termsFor } from "@/features/shared/country-profile-model";
 
-const LIST_PATH = { invoice: "/invoices", cancellation: "/invoices", quote: "/quotes" } as const;
+// Delivery notes belong to the invoices, which list them in a view of their own (ADR 0049).
+const LIST_PATH = {
+  invoice: "/invoices",
+  cancellation: "/invoices",
+  delivery_note: "/invoices",
+  quote: "/quotes",
+} as const satisfies Record<DocumentDetail["type"], string>;
 const LIST_TITLE = {
   invoice: "nav.invoices",
   cancellation: "nav.invoices",
+  delivery_note: "nav.invoices",
   quote: "nav.quotes",
 } as const satisfies Record<DocumentDetail["type"], MessageKey>;
 
 function BackToList({ type }: { readonly type: DocumentDetail["type"] }) {
   const { t } = useI18n();
+  if (type === "delivery_note") {
+    return (
+      <BackLink
+        to="/invoices"
+        search={{ view: "delivery_notes" }}
+        label={t("documents.view.delivery_notes")}
+      />
+    );
+  }
   return <BackLink to={LIST_PATH[type]} label={t(LIST_TITLE[type])} />;
 }
 
@@ -150,9 +169,9 @@ function CompanyMissing() {
 
 function issuedToast(t: ReturnType<typeof useI18n>["t"], document: DocumentDetail): string {
   const number = document.number ?? "";
-  return document.type === "quote"
-    ? t("documents.sentToast", { number })
-    : t("documents.issuedToast", { number });
+  if (document.type === "quote") return t("documents.sentToast", { number });
+  if (document.type === "delivery_note") return t("documents.deliveryNoteIssuedToast", { number });
+  return t("documents.issuedToast", { number });
 }
 
 export function NewDocumentPage({
@@ -277,7 +296,8 @@ function DraftPage({ document, company }: PageProps) {
   const { t, locale } = useI18n();
   const update = useUpdateDocument(document.id);
   const issue = useDocumentAction("issue");
-  const type = document.type === "quote" ? "quote" : "invoice";
+  const type =
+    document.type === "quote" || document.type === "delivery_note" ? document.type : "invoice";
   return (
     <>
       <BackToList type={document.type} />
@@ -302,6 +322,7 @@ function DraftPage({ document, company }: PageProps) {
         isNew={false}
         autosave
         documentId={document.id}
+        sourceId={document.source?.id}
         defaultValues={documentToForm(document, locale)}
         onSave={(draft) => update.mutateAsync(draft)}
         onSaved={async (saved, shouldIssue) => {
@@ -389,7 +410,12 @@ function IssuedPage({ document, company }: PageProps) {
       <BackToList type={document.type} />
       <PageHeader
         title={documentTitle(t, document)}
-        description={`${document.recipient?.name ?? ""} · ${money(document.totals.total)}`}
+        description={
+          // A delivery note has no amount (ADR 0049).
+          document.type === "delivery_note"
+            ? (document.recipient?.name ?? "")
+            : `${document.recipient?.name ?? ""} · ${money(document.totals.total)}`
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {document.imported ? (
@@ -607,7 +633,7 @@ function IssuedPage({ document, company }: PageProps) {
   );
 }
 
-/** Link between an invoice, its cancellation and the quote it came from. */
+/** Link between an invoice, its cancellation, its delivery notes and the quote it came from. */
 function RelatedLinks({ document }: { readonly document: DocumentDetail }) {
   const { t } = useI18n();
   const links: [string, string][] = [];
@@ -625,13 +651,52 @@ function RelatedLinks({ document }: { readonly document: DocumentDetail }) {
   if (document.cancelled_by_id !== null) {
     links.push([document.cancelled_by_id, t("documents.openCancellation")]);
   }
-  return links.map(([target, label]) => (
-    <Button key={target} asChild variant="link">
-      <Link to="/documents/$documentId" params={{ documentId: target }}>
-        {label}
-      </Link>
-    </Button>
-  ));
+  return (
+    <>
+      {document.delivery_notes.length === 0 ? null : (
+        <DeliveryNotesMenu notes={document.delivery_notes} />
+      )}
+      {links.map(([target, label]) => (
+        <Button key={target} asChild variant="link">
+          <Link to="/documents/$documentId" params={{ documentId: target }}>
+            {label}
+          </Link>
+        </Button>
+      ))}
+    </>
+  );
+}
+
+/** The delivery notes of an invoice or a quote as one menu button (ADR 0049). */
+function DeliveryNotesMenu({ notes }: { readonly notes: DocumentDetail["delivery_notes"] }) {
+  const { t, locale } = useI18n();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <TruckIcon aria-hidden="true" />
+          {t("documents.deliveryNotes", { count: notes.length })}
+          <ChevronDownIcon aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56">
+        {notes.map((note) => (
+          <DropdownMenuItem key={note.id} asChild>
+            <Link to="/documents/$documentId" params={{ documentId: note.id }}>
+              <span className="font-medium tabular-nums">{note.number ?? t("status.draft")}</span>
+              <span className="ml-auto text-xs text-muted-foreground">
+                {note.status === "cancelled"
+                  ? t("status.cancelled")
+                  : note.issue_date === null
+                    ? ""
+                    : formatDate(note.issue_date, locale)}
+              </span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 type Confirmation = "delete" | "cancel" | null;
@@ -663,6 +728,8 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
   const open = (created: DocumentDetail) =>
     navigate({ to: "/documents/$documentId", params: { documentId: created.id } });
 
+  const deliver = useCreateDeliveryNote();
+  const [delivering, setDelivering] = useState(false);
   // Sent or accepted quotes become an invoice once (the server checks the same).
   const canConvert =
     document.type === "quote" &&
@@ -670,19 +737,33 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
     document.converted_to_id === null;
   // An imported invoice is its PDF: nothing can be built from its lines.
   const own = !document.imported;
+  // The server says what is left to deliver where delivery notes can be made (ADR 0049).
+  const canDeliver = own && document.to_deliver.length > 0;
+  // A delivery note is cancelled without a document of its own.
+  const deliveryNote = document.type === "delivery_note";
   // A write-off still counts in its year: it is taken back before a cancellation.
   const canCancel =
-    own &&
-    document.write_off === null &&
-    document.type === "invoice" &&
-    (document.status === "issued" ||
-      document.status === "partially_paid" ||
-      document.status === "paid");
-  const canDuplicate = own && document.type !== "cancellation";
+    (deliveryNote && document.status === "issued") ||
+    (own &&
+      document.write_off === null &&
+      document.type === "invoice" &&
+      (document.status === "issued" ||
+        document.status === "partially_paid" ||
+        document.status === "paid"));
+  // Delivery notes are made of their source, never copied.
+  const canDuplicate = own && document.type !== "cancellation" && !deliveryNote;
   const canRecur = own && document.type === "invoice";
   const canDelete = document.status === "draft";
   const closing = onWriteOff !== undefined || onRemoveWriteOff !== undefined;
-  if (!canConvert && !canCancel && !canDuplicate && !canDelete && !canRecur && !closing) {
+  if (
+    !canConvert &&
+    !canDeliver &&
+    !canCancel &&
+    !canDuplicate &&
+    !canDelete &&
+    !canRecur &&
+    !closing
+  ) {
     return null;
   }
 
@@ -713,6 +794,17 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
             >
               <FileOutputIcon aria-hidden="true" />
               {t("documents.convert")}
+            </DropdownMenuItem>
+          ) : null}
+          {canDeliver ? (
+            <DropdownMenuItem
+              disabled={action.busy}
+              onSelect={() => {
+                setDelivering(true);
+              }}
+            >
+              <TruckIcon aria-hidden="true" />
+              {t("documents.deliveryNote")}
             </DropdownMenuItem>
           ) : null}
           {canDuplicate ? (
@@ -763,7 +855,7 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
               }}
             >
               <BanIcon aria-hidden="true" />
-              {t("documents.cancel")}
+              {deliveryNote ? t("documents.deliveryNoteCancel") : t("documents.cancel")}
             </DropdownMenuItem>
           ) : null}
           {canDelete ? (
@@ -790,15 +882,23 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {asked === "cancel" ? t("documents.cancelTitle") : t("documents.deleteTitle")}
+              {asked === "delete"
+                ? t("documents.deleteTitle")
+                : deliveryNote
+                  ? t("documents.deliveryNoteCancelTitle")
+                  : t("documents.cancelTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {asked === "cancel"
-                ? t("documents.cancelDescription")
-                : t("documents.deleteDescription")}
+              {asked === "delete"
+                ? t("documents.deleteDescription")
+                : deliveryNote
+                  ? t("documents.deliveryNoteCancelDescription")
+                  : t("documents.cancelDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {asked === "cancel" ? <FirstOfYearHint kind="cancellation" on="" /> : null}
+          {asked === "cancel" && !deliveryNote ? (
+            <FirstOfYearHint kind="cancellation" on="" />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
@@ -807,7 +907,11 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
                 action.run(() =>
                   asked === "cancel"
                     ? cancel.mutateAsync(document.id).then(async (cancelled) => {
-                        toast.success(t("documents.cancelledToast"));
+                        toast.success(
+                          deliveryNote
+                            ? t("documents.deliveryNoteCancelledToast")
+                            : t("documents.cancelledToast"),
+                        );
                         if (cancelled.cancelled_by_id !== null) {
                           await navigate({
                             to: "/documents/$documentId",
@@ -817,12 +921,18 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
                       }, fail)
                     : remove.mutateAsync(document.id).then(async () => {
                         toast.success(t("documents.deletedToast"));
-                        await navigate({ to: LIST_PATH[document.type] });
+                        await (document.type === "delivery_note"
+                          ? navigate({ to: "/invoices", search: { view: "delivery_notes" } })
+                          : navigate({ to: LIST_PATH[document.type] }));
                       }, fail),
                 )
               }
             >
-              {asked === "cancel" ? t("documents.cancel") : t("common.delete")}
+              {asked === "delete"
+                ? t("common.delete")
+                : deliveryNote
+                  ? t("documents.deliveryNoteCancel")
+                  : t("documents.cancel")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -837,6 +947,19 @@ function MoreActions({ document, onWriteOff, onRemoveWriteOff }: MoreActionsProp
             const invoice = await convert.mutateAsync({ id: document.id, lineIds });
             toast.success(t("documents.convertedToast"));
             await open(invoice);
+          }}
+        />
+      ) : null}
+      {canDeliver ? (
+        <ConvertDialog
+          quote={document}
+          purpose="delivery_note"
+          open={delivering}
+          onOpenChange={setDelivering}
+          onConvert={async (lineIds) => {
+            const note = await deliver.mutateAsync({ id: document.id, lineIds });
+            toast.success(t("documents.deliveryNoteCreatedToast"));
+            await open(note);
           }}
         />
       ) : null}
@@ -871,9 +994,10 @@ function MailAction({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const eInvoicing = document.type === "invoice" || document.type === "cancellation";
   const eInvoice = useQuery({
     ...eInvoiceQuery(document.id),
-    enabled: document.type !== "quote" && !document.imported,
+    enabled: eInvoicing && !document.imported,
   });
   return (
     <>
@@ -891,7 +1015,7 @@ function MailAction({
         title={title}
         open={open}
         onOpenChange={setOpen}
-        xrechnung={document.type !== "quote" && eInvoice.data?.xrechnung_problems.length === 0}
+        xrechnung={eInvoicing && eInvoice.data?.xrechnung_problems.length === 0}
         warning={document.status === "cancelled" ? t("mail.cancelledWarning") : undefined}
       />
     </>

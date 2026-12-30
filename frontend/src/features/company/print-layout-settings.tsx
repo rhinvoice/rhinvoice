@@ -232,6 +232,15 @@ function PrintLayoutForm({ named, layouts, onSelect }: PrintLayoutFormProps) {
                   change({ position_numbers });
                 }}
               />
+              <SwitchRow
+                id="print-delivery-signature"
+                label={t("printLayout.deliverySignature")}
+                hint={t("printLayout.deliverySignatureHint")}
+                checked={layout.delivery_signature}
+                onChange={(delivery_signature) => {
+                  change({ delivery_signature });
+                }}
+              />
             </Card>
             <div data-area="info">
               <InfoBlockCard

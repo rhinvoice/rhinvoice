@@ -857,3 +857,42 @@ def test_a_department_stops_the_downgrade(
         RuntimeError, "a customer has a department: it needs version 0.18 or later"
     ):
         downgrade(database_url, "0031")
+
+
+# --- 0033: delivery notes (ADR 0049) -----------------------------------------------------------
+
+
+def test_delivery_notes_stop_the_downgrade(
+    database_url: str, engine: Engine, setup: tuple[DocumentHandlers, UUID, FixedClock]
+) -> None:
+    documents, customer, _ = setup
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO number_sequences"
+                " (kind, pattern, start_value, next_value, yearly_reset)"
+                " VALUES ('delivery_note', 'L{NNNN}', 1, 1, false)"
+            )
+        )
+    downgrade(database_url, "0032")
+    try:
+        with engine.connect() as connection:
+            columns = {
+                column["name"] for column in inspect(connection).get_columns("document_lines")
+            }
+            kinds = connection.execute(text("SELECT kind FROM number_sequences")).scalars().all()
+        assert {"delivers", "ordered"}.isdisjoint(columns)
+        assert "delivery_note" not in kinds
+    finally:
+        upgrade(database_url)
+    lines = (LineInput(kind=LineKind.ITEM, description="Stuhl", quantity="2", unit_price="80"),)
+    invoice = documents.issue(
+        documents.create(
+            DocumentType.INVOICE, DraftInput(customer_id=customer, lines=lines)
+        ).document.id
+    ).document
+    note = documents.create_delivery_note(invoice.id).document
+    stored = documents.get(note.id).document.content.lines[0]
+    assert (stored.delivers, stored.ordered) == (invoice.content.lines[0].id, Decimal(2))
+    with raises_exactly(RuntimeError, "delivery notes exist: they need version 0.19 or later"):
+        downgrade(database_url, "0032")

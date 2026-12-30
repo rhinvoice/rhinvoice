@@ -21,10 +21,12 @@ from rhinvoice.domain.catalog.unit import LineUnit
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.document.document import (
     DisplayStatus,
+    Document,
     DocumentEvent,
     DocumentStatus,
     DocumentType,
     EventKind,
+    OutstandingItem,
 )
 from rhinvoice.domain.document.lines import DiscountKind, InTotal, LineKind, PriceMode
 from rhinvoice.domain.numbering.sequence import SequenceKind
@@ -1257,3 +1259,155 @@ def test_documents_issued_before_own_rates_print_no_rate_notices(
     store.documents[issued.id] = replace(stored, document=older)
     view = handlers.get(issued.id)
     assert (view.rates, view.rate_notices) == ((), ())
+
+
+# --- Delivery notes (ADR 0049) ----------------------------------------------------
+
+
+def note_input(note: Document, *quantities: str) -> DraftInput:
+    """Send a delivery note back as the editor does, with new quantities for its positions."""
+    amounts = iter(quantities)
+    return draft_input(
+        lines=tuple(
+            LineInput(
+                kind=line.kind,
+                description=line.description,
+                quantity=next(amounts) if line.is_item else "1",
+                unit_id=line.unit_id,
+                delivers=line.delivers,
+                ordered=None if line.ordered is None else str(line.ordered),
+            )
+            for line in note.content.lines
+        )
+    )
+
+
+def issued_invoice(handlers: DocumentHandlers) -> Document:
+    lines = (HEADING, HOURS, FOOD)
+    return handlers.issue(
+        handlers.create(DocumentType.INVOICE, draft_input(lines=lines)).document.id
+    ).document
+
+
+def test_delivering_an_invoice_in_two_parts(
+    handlers: DocumentHandlers, store: Store, units: list[InMemoryUnitOfWork]
+) -> None:
+    invoice = issued_invoice(handlers)
+    _, hours, food = invoice.content.lines
+    source_view = handlers.get(invoice.id)
+    assert source_view.to_deliver == {hours.id: Decimal(10), food.id: Decimal(3)}
+    assert source_view.delivery_notes == ()
+    created = handlers.create_delivery_note(invoice.id)
+    note = created.document
+    assert note.type is DocumentType.DELIVERY_NOTE
+    assert note.source_id == invoice.id
+    assert created.source == invoice
+    assert created.to_deliver == {}
+    assert created.converted_vat is None
+    assert created.totals.total == Money(Decimal(0), Currency.CHF)
+    # The draft shows what would be left once it goes out: nothing, all of it goes.
+    assert created.outstanding == ()
+    first = handlers.update(note.id, note_input(note, "4", "3")).document
+    assert handlers.get(first.id).outstanding == (
+        OutstandingItem("Beratung", Decimal(6), LineUnit("HUR", "Std.")),
+    )
+    issued_note = handlers.issue(first.id).document
+    assert issued_note.number == "L20260001"
+    assert issued_note.content.due_date is None
+    # Issuing locks the invoice: two notes of it never count the same quantity.
+    assert invoice.id in units[-1].documents.locked
+    snapshot = issued_note.issued_snapshot
+    assert snapshot.bank_account is None
+    assert [item.quantity for item in snapshot.outstanding] == [Decimal(6)]
+    assert [item.unit for item in snapshot.outstanding] == [LineUnit("HUR", "Std.")]
+    assert store.documents[issued_note.id].index.total == Money(Decimal(0), Currency.CHF)
+    after = handlers.get(invoice.id)
+    assert after.to_deliver == {hours.id: Decimal(6), food.id: Decimal(0)}
+    assert [document.id for document in after.delivery_notes] == [issued_note.id]
+    rest = handlers.create_delivery_note(invoice.id).document
+    assert [(line.delivers, line.quantity) for line in rest.content.lines if line.is_item] == [
+        (hours.id, Decimal(6))
+    ]
+    rest_view = handlers.get(rest.id)
+    assert rest_view.source_notes == (handlers.get(issued_note.id).document,)
+    assert handlers.issue(rest.id).document.issued_snapshot.outstanding == ()
+    assert handlers.get(issued_note.id).outstanding == snapshot.outstanding
+
+
+def test_what_delivery_notes_refuse(handlers: DocumentHandlers) -> None:
+    draft_invoice = handlers.create(DocumentType.INVOICE, draft_input()).document
+    with raises_exactly(InvalidStateError, "a draft invoice has no delivery notes"):
+        handlers.create_delivery_note(draft_invoice.id)
+    with raises_exactly(NotFoundError, "document not found"):
+        handlers.create_delivery_note(new_id())
+    invoice = issued_invoice(handlers)
+    note = handlers.create_delivery_note(invoice.id).document
+    with raises_exactly(InvalidStateError, "delivery notes are made of an invoice or a quote"):
+        handlers.duplicate(note.id)
+    # The invoice was cancelled in between: its delivery note can no longer go out.
+    handlers.cancel(invoice.id)
+    with raises_exactly(InvalidStateError, "a cancelled invoice has no delivery notes"):
+        handlers.issue(note.id)
+
+
+def test_cancelling_a_delivery_note_needs_no_document(
+    handlers: DocumentHandlers, store: Store, units: list[InMemoryUnitOfWork]
+) -> None:
+    invoice = issued_invoice(handlers)
+    note = handlers.issue(handlers.create_delivery_note(invoice.id).document.id).document
+    count = len(store.documents)
+    view = handlers.cancel(note.id)
+    assert view.document.status is DocumentStatus.CANCELLED
+    assert units[-1].documents.locked == [note.id, invoice.id]
+    assert len(store.documents) == count
+    # Cancelled, it delivered nothing: everything is left again.
+    assert handlers.get(invoice.id).to_deliver == {
+        line.id: line.quantity for line in invoice.content.lines if line.is_item
+    }
+
+
+def test_a_delivery_note_states_no_tax(handlers: DocumentHandlers, store: Store) -> None:
+    invoice = issued_invoice(handlers)
+    note = handlers.create_delivery_note(invoice.id).document
+    # An Austrian business without a VAT number: an invoice would export and say so.
+    customer = store.customers[CUSTOMER]
+    store.customers[CUSTOMER] = replace(
+        customer,
+        address=replace(
+            customer.address, postal_code="6850", city="Dornbirn", country=CountryCode("AT")
+        ),
+    )
+    other = handlers.preview(DocumentType.INVOICE, draft_input(lines=(HOURS,)))
+    assert other.customer_vat_missing
+    assert other.view.notice != ""
+    preview = handlers.preview(
+        DocumentType.DELIVERY_NOTE, note_input(note, "1", "3"), source_id=invoice.id
+    )
+    assert not preview.customer_vat_missing
+    assert preview.view.notice == ""
+
+
+def test_the_preview_of_a_delivery_note(handlers: DocumentHandlers) -> None:
+    invoice = issued_invoice(handlers)
+    note = handlers.create_delivery_note(invoice.id).document
+    preview = handlers.preview(
+        DocumentType.DELIVERY_NOTE, note_input(note, "1", "3"), source_id=invoice.id
+    )
+    assert preview.view.source == invoice
+    assert preview.view.outstanding == (
+        OutstandingItem("Beratung", Decimal(9), LineUnit("HUR", "Std.")),
+    )
+    assert preview.issue_blockers == ()
+    # A forged position previews without what is left: issuing says what is wrong.
+    forged = replace(
+        note_input(note, "1", "3"),
+        lines=(LineInput(kind=LineKind.ITEM, description="X", delivers=new_id(), ordered="1"),),
+    )
+    assert (
+        handlers.preview(DocumentType.DELIVERY_NOTE, forged, source_id=invoice.id).view.outstanding
+        == ()
+    )
+    with raises_exactly(NotFoundError, "document not found"):
+        handlers.preview(DocumentType.DELIVERY_NOTE, note_input(note, "1", "3"), source_id=new_id())
+    with raises_exactly(ValidationError, "delivery notes, and only they, name their source"):
+        handlers.preview(DocumentType.DELIVERY_NOTE, note_input(note, "1", "3"))

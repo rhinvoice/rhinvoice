@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from rhinvoice.domain.catalog.unit import LineUnit
 from rhinvoice.domain.company.bank_account import BankAccount
 from rhinvoice.domain.company.company import Company
 from rhinvoice.domain.company.print_layout import (
@@ -25,7 +26,12 @@ from rhinvoice.domain.company.print_layout import (
 )
 from rhinvoice.domain.customer.customer import Customer, CustomerKind
 from rhinvoice.domain.document.calculation import LineAmount, TaxGroup, Totals
-from rhinvoice.domain.document.document import FieldValue, IssuedLogo, IssueSnapshot
+from rhinvoice.domain.document.document import (
+    FieldValue,
+    IssuedLogo,
+    IssueSnapshot,
+    OutstandingItem,
+)
 from rhinvoice.domain.document.lines import (
     Discount,
     DiscountKind,
@@ -245,6 +251,16 @@ def snapshot_to_json(snapshot: IssueSnapshot) -> Json:
             }
             for rate in snapshot.rates
         ],
+        "outstanding": [
+            {
+                "description": item.description,
+                "quantity": str(item.quantity),
+                "unit": None
+                if item.unit is None
+                else {"code": item.unit.code, "label": item.unit.label},
+            }
+            for item in snapshot.outstanding
+        ],
     }
 
 
@@ -278,6 +294,17 @@ def snapshot_from_json(data: Json) -> IssueSnapshot:
             )
             for rate in data.get("rates", [])
         ),
+        # Only delivery notes have something outstanding (ADR 0049); none before 0.19.
+        outstanding=tuple(
+            OutstandingItem(
+                description=item["description"],
+                quantity=Decimal(item["quantity"]),
+                unit=None
+                if item["unit"] is None
+                else LineUnit(item["unit"]["code"], item["unit"]["label"]),
+            )
+            for item in data.get("outstanding", [])
+        ),
     )
 
 
@@ -292,6 +319,7 @@ def layout_to_json(layout: PrintLayout) -> Json:
         "position_numbers": layout.position_numbers,
         "footer_accounts": layout.footer_accounts.value,
         "e_invoice": layout.e_invoice,
+        "delivery_signature": layout.delivery_signature,
         "info_block": info_block_to_json(layout.info_block),
     }
 
@@ -348,6 +376,7 @@ def layout_from_json(data: Json) -> PrintLayout:
         position_numbers=data.get("position_numbers", default.position_numbers),
         footer_accounts=FooterAccounts(data.get("footer_accounts", default.footer_accounts)),
         e_invoice=data.get("e_invoice", default.e_invoice),
+        delivery_signature=data.get("delivery_signature", default.delivery_signature),
         info_block=info_block_from_json(data.get("info_block")),
     )
 

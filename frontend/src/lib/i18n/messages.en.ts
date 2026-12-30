@@ -236,13 +236,22 @@ export const en: Catalog<MessageKey> = {
   "error.bank_account_currency": "The bank account is in a different currency than the document.",
   "error.holder_address_missing":
     "A third party's account needs the address of the account holder.",
-  "error.no_positions": "The document needs at least one line with an amount.",
+  "error.no_positions": "The document needs at least one line.",
   "error.text_line_in_total": "A text line has no amount and always counts.",
   "error.alternative_target_missing": "Choose the line the alternative replaces.",
   "error.alternative_target_invalid": "An alternative replaces another line that is in the total.",
   "error.in_total_quotes_only": "Only quotes have optional and alternative lines.",
-  "error.line_not_in_document": "This line does not belong to the quote.",
+  "error.line_not_in_document": "This line does not belong to the source document.",
   "error.no_positions_chosen": "Choose at least one line.",
+  "error.delivery_quantities":
+    "A delivery note needs at least one line with a quantity above 0 and no negative quantities.",
+  "error.delivery_note_source":
+    "No delivery note can be made of this document: delivery notes come from issued invoices and from open or accepted quotes.",
+  "error.delivery_note_customer":
+    "A delivery note always goes to the customer of its source document.",
+  "error.delivery_note_copy": "Delivery notes are made only from an invoice or a quote.",
+  "error.delivers_delivery_notes_only":
+    "Only delivery notes deliver the lines of another document.",
   "error.non_positive_total":
     "The total of an invoice must be greater than zero. Credits are created by cancelling.",
   "error.due_before_issue": "The due date is before the date.",
@@ -716,6 +725,7 @@ export const en: Catalog<MessageKey> = {
   "numbering.kind.invoice": "Invoices",
   "numbering.kind.quote": "Quotes",
   "numbering.kind.cancellation": "Cancellations",
+  "numbering.kind.delivery_note": "Delivery notes",
   "numbering.kind.customer": "Customers",
   "numbering.kind.article": "Articles",
   "numbering.pattern": "Pattern",
@@ -817,6 +827,7 @@ export const en: Catalog<MessageKey> = {
   "documentType.invoice": "Invoice",
   "documentType.quote": "Quote",
   "documentType.cancellation": "Cancellation invoice",
+  "documentType.delivery_note": "Delivery note",
 
   "status.draft": "Draft",
   "status.sent": "Open",
@@ -881,6 +892,7 @@ export const en: Catalog<MessageKey> = {
   "documents.view.accepted": "Accepted",
   "documents.view.declined": "Declined",
   "documents.view.expired": "Expired",
+  "documents.view.delivery_notes": "Delivery notes",
   "documents.noResults": "No documents for this filter.",
   "documents.resetFilter": "Reset filter",
   "documents.emptyInvoices": "No invoices yet",
@@ -980,6 +992,7 @@ export const en: Catalog<MessageKey> = {
   "recurring.servicePeriodByPlan":
     "The plan enters the service period itself when “Fill in the service period” is switched on above.",
   "documents.sectionMoreHint": "Subject, currency, language, discount",
+  "documents.sectionMoreHintDeliveryNote": "Subject, language",
   "documents.sectionTexts": "Texts",
   "documents.sectionTextsHint": "Intro, payment terms, closing",
   "documents.filters": "Filters",
@@ -1158,6 +1171,8 @@ export const en: Catalog<MessageKey> = {
   "documents.firstOfYear.quote": "First quote of {period}. It gets the number {number}.",
   "documents.firstOfYear.cancellation":
     "First cancellation invoice of {period}. It gets the number {number}.",
+  "documents.firstOfYear.delivery_note":
+    "First delivery note of {period}. It gets the number {number}.",
   "documents.firstOfYear.calendarYear": "{year}",
   "documents.firstOfYear.fiscalYear": "the fiscal year {year}",
   "documents.issuedToast": "Invoice {number} issued.",
@@ -1194,6 +1209,29 @@ export const en: Catalog<MessageKey> = {
   "documents.openSource": "Open source document",
   "documents.openInvoice": "Open invoice draft",
   "documents.openConvertedInvoice": "Open invoice",
+  "documents.deliveryNote": "Create delivery note …",
+  "documents.deliveryNoteTitle": "Items for the delivery note",
+  "documents.deliveryNoteDescription":
+    "Ticked is what is still to deliver. Text lines always come along, prices never.",
+  "documents.deliveryNoteLeft": "{left} of {ordered} open",
+  "documents.deliveryNoteDelivered": "Delivered",
+  "documents.deliveryNoteSubmit": "Create delivery note",
+  "documents.deliveryNoteCreatedToast": "Delivery note draft created.",
+  "documents.deliveryNoteIssue": "Create",
+  "documents.deliveryNoteIssueTitle": "Create the delivery note?",
+  "documents.deliveryNoteIssueDescription":
+    "The delivery note gets its number and cannot be changed afterwards. A wrong delivery note can be cancelled.",
+  "documents.deliveryNoteIssuedToast": "Delivery note {number} created.",
+  "documents.deliveryNoteCancel": "Cancel delivery note",
+  "documents.deliveryNoteCancelTitle": "Cancel the delivery note?",
+  "documents.deliveryNoteCancelDescription":
+    "The delivery note keeps its number but no longer counts as delivered. This cannot be undone.",
+  "documents.deliveryNoteCancelledToast": "Delivery note cancelled.",
+  "documents.deliveryNotes": { one: "{count} delivery note", other: "{count} delivery notes" },
+  "documents.ordered": "Ordered: {quantity}",
+  "documents.outstanding": "To follow in a separate delivery",
+  "documents.deliveryDate": "Delivery date",
+  "documents.deliveryNoteFor": "For {number}",
   "documents.history": "History",
 
   "documents.customerVatMissing":
@@ -1669,6 +1707,9 @@ export const en: Catalog<MessageKey> = {
   "printLayout.contactHint": "Phone, email and website below the address at the top right.",
   "printLayout.positionNumbers": "Position numbers",
   "printLayout.positionNumbersHint": "The “Pos.” column of the table.",
+  "printLayout.deliverySignature": "Signature line on delivery notes",
+  "printLayout.deliverySignatureHint":
+    "Date and “Goods received (signature)” at the bottom of the delivery note.",
   "printLayout.footer": "Footer",
   "printLayout.footerAccounts": "Bank details",
   "printLayout.footerAccounts.all": "All accounts",
@@ -1989,6 +2030,7 @@ export const en: Catalog<MessageKey> = {
   "mail.kind.invoice": "Invoice",
   "mail.kind.quote": "Quote",
   "mail.kind.cancellation": "Credit note",
+  "mail.kind.delivery_note": "Delivery note",
   "mail.kind.reminder_1": "Payment reminder",
   "mail.kind.reminder_2": "Second reminder",
   "mail.kind.reminder_3": "Final reminder",

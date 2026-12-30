@@ -439,6 +439,7 @@ def test_print_layouts(engine: Engine) -> None:
         position_numbers=False,
         footer_accounts=FooterAccounts.ALL,
         e_invoice=False,
+        delivery_signature=False,
         info_block=(
             InfoEntry("custom-0a1b2c3d", label="Objekt"),
             *(

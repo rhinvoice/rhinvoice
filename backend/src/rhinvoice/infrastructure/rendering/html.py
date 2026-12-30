@@ -159,6 +159,22 @@ class PrintLine:
 
 
 @dataclass(frozen=True, slots=True)
+class DeliveryLine:
+    """A line of a delivery note: what goes out, and what of it was ordered (ADR 0049)."""
+
+    kind: str
+    """"item" or "text"."""
+    position: str
+    description: str
+    details: str
+    quantity: str
+    ordered: str
+    """The quantity in the source; "" for text lines and positions added to the note."""
+    line_id: str
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
 class TotalRow:
     label: str
     value: str
@@ -189,7 +205,11 @@ class JinjaDocumentRenderer:
         )
 
     def html(self, model: PrintModel) -> str:
-        template = self._environment.get_template("document.html.j2")
+        # A delivery note has a template of its own: themes that copied the document's
+        # template before there were delivery notes keep printing them right (ADR 0049).
+        delivery = model.view.document.type is DocumentType.DELIVERY_NOTE
+        name = "delivery_note.html.j2" if delivery else "document.html.j2"
+        template = self._environment.get_template(name)
         return template.render(**_context(model), fonts=_fonts(model.layout.font))
 
     def reminder_html(self, reminder: ReminderPrint) -> str:
@@ -261,15 +281,26 @@ def _context(model: PrintModel) -> dict[str, object]:
         "show_sender_line": layout.sender_line,
         "head_contact": _contact_lines(company) if layout.contact else [],
         "position_numbers": layout.position_numbers,
+        "delivery_signature": layout.delivery_signature,
         "title": title,
         "number": document.number or "",
         "draft": model.is_draft or model.sample,
         "draft_label": labels["sample"] if model.sample else labels["draft"],
+        "void": model.is_void,
         "logo": _logo(model),
         "company": company.name,
         "sender_line": SEPARATOR.join([company.name, *_company_lines(company.address)]),
         "company_lines": _company_lines(company.address),
-        "recipient": [] if recipient is None else _recipient_lines(recipient, company, language),
+        "recipient": (
+            []
+            if recipient is None
+            else _recipient_lines(
+                recipient,
+                company,
+                language,
+                delivery=document.type is DocumentType.DELIVERY_NOTE,
+            )
+        ),
         **_meta(model, setting),
         "subject": content.subject,
         "cancels": (
@@ -301,6 +332,60 @@ def _context(model: PrintModel) -> dict[str, object]:
         "footer": _footer(model, language),
         "footer_boxes": _footer_boxes(_footer(model, language)),
         **_payment_codes(model, title),
+        **_delivery(model, setting),
+    }
+
+
+def _delivery(model: PrintModel, setting: _Setting) -> dict[str, object]:
+    """Collect what a delivery note prints in place of prices and totals (ADR 0049).
+
+    Its source, its lines with the ordered quantities while anything is still to deliver, and
+    what is to follow. Empty for every other document.
+    """
+    view = model.view
+    document = view.document
+    if document.type is not DocumentType.DELIVERY_NOTE:
+        return {"delivers": "", "delivery_lines": [], "show_ordered": False, "outstanding": []}
+    labels = setting.labels
+    source = view.source
+    delivers = ""
+    if source is not None and source.number is not None:
+        label = labels[
+            "delivers_quote" if source.type is DocumentType.QUOTE else "delivers_invoice"
+        ]
+        issued = source.content.issue_date
+        delivers = label.format(
+            number=source.number, date="" if issued is None else day(issued, setting.locale)
+        )
+    outstanding = view.outstanding
+    content = document.content
+    printed = [line for line in content.lines if line.is_item]
+    positions = {line.id: number for number, line in enumerate(printed, start=1)}
+    lines = [
+        DeliveryLine(
+            kind=line.kind.value,
+            position=str(positions[line.id]) if line.is_item else "",
+            description=line.description,
+            details=line.details,
+            quantity=_quantity(line, view.unit_of(line), setting) if line.is_item else "",
+            ordered=(
+                ""
+                if line.ordered is None
+                else _amount_of(line.ordered, view.unit_of(line), setting)
+            ),
+            line_id=str(line.id),
+            index=index,
+        )
+        for index, line in enumerate(content.lines)
+    ]
+    return {
+        "delivers": delivers,
+        "delivery_lines": lines,
+        "show_ordered": bool(outstanding),
+        "outstanding": [
+            f"{_amount_of(item.quantity, item.unit, setting)} {item.description}"
+            for item in outstanding
+        ],
     }
 
 
@@ -399,6 +484,7 @@ def _number_row(model: PrintModel, setting: _Setting) -> list[tuple[str, str]]:
         DocumentType.INVOICE: labels["number_invoice"],
         DocumentType.QUOTE: labels["number_quote"],
         DocumentType.CANCELLATION: labels["number_cancellation"],
+        DocumentType.DELIVERY_NOTE: labels["number_delivery_note"],
     }[document.type]
     return [(number_label, document.number or labels["number_pending"])]
 
@@ -414,7 +500,7 @@ def _date_row(model: PrintModel, setting: _Setting) -> list[tuple[str, str]]:
 
 def _due_row(model: PrintModel, setting: _Setting) -> list[tuple[str, str]]:
     kind = model.view.document.type
-    if model.due_date is None or kind is DocumentType.CANCELLATION:
+    if model.due_date is None or kind in {DocumentType.CANCELLATION, DocumentType.DELIVERY_NOTE}:
         return []
     labels = setting.labels
     due = labels["due_quote"] if kind is DocumentType.QUOTE else labels["due_invoice"]
@@ -425,7 +511,7 @@ def _service_row(model: PrintModel, setting: _Setting) -> list[tuple[str, str]]:
     document = model.view.document
     content = document.content
     service = _service(content.service_from, content.service_to, setting)
-    if not service and document.type is not DocumentType.QUOTE:
+    if not service and document.type in {DocumentType.INVOICE, DocumentType.CANCELLATION}:
         # The date of supply is mandatory in DE and AT (§ 14 Abs. 4 Nr. 6 UStG,
         # § 11 Abs. 1 Z 3 lit. d UStG AT); without a period the supply took place on
         # the date of the invoice, which a cancellation repeats.
@@ -525,8 +611,13 @@ def _lines(model: PrintModel, setting: _Setting) -> list[PrintLine]:
 
 
 def _quantity(line: DocumentLine, unit: LineUnit | None, setting: _Setting) -> str:
-    quantity = number(line.quantity, setting.locale)
-    return quantity if unit is None else f"{quantity}{NO_BREAK_SPACE}{unit.label}"
+    return _amount_of(line.quantity, unit, setting)
+
+
+def _amount_of(quantity: Decimal, unit: LineUnit | None, setting: _Setting) -> str:
+    """Write a quantity with its unit."""
+    printed = number(quantity, setting.locale)
+    return printed if unit is None else f"{printed}{NO_BREAK_SPACE}{unit.label}"
 
 
 def _pass_through(model: PrintModel, setting: _Setting) -> list[TotalRow]:
@@ -722,8 +813,15 @@ def _company_lines(address: Address) -> list[str]:
     return [line for line in lines if line]
 
 
-def _recipient_lines(customer: Customer, company: Company, language: Language) -> list[str]:
-    address = customer.address
+def _recipient_lines(
+    customer: Customer, company: Company, language: Language, *, delivery: bool = False
+) -> list[str]:
+    """Write the address window; a delivery note goes to the delivery address, if any."""
+    address = (
+        customer.delivery_address
+        if delivery and customer.delivery_address is not None
+        else customer.address
+    )
     attention = (
         f"{LABELS[language]['attention']} {customer.contact_person}"
         if customer.contact_person

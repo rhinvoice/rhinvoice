@@ -9,6 +9,21 @@ export function hasOptions(lines: readonly QuoteLine[]): boolean {
   return lines.some((line) => line.in_total !== "yes");
 }
 
+type ToDeliver = DocumentDetail["to_deliver"];
+
+/** What is left to deliver of each item of a source, by the id of its line (ADR 0049). */
+export function leftToDeliver(toDeliver: ToDeliver): ReadonlyMap<string, string> {
+  return new Map(toDeliver.map((entry) => [entry.line_id, entry.quantity]));
+}
+
+/**
+ * The items ticked when the delivery note dialog opens: those the server says still follow,
+ * so neither an alternative that was not taken nor an untouched option.
+ */
+export function initialDelivery(toDeliver: ToDeliver): string[] {
+  return toDeliver.filter((entry) => entry.follows).map((entry) => entry.line_id);
+}
+
 /** The items ticked when the conversion dialog opens: those in the total. */
 export function initialChoice(lines: readonly QuoteLine[]): string[] {
   return lines

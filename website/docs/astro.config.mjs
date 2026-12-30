@@ -110,6 +110,7 @@ export default defineConfig({
         page("countries/more-countries", ["More countries", "Weitere Länder", "Autres pays", "Altri paesi"]),
         group(["Invoices", "Rechnungen", "Factures", "Fatture"], [
           page("invoices/quotes", ["Quotes", "Angebote", "Offres", "Offerte"]),
+          page("invoices/delivery-notes", ["Delivery notes", "Lieferscheine", "Bulletins de livraison", "Bollettini di consegna"]),
           page("invoices/issue-and-cancel", ["Issuing and cancelling", "Ausstellen und Storno", "Émettre et annuler", "Emettere e stornare"]),
           page("invoices/payments-and-reminders", ["Payments and reminders", "Zahlungen und Mahnungen", "Paiements et rappels", "Pagamenti e solleciti"]),
           page("invoices/write-off", ["Writing off invoices", "Rechnungen abschreiben", "Passer des factures en perte", "Stralciare fatture"]),

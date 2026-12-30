@@ -720,3 +720,129 @@ def test_documents_are_paid_to_the_chosen_account(
     # The issued invoice names the account frozen with it.
     frozen = user_client.get(f"/api/documents/{issued['id']}").json()
     assert frozen["bank_account_id"] == account["id"]
+
+
+def note_body(customer_id: str, note: Json, *quantities: str) -> Json:
+    """Send a delivery note back as the editor does, with new quantities for its positions."""
+    amounts = iter(quantities)
+    lines = [
+        {
+            "kind": line["kind"],
+            "description": line["description"],
+            "quantity": next(amounts) if line["kind"] == "item" else "1",
+            "unit_id": line["unit_id"],
+            "delivers": line["delivers"],
+            "ordered": line["ordered"],
+        }
+        for line in note["lines"]
+    ]
+    return {"customer_id": customer_id, "lines": lines}
+
+
+def test_delivery_notes(user_client: TestClient, customer_id: str) -> None:
+    invoice = create(user_client, customer_id)
+    path = f"/api/documents/{invoice['id']}"
+    refused = user_client.post(f"{path}/delivery-notes")
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "delivery_note_source"
+    issued = post(user_client, f"{path}/issue")
+    hours, _, coffee = issued["lines"]
+    assert issued["to_deliver"] == [
+        {"line_id": hours["id"], "quantity": "10", "follows": True},
+        {"line_id": coffee["id"], "quantity": "3", "follows": True},
+    ]
+    note = post(user_client, f"{path}/delivery-notes", {"line_ids": [hours["id"]]}, status=201)
+    assert note["type"] == "delivery_note"
+    assert note["source"] == {
+        "id": invoice["id"],
+        "type": "invoice",
+        "status": "issued",
+        "number": issued["number"],
+        "issue_date": issued["issue_date"],
+    }
+    assert [(line["delivers"], line["ordered"]) for line in note["lines"]] == [
+        (hours["id"], "10"),
+        (None, None),
+    ]
+    assert note["lines"][0]["unit_price"] == "0.00"
+    assert note["totals"]["total"] == "0.00"
+
+    body = note_body(customer_id, note, "4")
+    preview = post(
+        user_client,
+        "/api/documents/preview",
+        {**body, "type": "delivery_note", "source_id": invoice["id"]},
+    )
+    assert preview["totals"]["total"] == "0.00"
+    page = user_client.post(
+        "/api/documents/render", json={**body, "type": "delivery_note", "source_id": invoice["id"]}
+    )
+    assert page.status_code == 200, page.text
+    assert "<h1>Lieferschein</h1>" in page.text
+    assert f"Zur Rechnung {issued['number']} vom" in page.text
+    assert "Bestellt" in page.text
+    assert "Folgt mit separater Lieferung" in page.text
+    assert "6\u00a0Std. Beratung" in page.text
+    assert "Ware erhalten (Unterschrift)" in page.text
+    updated = user_client.put(f"/api/documents/{note['id']}", json=body)
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["outstanding"] == [
+        {"description": "Beratung", "quantity": "6", "unit_label": "Std."},
+        {"description": "Kaffee", "quantity": "3", "unit_label": "Stk."},
+    ]
+    done = post(user_client, f"/api/documents/{note['id']}/issue")
+    assert done["status"] == "issued"
+    assert done["number"] == "L20260001"
+    assert done["due_date"] is None
+    assert done["display_status"] == "issued"
+
+    source = user_client.get(path).json()
+    assert [linked["number"] for linked in source["delivery_notes"]] == ["L20260001"]
+    assert source["to_deliver"] == [
+        {"line_id": hours["id"], "quantity": "6", "follows": True},
+        {"line_id": coffee["id"], "quantity": "3", "follows": True},
+    ]
+    invoices = user_client.get("/api/documents", params={"type": ["invoice"]}).json()
+    assert invoices["items"][0]["delivery_notes"] == 1
+    assert invoices["totals"][0]["count"] == 1
+    notes = user_client.get(
+        "/api/documents", params={"type": ["delivery_note"], "source_id": invoice["id"]}
+    ).json()
+    assert [(item["number"], item["source_number"]) for item in notes["items"]] == [
+        ("L20260001", issued["number"])
+    ]
+    assert notes["totals"] == []
+    assert notes["status_counts"] == []
+    issued_page = user_client.get(f"/api/documents/{note['id']}/html")
+    assert "Folgt mit separater Lieferung" in issued_page.text
+
+
+def test_cancelling_a_delivery_note(
+    user_client: TestClient, customer_id: str, app: FastAPI, container: Container
+) -> None:
+    invoice = create(user_client, customer_id)
+    path = f"/api/documents/{invoice['id']}"
+    post(user_client, f"{path}/issue")
+    note = post(user_client, f"{path}/delivery-notes", status=201)
+    done = post(user_client, f"/api/documents/{note['id']}/issue")
+    # Issued while the PDF service was down: cancelling archives the original first.
+    assert not done["has_pdf"]
+    fake = FakePdf()
+    app.state.container = replace(
+        container, printing=replace(container.printing, pdf_renderer=fake)
+    )
+    cancelled = post(user_client, f"/api/documents/{note['id']}/cancel")
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["has_pdf"]
+    assert fake.calls == 1
+    # From then on every copy is stamped, rendered anew and never cached.
+    stamped = user_client.get(f"/api/documents/{note['id']}/pdf")
+    assert stamped.content == f"%PDF-{done['number']} 2".encode()
+    assert stamped.headers["cache-control"] == "no-store"
+    assert "etag" not in stamped.headers
+    assert '<div class="watermark void"><span>Storniert</span></div>' in (
+        user_client.get(f"/api/documents/{note['id']}/html").text
+    )
+    assert user_client.get(path).json()["to_deliver"][0]["quantity"] == "10"
+    counted = user_client.get("/api/documents", params={"type": ["invoice"]}).json()
+    assert counted["items"][0]["delivery_notes"] == 0

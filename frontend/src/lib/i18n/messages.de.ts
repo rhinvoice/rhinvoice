@@ -252,14 +252,23 @@ export const de = {
     "Dieses Bankkonto gibt es nicht mehr. Bitte wählen Sie ein anderes.",
   "error.bank_account_currency": "Das Bankkonto ist in einer anderen Währung als das Dokument.",
   "error.holder_address_missing": "Ein Konto eines Dritten braucht die Adresse des Kontoinhabers.",
-  "error.no_positions": "Das Dokument braucht mindestens eine Position mit Betrag.",
+  "error.no_positions": "Das Dokument braucht mindestens eine Position.",
   "error.text_line_in_total": "Eine Textzeile hat keinen Betrag und zählt immer.",
   "error.alternative_target_missing": "Wählen Sie die Position, die die Alternative ersetzt.",
   "error.alternative_target_invalid":
     "Eine Alternative ersetzt eine andere Position, die im Total ist.",
   "error.in_total_quotes_only": "Optionale und alternative Positionen gibt es nur in Angeboten.",
-  "error.line_not_in_document": "Diese Position gehört nicht zum Angebot.",
+  "error.line_not_in_document": "Diese Position gehört nicht zum Ursprungsdokument.",
   "error.no_positions_chosen": "Wählen Sie mindestens eine Position.",
+  "error.delivery_quantities":
+    "Ein Lieferschein braucht mindestens eine Position mit einer Menge über 0 und keine negativen Mengen.",
+  "error.delivery_note_source":
+    "Aus diesem Dokument lässt sich kein Lieferschein erstellen: Lieferscheine entstehen nur aus ausgestellten Rechnungen und aus offenen oder angenommenen Angeboten.",
+  "error.delivery_note_customer":
+    "Ein Lieferschein geht immer an den Kunden seines Ursprungsdokuments.",
+  "error.delivery_note_copy": "Lieferscheine entstehen nur aus einer Rechnung oder einem Angebot.",
+  "error.delivers_delivery_notes_only":
+    "Nur Lieferscheine liefern Positionen eines anderen Dokuments.",
   "error.non_positive_total":
     "Das Total einer Rechnung muss größer als null sein. Gutschriften entstehen durch Stornieren.",
   "error.due_before_issue": "Das Fälligkeitsdatum liegt vor dem Datum.",
@@ -752,6 +761,7 @@ export const de = {
   "numbering.kind.invoice": "Rechnungen",
   "numbering.kind.quote": "Angebote",
   "numbering.kind.cancellation": "Stornorechnungen",
+  "numbering.kind.delivery_note": "Lieferscheine",
   "numbering.kind.customer": "Kunden",
   "numbering.kind.article": "Artikel",
   "numbering.pattern": "Muster",
@@ -858,6 +868,7 @@ export const de = {
   "documentType.invoice": "Rechnung",
   "documentType.quote": "Angebot",
   "documentType.cancellation": "Stornorechnung",
+  "documentType.delivery_note": "Lieferschein",
 
   "status.draft": "Entwurf",
   "status.sent": "Offen",
@@ -922,6 +933,7 @@ export const de = {
   "documents.view.accepted": "Angenommen",
   "documents.view.declined": "Abgelehnt",
   "documents.view.expired": "Abgelaufen",
+  "documents.view.delivery_notes": "Lieferscheine",
   "documents.noResults": "Keine Dokumente für diesen Filter.",
   "documents.resetFilter": "Filter zurücksetzen",
   "documents.emptyInvoices": "Noch keine Rechnungen",
@@ -1025,6 +1037,7 @@ export const de = {
   "recurring.servicePeriodByPlan":
     "Den Leistungszeitraum trägt der Plan selbst ein, wenn oben «Leistungszeitraum eintragen» eingeschaltet ist.",
   "documents.sectionMoreHint": "Betreff, Währung, Sprache, Rabatt",
+  "documents.sectionMoreHintDeliveryNote": "Betreff, Sprache",
   "documents.sectionTexts": "Texte",
   "documents.sectionTextsHint": "Einleitung, Zahlungsbedingungen, Schluss",
   "documents.filters": "Filter",
@@ -1206,6 +1219,8 @@ export const de = {
   "documents.firstOfYear.quote": "Erstes Angebot im {period}. Es erhält die Nummer {number}.",
   "documents.firstOfYear.cancellation":
     "Erste Stornorechnung im {period}. Sie erhält die Nummer {number}.",
+  "documents.firstOfYear.delivery_note":
+    "Erster Lieferschein im {period}. Er erhält die Nummer {number}.",
   "documents.firstOfYear.calendarYear": "Jahr {year}",
   "documents.firstOfYear.fiscalYear": "Geschäftsjahr {year}",
   "documents.issuedToast": "Rechnung {number} ausgestellt.",
@@ -1242,6 +1257,29 @@ export const de = {
   "documents.openSource": "Ursprungsdokument öffnen",
   "documents.openInvoice": "Rechnungsentwurf öffnen",
   "documents.openConvertedInvoice": "Rechnung öffnen",
+  "documents.deliveryNote": "Lieferschein erstellen …",
+  "documents.deliveryNoteTitle": "Positionen für den Lieferschein",
+  "documents.deliveryNoteDescription":
+    "Angehakt ist, was noch zu liefern ist. Textzeilen kommen immer mit, Preise nie.",
+  "documents.deliveryNoteLeft": "{left} von {ordered} offen",
+  "documents.deliveryNoteDelivered": "Geliefert",
+  "documents.deliveryNoteSubmit": "Lieferschein erstellen",
+  "documents.deliveryNoteCreatedToast": "Lieferschein-Entwurf erstellt.",
+  "documents.deliveryNoteIssue": "Erstellen",
+  "documents.deliveryNoteIssueTitle": "Lieferschein erstellen?",
+  "documents.deliveryNoteIssueDescription":
+    "Der Lieferschein erhält seine Nummer und kann danach nicht mehr geändert werden. Ein falscher Lieferschein lässt sich stornieren.",
+  "documents.deliveryNoteIssuedToast": "Lieferschein {number} erstellt.",
+  "documents.deliveryNoteCancel": "Lieferschein stornieren",
+  "documents.deliveryNoteCancelTitle": "Lieferschein stornieren?",
+  "documents.deliveryNoteCancelDescription":
+    "Der Lieferschein bleibt mit seiner Nummer erhalten, zählt aber nicht mehr als geliefert. Das lässt sich nicht rückgängig machen.",
+  "documents.deliveryNoteCancelledToast": "Lieferschein storniert.",
+  "documents.deliveryNotes": { one: "{count} Lieferschein", other: "{count} Lieferscheine" },
+  "documents.ordered": "Bestellt: {quantity}",
+  "documents.outstanding": "Folgt mit separater Lieferung",
+  "documents.deliveryDate": "Lieferdatum",
+  "documents.deliveryNoteFor": "Zu {number}",
   "documents.history": "Verlauf",
 
   "documents.customerVatMissing":
@@ -1725,6 +1763,9 @@ export const de = {
   "printLayout.contactHint": "Telefon, E-Mail und Website unter der Adresse oben rechts.",
   "printLayout.positionNumbers": "Positionsnummern",
   "printLayout.positionNumbersHint": "Die Spalte «Pos.» in der Tabelle.",
+  "printLayout.deliverySignature": "Unterschriftszeile auf Lieferscheinen",
+  "printLayout.deliverySignatureHint":
+    "Datum und «Ware erhalten (Unterschrift)» unten auf dem Lieferschein.",
   "printLayout.footer": "Fußzeile",
   "printLayout.footerAccounts": "Bankverbindung",
   "printLayout.footerAccounts.all": "Alle Konten",
@@ -2054,6 +2095,7 @@ export const de = {
   "mail.kind.invoice": "Rechnung",
   "mail.kind.quote": "Angebot",
   "mail.kind.cancellation": "Stornorechnung",
+  "mail.kind.delivery_note": "Lieferschein",
   "mail.kind.reminder_1": "Zahlungserinnerung",
   "mail.kind.reminder_2": "1. Mahnung",
   "mail.kind.reminder_3": "2. Mahnung",

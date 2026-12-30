@@ -52,6 +52,8 @@ class PrintLayoutSchema(ApiModel):
     footer_accounts: FooterAccounts
     e_invoice: bool
     """Embed the e-invoice (ZUGFeRD, EN 16931) in the PDF of invoices."""
+    delivery_signature: bool = True
+    """The line for the customer to sign for the goods on delivery notes."""
     info_block: list[InfoEntrySchema] = Field(max_length=MAX_INFO_ENTRIES)
     """The facts next to the address in order: every row once, plus the fields."""
 
@@ -67,6 +69,7 @@ class PrintLayoutSchema(ApiModel):
             position_numbers=layout.position_numbers,
             footer_accounts=layout.footer_accounts,
             e_invoice=layout.e_invoice,
+            delivery_signature=layout.delivery_signature,
             info_block=[
                 InfoEntrySchema(key=entry.key, shown=entry.shown, label=entry.label)
                 for entry in layout.info_block
@@ -84,6 +87,7 @@ class PrintLayoutSchema(ApiModel):
             position_numbers=self.position_numbers,
             footer_accounts=self.footer_accounts,
             e_invoice=self.e_invoice,
+            delivery_signature=self.delivery_signature,
             info_block=tuple(
                 InfoEntry(entry.key, entry.shown, entry.label) for entry in self.info_block
             ),

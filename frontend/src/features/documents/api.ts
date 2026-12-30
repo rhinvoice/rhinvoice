@@ -23,6 +23,8 @@ export type DisplayStatus = components["schemas"]["DisplayStatus"];
 export type DocumentSort = components["schemas"]["DocumentSort"];
 export type DraftRequest = components["schemas"]["DraftRequest"];
 export type CreateRequest = components["schemas"]["CreateRequest"];
+/** What the preview and the paper take: a draft of any type, a delivery note with its source. */
+export type PreviewRequest = components["schemas"]["PreviewRequest"];
 export type Totals = components["schemas"]["TotalsResponse"];
 export type TaxTreatment = components["schemas"]["TaxTreatment"];
 export type CustomerOption = components["schemas"]["CustomerResponse"];
@@ -38,6 +40,8 @@ export interface DocumentListParams {
   readonly types: readonly DocumentType[];
   readonly statuses: readonly DisplayStatus[];
   readonly customerId?: string;
+  /** The invoice or quote whose delivery notes to list (ADR 0049). */
+  readonly sourceId?: string;
   readonly year?: number;
   readonly q: string;
   readonly sort: DocumentSort;
@@ -68,6 +72,7 @@ export function documentListQuery(params: DocumentListParams) {
               type: [...params.types],
               status: [...params.statuses],
               ...(params.customerId === undefined ? {} : { customer_id: params.customerId }),
+              ...(params.sourceId === undefined ? {} : { source_id: params.sourceId }),
               ...(params.year === undefined ? {} : { year: params.year }),
               q: params.q,
               sort: params.sort,
@@ -134,12 +139,19 @@ function useOnChanged() {
   const client = useQueryClient();
   return (document: DocumentDetail) => {
     client.setQueryData(documentKeys.detail(document.id), document);
+    // Its paper may change too: a cancelled delivery note is stamped (ADR 0049).
+    void client.invalidateQueries({ queryKey: documentHtmlQuery(document.id).queryKey });
+    client.removeQueries({ queryKey: ["documents", "pdf-file", document.id] });
     void client.invalidateQueries({ queryKey: documentKeys.lists });
     void client.invalidateQueries({ queryKey: documentKeys.dashboard });
     void client.invalidateQueries({ queryKey: documentKeys.badDebts });
     void client.invalidateQueries({ queryKey: documentKeys.dunning });
     // Issuing takes a number: the settings show the counter after it.
     void client.invalidateQueries({ queryKey: ["number-sequences"] });
+    // A delivery note changes what is left to deliver of its source (ADR 0049).
+    if (document.source !== null) {
+      void client.invalidateQueries({ queryKey: documentKeys.detail(document.source.id) });
+    }
   };
 }
 
@@ -169,8 +181,13 @@ export function useDeleteDocument() {
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/api/documents/{document_id}", { params: { path: { document_id: id } } })),
     onSuccess: (_result, id) => {
+      // A draft delivery note is linked from its source until it is deleted (ADR 0049).
+      const source = client.getQueryData<DocumentDetail>(documentKeys.detail(id))?.source;
       client.removeQueries({ queryKey: documentKeys.detail(id) });
       void client.invalidateQueries({ queryKey: documentKeys.lists });
+      if (source) {
+        void client.invalidateQueries({ queryKey: documentKeys.detail(source.id) });
+      }
     },
   });
 }
@@ -208,6 +225,18 @@ export function useConvertQuote() {
   return useSourceAction(({ id, lineIds }: ConvertInput, key: IdempotencyHeaders) =>
     unwrap(
       api.POST("/api/documents/{document_id}/convert", {
+        ...byId(id, key),
+        ...(lineIds === undefined ? {} : { body: { line_ids: [...lineIds] } }),
+      }),
+    ),
+  );
+}
+
+/** Draft a delivery note of an invoice or a quote with the chosen items (ADR 0049). */
+export function useCreateDeliveryNote() {
+  return useSourceAction(({ id, lineIds }: ConvertInput, key: IdempotencyHeaders) =>
+    unwrap(
+      api.POST("/api/documents/{document_id}/delivery-notes", {
         ...byId(id, key),
         ...(lineIds === undefined ? {} : { body: { line_ids: [...lineIds] } }),
       }),
@@ -390,7 +419,7 @@ export function badDebtsQuery() {
 export type Preview = components["schemas"]["DocumentPreviewResponse"];
 
 /** The draft as a page of the print template, for the live preview. */
-export function renderQuery(body: CreateRequest | null) {
+export function renderQuery(body: PreviewRequest | null) {
   return queryOptions({
     queryKey: ["documents", "render", body] as const,
     queryFn: () => {
@@ -419,7 +448,7 @@ export function documentHtmlQuery(id: string) {
 }
 
 /** Live totals of the draft in the editor; the server is the only place that calculates. */
-export function previewQuery(body: CreateRequest | null) {
+export function previewQuery(body: PreviewRequest | null) {
   return queryOptions({
     queryKey: ["documents", "preview", body],
     queryFn: () => {

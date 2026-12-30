@@ -35,6 +35,10 @@ export const DOCUMENT: DocumentDetail = {
   closing_text: "Danke",
   bank_account_id: "b1",
   notice: "",
+  source: null,
+  delivery_notes: [],
+  outstanding: [],
+  to_deliver: [],
   lines: [
     {
       id: "l1",
@@ -55,6 +59,8 @@ export const DOCUMENT: DocumentDetail = {
       article_id: "a1",
       in_total: "yes",
       alternative_to: null,
+      delivers: null,
+      ordered: null,
     },
     {
       id: "l2",
@@ -75,6 +81,8 @@ export const DOCUMENT: DocumentDetail = {
       article_id: null,
       in_total: "yes",
       alternative_to: null,
+      delivers: null,
+      ordered: null,
     },
   ],
   totals: {

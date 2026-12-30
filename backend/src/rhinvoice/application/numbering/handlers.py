@@ -18,7 +18,14 @@ if TYPE_CHECKING:
     from rhinvoice.domain.shared.clock import Clock
 
 
-DOCUMENT_KINDS = frozenset({SequenceKind.INVOICE, SequenceKind.QUOTE, SequenceKind.CANCELLATION})
+DOCUMENT_KINDS = frozenset(
+    {
+        SequenceKind.INVOICE,
+        SequenceKind.QUOTE,
+        SequenceKind.CANCELLATION,
+        SequenceKind.DELIVERY_NOTE,
+    }
+)
 """Customers and articles look for free numbers themselves (``next_free_*_number``)."""
 MAX_SKIPPED_NUMBERS = 100_000
 

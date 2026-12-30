@@ -1,0 +1,66 @@
+---
+title: Delivery notes from invoices and quotes
+description: Create delivery notes without prices from an invoice or a quote in Rhinvoice, also for partial deliveries. Free open-source invoicing for CH, LI, DE, AT.
+since: 0.19.0
+faq:
+  - q: How do I create a delivery note?
+    a: Open the issued invoice or the open or accepted quote and choose "More actions → Create delivery note …". Tick the items that go out, check the draft and click "Create".
+  - q: Does the delivery note show prices?
+    a: No. A delivery note has no prices, discounts, VAT or totals, no due date and no payment part. It lists the items with their quantities and ends with a line for the date and the signature of the recipient.
+  - q: Can I deliver an order in several parts?
+    a: Yes. Each delivery note counts what was delivered of the same invoice or quote. The next one starts with what is left, and the PDF lists what follows in a separate delivery.
+  - q: What do I do with a wrong delivery note?
+    a: Cancel it with "More actions → Cancel delivery note". It keeps its number and PDF but no longer counts as delivered. No cancellation invoice is created. Instead, every copy downloaded, printed or sent from then on carries a *Cancelled* stamp, so a wrong delivery note cannot go out by mistake; the original stays archived unchanged. If the customer already has the wrong one, tell them and hand over the new delivery note.
+---
+
+import Faq from "../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+A delivery note in Rhinvoice is made from an issued invoice or from an open or accepted quote. It lists the items that go out, with their quantities and without prices, and gets its own number. An order can be delivered in several parts: each delivery note counts against what was ordered.
+
+## Creating a delivery note
+
+<Steps>
+
+1. Open the invoice or the quote and choose *More actions → Create delivery note …* (the button with three dots).
+2. *Items for the delivery note* lists every item with what is still to deliver of it. The items with something left are ticked. Untick what does not go out now. Text lines always come along, prices never.
+3. Click **Create delivery note**. Rhinvoice opens a draft in the usual editor.
+4. Change the quantities if only part goes out, add a line if needed, and check the paper on the right.
+5. Click **Create**. The delivery note gets its number and date and is locked from then on.
+
+</Steps>
+
+The draft goes to the customer of the invoice and keeps that customer. It has no prices, discounts, VAT, totals, bank account or due date. Subject and reference come from the invoice; the introduction, payment and closing texts of the invoice ask for payment and are left out. The number follows its own sequence under *Settings → Number sequences*; the preset pattern is `L{YYYY}{NNNN}`, for example L20260001. The date of the delivery note is the delivery date.
+
+## Partial deliveries
+
+Rhinvoice adds up what the delivery notes of the same invoice or quote delivered. The next delivery note starts with what is left, and an item delivered in full comes with its full quantity only when you tick it anyway.
+
+While something is still to deliver, the PDF shows the columns *Ordered* and *Delivered*, and below the items the list *To follow in a separate delivery* with what is left. The delivery note that completes the order shows only *Quantity*. Each delivery note keeps what it printed, also when more delivery notes follow.
+
+For a quote with optional or alternative items, the first delivery note ticks only the items in the total. Tick an option or an alternative the customer chose yourself. Once an alternative went out, the item it replaces no longer counts as to follow.
+
+<Aside type="note" title="Invoice and quote count apart">
+A delivery note counts against the document it was made from. Delivery notes of a quote do not count for the invoice made from that quote, and the other way round.
+</Aside>
+
+## The PDF
+
+The delivery note uses the print template of the invoice, with logo, sender and footer. The address window shows the customer's delivery address if one is entered, else the invoice address. Below the title a line names the source, for example "For invoice R20260042 of 18.12.2026". There are no prices, no totals, no VAT notices and no payment part or QR code. The page ends with a line for the date and the signature "Goods received (signature)", so the customer can confirm receipt when the goods are handed over. If you ship by parcel, switch it off with *Signature line on delivery notes* in the print template (*Settings → Print template*).
+
+## Where delivery notes show
+
+- The invoice or quote lists its delivery notes at the top in the button *2 delivery notes*, and each delivery note links back (*Open source document*).
+- The list under *Invoices* shows "1 delivery note" or "2 delivery notes" under the number. A click lists them.
+- The view *Delivery notes* in the list under *Invoices* shows all of them, each with the invoice it belongs to.
+- The customer's page lists them with the other documents. The dashboard leaves them out, because it is about amounts.
+
+A delivery note is sent like an invoice with **Send by e-mail**. It has its own e-mail template, *Delivery note*, under *Settings → E-mail templates*.
+
+## Cancelling a delivery note
+
+A wrong delivery note is cancelled with *More actions → Cancel delivery note*. It keeps its number and shows as *Cancelled*, but no longer counts as delivered: what it delivered is open again for the next delivery note. No cancellation invoice is created. A draft is deleted instead, with *Delete draft*.
+
+## Questions
+
+<Faq />

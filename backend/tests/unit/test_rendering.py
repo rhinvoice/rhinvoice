@@ -734,3 +734,60 @@ def test_the_notices_of_rates_print_after_the_treatments(
     both = printing.preview_html(DocumentType.INVOICE, draft(lines=(farm, goods)))
     export = both.index('<p class="notice">Steuerbefreite Ausfuhrlieferung')
     assert export < both.index('<p class="notice">Besteuerung nach Durchschnittssätzen</p>')
+
+
+def test_delivery_notes_print_what_goes_out_without_prices(
+    printing: PrintHandlers, store: Store
+) -> None:
+    store.customers[CUSTOMER] = replace(
+        store.customers[CUSTOMER],
+        delivery_address=factories.address(street="Lagerweg", house_number="9", city="Winterthur"),
+    )
+    documents = printing.documents
+    quote = documents.issue(
+        documents.create(DocumentType.QUOTE, draft(language=Language.EN)).document.id
+    ).document
+    note = documents.create_delivery_note(quote.id).document
+    sent_back = draft(
+        language=Language.EN,
+        lines=tuple(
+            LineInput(
+                kind=line.kind,
+                description=line.description,
+                details=line.details,
+                quantity=str(line.quantity),
+                unit_id=line.unit_id,
+                delivers=line.delivers,
+                ordered=None if line.ordered is None else str(line.ordered),
+            )
+            for line in note.content.lines
+        ),
+    )
+    whole = printing.preview_html(DocumentType.DELIVERY_NOTE, sent_back, source_id=quote.id)
+    assert "<h1>Delivery note</h1>" in whole
+    assert f"For quote {quote.number} of" in whole
+    # The goods go to the delivery address.
+    assert "Lagerweg 9" in whole
+    assert "Bahnhofstrasse" not in whole.split('class="recipient"')[1].split("</div>")[0]
+    # Delivered in full: one quantity column, nothing to follow, and no money at all.
+    assert '<th class="num">Quantity</th>' in whole
+    assert "Ordered" not in whole
+    assert "To follow in a separate delivery" not in whole
+    assert "CHF" not in whole.split("<main")[1]
+    assert "Goods received (signature)" in whole
+    assert "Phase 2" in whole
+    # Without its source (never so in the application), it prints without the reference.
+    issued = documents.issue(note.id)
+    model = printing.model(issued)
+    orphan = replace(model, view=replace(model.view, source=None))
+    page = JinjaDocumentRenderer().html(orphan)
+    assert 'class="cancels delivers"' not in page
+    assert "Goods received (signature)" in page
+    # Who ships by parcel switches the line to sign off in the print layout.
+    unsigned = replace(orphan, layout=replace(orphan.layout, delivery_signature=False))
+    assert "Goods received (signature)" not in JinjaDocumentRenderer().html(unsigned)
+    assert 'class="watermark' not in page
+    # Cancelled, every copy says so; nothing else does (ADR 0049).
+    stamped = printing.html(documents.cancel(note.id).document.id)
+    assert '<div class="watermark void"><span>Cancelled</span></div>' in stamped
+    assert f'<span class="number">{issued.document.number}</span>' in page

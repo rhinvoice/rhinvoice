@@ -5,6 +5,25 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
 
 ## [Unreleased]
 
+## [0.19.0] – 2026-12-30
+
+### Neu
+- Lieferscheine (ADR 0049). *Weitere Aktionen → Lieferschein erstellen …* auf einer
+  ausgestellten Rechnung oder einem offenen oder angenommenen Angebot fragt, welche Positionen
+  mitgehen, mit dem, was von jeder noch zu liefern ist, und öffnet einen Entwurf im gewohnten
+  Editor: nur Mengen, keine Preise, Rabatte, Steuern, Summen, kein Bankkonto und kein
+  Fälligkeitsdatum. *Erstellen* vergibt eine Nummer aus einem eigenen Nummernkreis
+  (`L{YYYY}{NNNN}`, unter *Einstellungen → Nummernkreise*). Eine Bestellung kann in Teilen
+  rausgehen: Die Lieferscheine einer Rechnung oder eines Angebots zählen zusammen, der nächste
+  beginnt mit dem Rest, und das PDF zeigt *Bestellt* und *Geliefert* mit einer Liste dessen,
+  was mit separater Lieferung folgt. Das PDF nutzt die Druckvorlage und die Lieferadresse des
+  Kunden, falls erfasst, nennt die Rechnung oder das Angebot, zu dem es gehört, und endet mit
+  einer Zeile für die Unterschrift des Empfängers. Die Rechnung verlinkt ihre Lieferscheine,
+  und die Rechnungsliste zeigt unter der Nummer «2 Lieferscheine», dazu eine eigene Ansicht
+  *Lieferscheine*. Ein falscher Lieferschein wird ohne Stornorechnung storniert und zählt dann
+  nicht mehr als geliefert. Lieferscheine gehen mit einer eigenen Vorlage per E-Mail und zählen
+  nie zu Umsatz, offenen Beträgen oder Mahnungen.
+
 ## [0.18.0] – 2026-12-08
 
 ### Neu

@@ -60,6 +60,7 @@ describe("viewFilter", () => {
     ["invoice", "all", ["invoice", "cancellation"], []],
     ["invoice", "open", ["invoice"], ["issued", "partially_paid", "overdue"]],
     ["invoice", "paid", ["invoice"], ["paid"]],
+    ["invoice", "delivery_notes", ["delivery_note"], []],
     ["quote", "all", ["quote"], []],
     ["quote", "expired", ["quote"], ["expired"]],
   ] as const)("%s %s", (kind, view, types, statuses) => {
@@ -103,6 +104,8 @@ describe("viewCount", () => {
 
   it("adds up the statuses of a view", () => {
     expect(viewCount("invoice", "all", counts)).toBeUndefined();
+    // Delivery notes owe nothing: the counts per status leave them out.
+    expect(viewCount("invoice", "delivery_notes", counts)).toBeUndefined();
     expect(viewCount("invoice", "open", counts)).toBe(8);
     expect(viewCount("invoice", "overdue", counts)).toBe(4);
     expect(viewCount("invoice", "cancelled", counts)).toBe(0);

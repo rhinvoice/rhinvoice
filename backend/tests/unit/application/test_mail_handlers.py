@@ -441,7 +441,7 @@ def test_what_is_checked_before_sending(
         (
             quote,
             SendMail(to=("a@example.com",), subject="R", body="x", xrechnung=True),
-            "quotes are no e-invoices",
+            "only invoices and cancellations are e-invoices",
             "xrechnung",
         ),
     ):

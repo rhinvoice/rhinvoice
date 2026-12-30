@@ -91,11 +91,14 @@ if TYPE_CHECKING:
     from uuid import UUID
     from zoneinfo import ZoneInfo
 
-    from sqlalchemy import Connection, RowMapping
+    from sqlalchemy import Connection, RowMapping, Select
 
     from rhinvoice.application.document.ports import DocumentIndex, DocumentQuery
 
 OPEN = (DocumentStatus.ISSUED.value, DocumentStatus.PARTIALLY_PAID.value)
+NOT_OWED = (DocumentType.CANCELLATION.value, DocumentType.DELIVERY_NOTE.value)
+"""Documents nobody pays: a cancellation settles its invoice, a delivery note asks for
+nothing (ADR 0049). They are never late and stay out of the sums and the status counts."""
 
 
 def _search_vector(text: str) -> ColumnElement[Any]:
@@ -215,6 +218,8 @@ def _line_values(document_id: UUID, position: int, line: DocumentLine) -> dict[s
         "article_id": line.article_id,
         "in_total": line.in_total.value,
         "alternative_to": line.alternative_to,
+        "delivers": line.delivers,
+        "ordered": line.ordered,
     }
 
 
@@ -236,6 +241,8 @@ def _line_from_row(row: RowMapping) -> DocumentLine:
         tax_rate_id=row["tax_rate_id"],
         in_total=InTotal(row["in_total"]),
         alternative_to=row["alternative_to"],
+        delivers=row["delivers"],
+        ordered=None if row["ordered"] is None else Decimal(row["ordered"]),
     )
 
 
@@ -276,7 +283,7 @@ def _display_status(
     document_type: str, status: str, due: date | None, today: date
 ) -> DisplayStatus:
     """Apply the rules of ``Document.display_status`` to a row."""
-    late = due is not None and due < today and document_type != DocumentType.CANCELLATION.value
+    late = due is not None and due < today and document_type not in NOT_OWED
     if status in OPEN and late:
         return DisplayStatus.OVERDUE
     if status == DocumentStatus.SENT.value and late:
@@ -302,7 +309,35 @@ def _summary(row: RowMapping, today: date) -> DocumentSummary:
         open_amount=Money(Decimal(row["open_amount"]), currency),
         created_at=row["created_at"],
         imported=row["origin"] == DocumentOrigin.IMPORTED.value,
+        source_number=row["source_number"],
+        delivery_notes=row["delivery_note_count"],
     )
+
+
+def _listed(*columns: ColumnElement[Any]) -> Select[Any]:
+    """Select documents as lists show them, with what they show of delivery notes.
+
+    That is the number of the source of a delivery note and the count of the delivery notes
+    of an invoice or a quote (ADR 0049).
+    """
+    source = documents.alias("source")
+    notes = documents.alias("notes")
+    note_count = (
+        select(func.count())
+        .select_from(notes)
+        .where(
+            notes.c.source_id == documents.c.id,
+            notes.c.type == DocumentType.DELIVERY_NOTE.value,
+            notes.c.status != DocumentStatus.CANCELLED.value,
+        )
+        .scalar_subquery()
+    )
+    return select(
+        documents,
+        source.c.number.label("source_number"),
+        note_count.label("delivery_note_count"),
+        *columns,
+    ).select_from(documents.outerjoin(source, documents.c.source_id == source.c.id))
 
 
 def _display_status_expression(today: date) -> ColumnElement[str]:
@@ -310,7 +345,7 @@ def _display_status_expression(today: date) -> ColumnElement[str]:
     late = and_(
         documents.c.due_date.is_not(None),
         documents.c.due_date < today,
-        documents.c.type != DocumentType.CANCELLATION.value,
+        documents.c.type.not_in(NOT_OWED),
     )
     return case(
         (and_(documents.c.status.in_(OPEN), late), DisplayStatus.OVERDUE.value),
@@ -332,7 +367,7 @@ def _document_date(zone: ZoneInfo) -> ColumnElement[date]:
 def _status_condition(status: DisplayStatus, today: date) -> ColumnElement[bool]:
     column = documents.c.status
     due = documents.c.due_date
-    never_late = documents.c.type == DocumentType.CANCELLATION.value
+    never_late = documents.c.type.in_(NOT_OWED)
     late = and_(due.is_not(None), due < today, ~never_late)
     not_late = or_(due.is_(None), due >= today, never_late)
     if status is DisplayStatus.OVERDUE:
@@ -352,6 +387,8 @@ def _conditions(query: DocumentQuery, *, with_status: bool) -> list[ColumnElemen
         conditions.append(or_(*(_status_condition(s, query.today) for s in query.statuses)))
     if query.customer_id is not None:
         conditions.append(documents.c.customer_id == query.customer_id)
+    if query.source_id is not None:
+        conditions.append(documents.c.source_id == query.source_id)
     if query.origin is not None:
         conditions.append(documents.c.origin == query.origin.value)
     if query.year is not None:
@@ -616,7 +653,7 @@ class SqlDocumentRepository:
     # --- Queries -----------------------------------------------------------------
 
     def search(self, query: DocumentQuery) -> Page[DocumentSummary]:
-        statement = select(documents).where(and_(*_conditions(query, with_status=True)))
+        statement = _listed().where(and_(*_conditions(query, with_status=True)))
         total = self._connection.execute(
             select(func.count()).select_from(statement.subquery()),
         ).scalar_one()
@@ -639,6 +676,18 @@ class SqlDocumentRepository:
                 documents.c.issue_date <= end,
             )
             .order_by(documents.c.issue_date, documents.c.number)
+        )
+        found = (self.get(row) for row in self._connection.execute(statement).scalars())
+        return [document for document in found if document is not None]
+
+    def delivery_notes(self, source_id: UUID) -> list[Document]:
+        statement = (
+            select(documents.c.id)
+            .where(
+                documents.c.source_id == source_id,
+                documents.c.type == DocumentType.DELIVERY_NOTE.value,
+            )
+            .order_by(documents.c.created_at, documents.c.id)
         )
         found = (self.get(row) for row in self._connection.execute(statement).scalars())
         return [document for document in found if document is not None]
@@ -741,7 +790,7 @@ class SqlDocumentRepository:
             documents.c.status.not_in(
                 [DocumentStatus.DRAFT.value, DocumentStatus.CANCELLED.value],
             ),
-            documents.c.type != DocumentType.CANCELLATION.value,
+            documents.c.type.not_in(NOT_OWED),
         )
         statement = (
             select(
@@ -776,7 +825,7 @@ class SqlDocumentRepository:
             select(status, func.count().label("count"))
             .where(
                 and_(*_conditions(query, with_status=False)),
-                documents.c.type != DocumentType.CANCELLATION.value,
+                documents.c.type.not_in(NOT_OWED),
             )
             .group_by(status)
         )
@@ -978,14 +1027,17 @@ class SqlDocumentRepository:
 
     def recent_events(self, limit: int, today: date) -> list[tuple[DocumentSummary, str, datetime]]:
         statement = (
-            select(
-                documents,
+            _listed(
                 document_events.c.kind.label("event_kind"),
                 document_events.c.at.label("event_at"),
             )
             .join(document_events, document_events.c.document_id == documents.c.id)
-            # An import of hundreds of old invoices is no news of the day.
-            .where(document_events.c.kind != EventKind.IMPORTED.value)
+            # An import of hundreds of old invoices is no news of the day, and the activity
+            # is about money: delivery notes have none (ADR 0049).
+            .where(
+                document_events.c.kind != EventKind.IMPORTED.value,
+                documents.c.type != DocumentType.DELIVERY_NOTE.value,
+            )
             .order_by(document_events.c.at.desc(), document_events.c.id.desc())
             .limit(limit)
         )

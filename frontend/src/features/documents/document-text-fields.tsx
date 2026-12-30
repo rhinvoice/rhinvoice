@@ -17,7 +17,7 @@ import {
 import { textTemplatesQuery, type TextKind } from "@/features/shared/texts-api";
 
 interface DocumentTextFieldsProps {
-  readonly type: "invoice" | "quote";
+  readonly type: "invoice" | "quote" | "delivery_note";
   /** The legal notice of the tax treatment; undefined until it is known. */
   readonly notice: string | undefined;
 }

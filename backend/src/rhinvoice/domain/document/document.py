@@ -1,4 +1,4 @@
-"""The document aggregate: quotes, invoices and cancellation invoices.
+"""The document aggregate: quotes, invoices, cancellation invoices and delivery notes.
 
 Content can only change while a document is a draft. From the moment it is
 issued (invoices, cancellations) or sent (quotes), lines, tax rates, totals
@@ -27,6 +27,7 @@ from rhinvoice.domain.document.lines import (
     PriceMode,
     check_alternatives,
     require_counted,
+    require_undelivered,
 )
 from rhinvoice.domain.document.write_off import WriteOff, WriteOffReason
 from rhinvoice.domain.numbering.sequence import SequenceKind
@@ -38,11 +39,11 @@ from rhinvoice.domain.tax.supply import line_treatment
 from rhinvoice.domain.tax.treatment import TaxTreatment
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterator, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping
     from datetime import datetime
     from uuid import UUID
 
-    from rhinvoice.domain.catalog.unit import Unit
+    from rhinvoice.domain.catalog.unit import LineUnit, Unit
     from rhinvoice.domain.company.bank_account import BankAccount
     from rhinvoice.domain.company.company import Company
     from rhinvoice.domain.company.print_layout import PrintLayout
@@ -70,6 +71,8 @@ class DocumentType(StrEnum):
     QUOTE = "quote"
     INVOICE = "invoice"
     CANCELLATION = "cancellation"
+    DELIVERY_NOTE = "delivery_note"
+    """What goes out to the customer, without prices (ADR 0049)."""
 
     @property
     def sequence(self) -> SequenceKind:
@@ -106,6 +109,11 @@ class DisplayStatus(StrEnum):
 
 
 OPEN_INVOICE_STATUSES = frozenset({DocumentStatus.ISSUED, DocumentStatus.PARTIALLY_PAID})
+DELIVERY_SOURCES: dict[DocumentType, frozenset[DocumentStatus]] = {
+    DocumentType.INVOICE: OPEN_INVOICE_STATUSES | {DocumentStatus.PAID, DocumentStatus.WRITTEN_OFF},
+    DocumentType.QUOTE: frozenset({DocumentStatus.SENT, DocumentStatus.ACCEPTED}),
+}
+"""What delivery notes are made of: issued invoices, sent or accepted quotes (ADR 0049)."""
 MAX_NUMBER = 30
 
 
@@ -177,6 +185,15 @@ class IssuedLogo:
 
 
 @dataclass(frozen=True, slots=True)
+class OutstandingItem:
+    """A position of the source still to deliver once a delivery note went out (ADR 0049)."""
+
+    description: str
+    quantity: Decimal
+    unit: LineUnit | None
+
+
+@dataclass(frozen=True, slots=True)
 class IssueSnapshot:
     """Company, customer and bank account exactly as they were when issuing."""
 
@@ -198,6 +215,8 @@ class IssueSnapshot:
     """The logo of that day, so a PDF made later looks the same; None before 0.9 (today's)."""
     rates: tuple[FrozenRate, ...] = ()
     """The tax rates of the positions as of that day (ADR 0044); none before 0.13."""
+    outstanding: tuple[OutstandingItem, ...] = ()
+    """What was still to deliver of the source after a delivery note; empty for the others."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -375,7 +394,8 @@ class Document:
     payments: tuple[Payment, ...] = ()
     events: tuple[DocumentEvent, ...] = ()
     source_id: UUID | None = None
-    """The quote an invoice was created from, or the invoice a cancellation cancels."""
+    """The quote an invoice was created from, the invoice a cancellation cancels, or the
+    invoice or quote a delivery note delivers."""
     cancelled_by_id: UUID | None = None
     converted_to_id: UUID | None = None
     """The invoice a quote was turned into."""
@@ -388,7 +408,7 @@ class Document:
     # --- Factories -------------------------------------------------------------
 
     @classmethod
-    def new_draft(
+    def new_draft(  # noqa: PLR0913 - the draft and, for a delivery note, its source
         cls,
         document_id: UUID,
         document_type: DocumentType,
@@ -396,10 +416,16 @@ class Document:
         now: datetime,
         *,
         override_reason: str = "",
+        source_id: UUID | None = None,
     ) -> Document:
+        """Start a draft; a delivery note's names the invoice or quote it delivers."""
         if document_type is DocumentType.CANCELLATION:
             raise ValidationError("type", "cancellations are created by cancelling an invoice")
+        if (document_type is DocumentType.DELIVERY_NOTE) is (source_id is None):
+            raise ValidationError("type", "delivery notes, and only they, name their source")
         _check_offer(document_type, content)
+        if document_type is DocumentType.DELIVERY_NOTE:
+            content = _priceless(content)
         events = [DocumentEvent(now, EventKind.CREATED)]
         if content.treatment_overridden:
             events.append(_override_event(now, content, override_reason))
@@ -410,6 +436,7 @@ class Document:
             content=content,
             created_at=now,
             events=tuple(events),
+            source_id=source_id,
         )
 
     @classmethod
@@ -524,6 +551,10 @@ class Document:
         ones, and every text line (ADR 0045).
         """
         self._require_own("copied")
+        if DocumentType.DELIVERY_NOTE in (self.type, document_type):
+            raise InvalidStateError(
+                "delivery notes are made of an invoice or a quote", code="delivery_note_copy"
+            )
         ids = {line.id: new_id() for line in self.content.lines}
         if document_type is DocumentType.QUOTE:
             lines = tuple(
@@ -581,6 +612,171 @@ class Document:
             )
         return picked
 
+    # --- Delivery notes (ADR 0049) ----------------------------------------------
+
+    def delivery_check(self) -> None:
+        """Delivery notes are made of issued invoices and of sent or accepted quotes."""
+        self._require_own("delivered")
+        if self.status not in DELIVERY_SOURCES.get(self.type, frozenset()):
+            raise InvalidStateError(
+                f"a {self.status} {self.type} has no delivery notes", code="delivery_note_source"
+            )
+
+    def still_to_deliver(self, delivered: Iterable[Document]) -> dict[UUID, Decimal]:
+        """Return what is left of each position of this source after its issued delivery notes.
+
+        Drafts and cancelled delivery notes deliver nothing, and so do those of other sources.
+        A position with a quantity of 0 or below, such as a credit, is nothing to deliver.
+        """
+        left = {
+            line.id: line.quantity
+            for line in self.content.lines
+            if line.is_item and line.quantity > 0
+        }
+        for note in delivered:
+            if note.delivers_from(self.id):
+                for line in note.content.lines:
+                    if line.delivers is not None and line.delivers in left:
+                        left[line.delivers] -= line.quantity
+        return left
+
+    def to_follow(self, delivered: Iterable[Document]) -> frozenset[UUID]:
+        """Return the positions of this source that still follow after its issued delivery notes.
+
+        Those are the positions in the total with something left, but not one whose
+        alternative went out instead, and the optional positions delivered in part.
+        """
+        delivered = tuple(delivered)
+        counted = (note for note in delivered if note.delivers_from(self.id))
+        return self._following(self.still_to_deliver(delivered), self._touched(counted))
+
+    def _touched(self, notes: Iterable[Document]) -> frozenset[UUID]:
+        """Return the positions that any of ``notes`` delivers."""
+        return frozenset(
+            line.delivers
+            for note in notes
+            for line in note.content.lines
+            if line.delivers is not None
+        )
+
+    def _following(self, left: Mapping[UUID, Decimal], touched: frozenset[UUID]) -> frozenset[UUID]:
+        replaced = {
+            line.alternative_to
+            for line in self.content.lines
+            if line.alternative_to is not None and line.id in touched
+        }
+        return frozenset(
+            line.id
+            for line in self.content.lines
+            if line.id in left
+            and left[line.id] > 0
+            and ((line.counts and line.id not in replaced) or line.id in touched)
+        )
+
+    def delivers_from(self, source_id: UUID) -> bool:
+        """Tell whether this is an issued delivery note that counts against ``source_id``."""
+        return (
+            self.type is DocumentType.DELIVERY_NOTE
+            and self.status is DocumentStatus.ISSUED
+            and self.source_id == source_id
+        )
+
+    def delivery_note_draft(
+        self,
+        note_id: UUID,
+        delivered: Iterable[Document],
+        now: datetime,
+        *,
+        today: date,
+        chosen: Collection[UUID] | None = None,
+    ) -> Document:
+        """Draft a delivery note of the ``chosen`` positions, each with what is left of it.
+
+        None chooses the positions that still follow (``to_follow``). A position delivered in
+        full comes with its whole quantity when it is chosen anyway; text lines always come.
+        The note has no prices: what it shows is what goes out, not what it costs.
+        """
+        self.delivery_check()
+        delivered = tuple(delivered)
+        left = self.still_to_deliver(delivered)
+        if chosen is None:
+            chosen = self.to_follow(delivered)
+        picked = self._chosen_positions(chosen)
+        if not picked <= left.keys():
+            raise ValidationError(
+                "line_ids", "the position has nothing to deliver", code="line_not_in_document"
+            )
+        lines = tuple(
+            replace(
+                line,
+                id=new_id(),
+                quantity=left[line.id] if left[line.id] > 0 else line.quantity,
+                tax_rate=None,
+                unit=None,
+                in_total=InTotal.YES,
+                alternative_to=None,
+                delivers=line.id,
+                ordered=line.quantity,
+            )
+            if line.is_item
+            else replace(line, id=new_id())
+            for line in self.content.lines
+            if not line.is_item or line.id in picked
+        )
+        # The intro and the payment terms ask for payment; a delivery note does not.
+        content = _priceless(
+            replace(
+                self.content,
+                lines=lines,
+                issue_date=today,
+                due_date=None,
+                intro_text="",
+                payment_text="",
+                closing_text="",
+                bank_account_id=None,
+                vat_conversion=None,
+            )
+        )
+        return Document(
+            id=note_id,
+            type=DocumentType.DELIVERY_NOTE,
+            status=DocumentStatus.DRAFT,
+            content=content,
+            created_at=now,
+            source_id=self.id,
+            events=(DocumentEvent(now, EventKind.CREATED_FROM, self.issued_number),),
+        )
+
+    def outstanding_after(
+        self, note: Document, delivered: Iterable[Document]
+    ) -> tuple[OutstandingItem, ...]:
+        """Return what is left of this source once ``note`` goes out, checking what it delivers.
+
+        Lists what still follows (``to_follow``) once this note counts as well.
+        """
+        delivered = tuple(delivered)
+        left = self.still_to_deliver(delivered)
+        ordered = {line.id: line.quantity for line in self.content.lines if line.is_item}
+        touched = self._touched(
+            (note, *(other for other in delivered if other.delivers_from(self.id)))
+        )
+        for index, line in enumerate(note.content.lines):
+            if line.delivers is None:
+                continue
+            if line.delivers not in left or line.ordered != ordered[line.delivers]:
+                raise ValidationError(
+                    f"lines.{index}.delivers",
+                    "the source has no such position",
+                    code="line_not_in_document",
+                )
+            left[line.delivers] -= line.quantity
+        following = self._following(left, touched)
+        return tuple(
+            OutstandingItem(line.description, left[line.id], line.unit)
+            for line in self.content.lines
+            if line.id in following
+        )
+
     # --- Queries -----------------------------------------------------------------
 
     @property
@@ -592,11 +788,26 @@ class Document:
         return self.origin is DocumentOrigin.IMPORTED
 
     @property
+    def is_void(self) -> bool:
+        """Whether its paper no longer holds: a cancelled delivery note (ADR 0049).
+
+        It has no document of its own that says so, so every copy handed out is stamped.
+        """
+        return self.type is DocumentType.DELIVERY_NOTE and self.status is DocumentStatus.CANCELLED
+
+    @property
     def cancellation_id(self) -> UUID:
         """The cancellation invoice of a cancelled invoice."""
         if self.cancelled_by_id is None:
             raise InvalidStateError("the document has not been cancelled")
         return self.cancelled_by_id
+
+    @property
+    def delivered_source_id(self) -> UUID:
+        """The invoice or quote a delivery note delivers."""
+        if self.type is not DocumentType.DELIVERY_NOTE or self.source_id is None:
+            raise InvalidStateError("the document is no delivery note")
+        return self.source_id
 
     @property
     def issued_number(self) -> str:
@@ -750,6 +961,14 @@ class Document:
     def edit(self, content: DraftContent, now: datetime, *, override_reason: str = "") -> Document:
         self._require(DocumentStatus.DRAFT, action="changed")
         _check_offer(self.type, content)
+        if self.type is DocumentType.DELIVERY_NOTE:
+            if content.customer_id != self.content.customer_id:
+                raise ValidationError(
+                    "customer_id",
+                    "a delivery note goes to the customer of its source",
+                    code="delivery_note_customer",
+                )
+            content = _priceless(content)
         events = self.events
         newly_overridden = content.treatment_overridden and (
             not self.content.treatment_overridden or content.treatment is not self.content.treatment
@@ -763,7 +982,7 @@ class Document:
         *,
         number: str,
         issue_date: date,
-        due_date: date,
+        due_date: date | None,
         snapshot: IssueSnapshot,
         rates: Mapping[UUID, TaxRate],
         units: Mapping[UUID, Unit],
@@ -772,7 +991,8 @@ class Document:
         """Assign the number and freeze content, tax rates, units, totals and parties.
 
         ``rates`` and ``units`` are the company's; each line keeps the percentage of its rate
-        on the date of supply and its unit in the document's language.
+        on the date of supply and its unit in the document's language. A delivery note has no
+        due date and none of the checks of tax and payment (ADR 0049).
         """
         self._require(DocumentStatus.DRAFT, action="issued")
         if not any(line.kind is LineKind.ITEM for line in self.content.lines):
@@ -781,10 +1001,17 @@ class Document:
                 "the document needs at least one position with an amount",
                 code="no_positions",
             )
-        if due_date < issue_date:
-            raise ValidationError(
-                "due_date", "the due date is before the document date", code="due_before_issue"
+        if self.type is DocumentType.DELIVERY_NOTE:
+            return self._issue_delivery_note(
+                number=number,
+                issue_date=issue_date,
+                due_date=due_date,
+                snapshot=snapshot,
+                rates=rates,
+                units=units,
+                now=now,
             )
+        due_date = _checked_due_date(due_date, issue_date)
         for problem in _reverse_charge_problems(self.content, snapshot.customer):
             raise problem
         company = snapshot.company
@@ -820,6 +1047,44 @@ class Document:
             snapshot=snapshot,
             issued_totals=totals,
             events=self._with_event(now, EventKind.SENT if quote else EventKind.ISSUED, number),
+        )
+
+    def _issue_delivery_note(  # noqa: PLR0913 - the parts of issue() a delivery note uses
+        self,
+        *,
+        number: str,
+        issue_date: date,
+        due_date: date | None,
+        snapshot: IssueSnapshot,
+        rates: Mapping[UUID, TaxRate],
+        units: Mapping[UUID, Unit],
+        now: datetime,
+    ) -> Document:
+        """Freeze what goes out: the quantities, the units and the parties; nothing is paid."""
+        if due_date is not None:
+            raise ValidationError("due_date", "a delivery note has no due date")
+        items = [line for line in self.content.lines if line.is_item]
+        if any(line.quantity < 0 for line in items) or not any(line.quantity > 0 for line in items):
+            raise ValidationError(
+                "lines",
+                "a delivery note delivers something and takes nothing back",
+                code="delivery_quantities",
+            )
+        # The rates are frozen too, so the (zero) totals are those of any issued document.
+        frozen_lines = tuple(
+            _issued_line(line, rates, units, issue_date, self.content.language)
+            for line in self.content.lines
+        )
+        content = replace(self.content, lines=frozen_lines, issue_date=issue_date, due_date=None)
+        issuing = replace(self, content=content)
+        return replace(
+            issuing,
+            status=DocumentStatus.ISSUED,
+            number=number,
+            issued_at=now,
+            snapshot=snapshot,
+            issued_totals=issuing.totals({}, cash_rounding=False, today=issue_date),
+            events=self._with_event(now, EventKind.ISSUED, number),
         )
 
     def issue_blockers(
@@ -1059,6 +1324,20 @@ class Document:
             events=self._with_event(now, EventKind.CANCELLED, cancellation.issued_number),
         )
 
+    def cancel_delivery_note(self, now: datetime) -> Document:
+        """Take back a wrong delivery note: it keeps number and PDF and delivers nothing more.
+
+        It needs no document of its own, since it never asked for money (ADR 0049).
+        """
+        if self.type is not DocumentType.DELIVERY_NOTE:
+            raise InvalidStateError("only delivery notes are cancelled without a document")
+        self._require(DocumentStatus.ISSUED, action="cancelled")
+        return replace(
+            self,
+            status=DocumentStatus.CANCELLED,
+            events=self._with_event(now, EventKind.CANCELLED),
+        )
+
     def cancellation_draft(self, cancellation_id: UUID, now: datetime) -> Document:
         """Build a cancellation invoice with negated quantities, referring to this invoice."""
         self.cancel_check()
@@ -1138,10 +1417,39 @@ def _frozen_percent(line: DocumentLine, rates: Mapping[UUID, TaxRate], on: date)
     return rate_of(line, rates).percent_on(on)
 
 
+def _checked_due_date(due_date: date | None, issue_date: date) -> date:
+    """Check the due date of a document that asks for payment or is valid until a day."""
+    if due_date is None:
+        raise ValidationError("due_date", "the document needs a due date")
+    if due_date < issue_date:
+        raise ValidationError(
+            "due_date", "the due date is before the document date", code="due_before_issue"
+        )
+    return due_date
+
+
+def _priceless(content: DraftContent) -> DraftContent:
+    """Take the prices off a delivery note's content: it shows what goes out (ADR 0049)."""
+    return replace(
+        content,
+        lines=tuple(
+            replace(line, unit_price=ZERO, discount_percent=ZERO) if line.is_item else line
+            for line in content.lines
+        ),
+        discount=Discount.none(),
+    )
+
+
 def _check_offer(document_type: DocumentType, content: DraftContent) -> None:
-    """Only quotes offer optional and alternative positions (ADR 0045)."""
+    """Check what the positions of a document of this type may be.
+
+    Only quotes offer optional and alternative positions (ADR 0045), and only delivery notes
+    deliver the positions of another document (ADR 0049).
+    """
     if document_type is not DocumentType.QUOTE:
         require_counted(content.lines)
+    if document_type is not DocumentType.DELIVERY_NOTE:
+        require_undelivered(content.lines)
 
 
 def _reverse_charge_problems(
@@ -1242,7 +1550,10 @@ def _override_event(now: datetime, content: DraftContent, reason: str) -> Docume
 
 def default_due_date(
     document_type: DocumentType, issue_date: date, payment_terms_days: int
-) -> date:
+) -> date | None:
+    """Valid-until of a quote, due date of an invoice; a delivery note has neither."""
+    if document_type is DocumentType.DELIVERY_NOTE:
+        return None
     if document_type is DocumentType.QUOTE:
         return issue_date + DEFAULT_QUOTE_VALIDITY
     if document_type is DocumentType.CANCELLATION:

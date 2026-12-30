@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { DocumentDetail } from "@/features/documents/api";
-import { conversionRequest, hasOptions, initialChoice } from "@/features/documents/convert-model";
+import {
+  conversionRequest,
+  hasOptions,
+  initialChoice,
+  initialDelivery,
+  leftToDeliver,
+} from "@/features/documents/convert-model";
 import { DOCUMENT } from "@/test/documents";
 
 const [item, text] = DOCUMENT.lines as [
@@ -47,5 +53,25 @@ describe("turning a quote into an invoice", () => {
       ["Paket L", "yes", null],
       ["Mehrsprachigkeit", "yes", null],
     ]);
+  });
+});
+
+describe("choosing the items of a delivery note", () => {
+  const toDeliver = [
+    { line_id: "l1", quantity: "6", follows: true },
+    { line_id: "done", quantity: "0", follows: false },
+    { line_id: "option", quantity: "1", follows: false },
+  ];
+
+  it("ticks the items that still follow, not an untouched option or alternative", () => {
+    expect(initialDelivery(toDeliver)).toEqual(["l1"]);
+    expect(initialDelivery([])).toEqual([]);
+  });
+
+  it("finds what is left of an item by its line", () => {
+    const left = leftToDeliver(toDeliver);
+    expect(left.get("l1")).toBe("6");
+    expect(left.get("done")).toBe("0");
+    expect(left.get("text")).toBeUndefined();
   });
 });

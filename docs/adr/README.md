@@ -52,3 +52,4 @@ Status: `accepted`, `superseded by NNNN` or `rejected`.
 - [0046 – Own units](0046-own-units.md)
 - [0047 – Numbers by fiscal year](0047-fiscal-year.md)
 - [0048 – More currencies](0048-more-currencies.md)
+- [0049 – Delivery notes](0049-delivery-notes.md)

@@ -35,6 +35,7 @@ class SequenceKind(StrEnum):
     INVOICE = "invoice"
     QUOTE = "quote"
     CANCELLATION = "cancellation"
+    DELIVERY_NOTE = "delivery_note"
     CUSTOMER = "customer"
     ARTICLE = "article"
 
@@ -43,6 +44,7 @@ MAX_NUMBER_LENGTH: dict[SequenceKind, int] = {
     SequenceKind.INVOICE: 30,
     SequenceKind.QUOTE: 30,
     SequenceKind.CANCELLATION: 30,
+    SequenceKind.DELIVERY_NOTE: 30,
     SequenceKind.CUSTOMER: 20,
     SequenceKind.ARTICLE: 30,
 }
@@ -52,6 +54,7 @@ DEFAULT_PATTERNS: dict[SequenceKind, tuple[str, int, bool]] = {
     SequenceKind.INVOICE: ("R{YYYY}{NNNN}", 1, True),
     SequenceKind.QUOTE: ("A{YYYY}{NNNN}", 1, True),
     SequenceKind.CANCELLATION: ("S{YYYY}{NNNN}", 1, True),
+    SequenceKind.DELIVERY_NOTE: ("L{YYYY}{NNNN}", 1, True),
     SequenceKind.CUSTOMER: ("{NNNN}", 1001, False),
     SequenceKind.ARTICLE: ("{N}", 1, False),
 }

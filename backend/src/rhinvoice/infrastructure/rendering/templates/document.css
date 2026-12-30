@@ -638,3 +638,48 @@ footer span {
 .template-plain .watermark span {
   color: rgba(29, 34, 48, 0.06);
 }
+
+/* A cancelled delivery note (ADR 0049): plain to see on every copy, in every template. */
+.watermark.void span {
+  color: rgba(185, 28, 28, 0.3);
+  border: 1.2mm solid currentcolor;
+  border-radius: 3mm;
+  padding: 2mm 8mm;
+}
+
+/* Delivery notes (ADR 0049): what goes out, what is to follow, and the line to sign. */
+.lines.delivery .delivered {
+  font-weight: 600;
+}
+
+.outstanding {
+  margin: 0 0 5mm;
+  color: var(--muted);
+  break-inside: avoid;
+}
+
+.outstanding-title {
+  margin: 0 0 1mm;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.outstanding ul {
+  margin: 0;
+  padding-left: 4mm;
+}
+
+.received {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12mm;
+  margin-top: 16mm;
+  break-inside: avoid;
+}
+
+.received span {
+  padding-top: 1.5mm;
+  border-top: 0.25mm solid var(--ink);
+  color: var(--muted);
+  font-size: 8pt;
+}

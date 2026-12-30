@@ -6232,6 +6232,13 @@
             "title": "Customer Id",
             "type": "string"
           },
+          "delivery_notes": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedDocumentResponse"
+            },
+            "title": "Delivery Notes",
+            "type": "array"
+          },
           "discount_kind": {
             "$ref": "#/components/schemas/DiscountKind"
           },
@@ -6348,6 +6355,13 @@
             "title": "Open Amount",
             "type": "string"
           },
+          "outstanding": {
+            "items": {
+              "$ref": "#/components/schemas/OutstandingResponse"
+            },
+            "title": "Outstanding",
+            "type": "array"
+          },
           "paid_amount": {
             "title": "Paid Amount",
             "type": "string"
@@ -6416,6 +6430,16 @@
             ],
             "title": "Service To"
           },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkedDocumentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_id": {
             "anyOf": [
               {
@@ -6434,6 +6458,13 @@
           "subject": {
             "title": "Subject",
             "type": "string"
+          },
+          "to_deliver": {
+            "items": {
+              "$ref": "#/components/schemas/ToDeliverResponse"
+            },
+            "title": "To Deliver",
+            "type": "array"
           },
           "totals": {
             "$ref": "#/components/schemas/TotalsResponse"
@@ -6518,7 +6549,11 @@
           "created_at",
           "issued_at",
           "imported",
-          "has_pdf"
+          "has_pdf",
+          "source",
+          "delivery_notes",
+          "outstanding",
+          "to_deliver"
         ],
         "title": "DocumentResponse",
         "type": "object"
@@ -6554,7 +6589,8 @@
         "enum": [
           "quote",
           "invoice",
-          "cancellation"
+          "cancellation",
+          "delivery_note"
         ],
         "title": "DocumentType",
         "type": "string"
@@ -8990,6 +9026,18 @@
             ],
             "title": "Article Id"
           },
+          "delivers": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivers"
+          },
           "description": {
             "default": "",
             "maxLength": 500,
@@ -9015,6 +9063,18 @@
           "kind": {
             "$ref": "#/components/schemas/LineKind",
             "default": "item"
+          },
+          "ordered": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d{1,9}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordered"
           },
           "pass_through": {
             "default": false,
@@ -9103,6 +9163,18 @@
             ],
             "title": "Article Id"
           },
+          "delivers": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivers"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -9125,6 +9197,17 @@
           },
           "kind": {
             "$ref": "#/components/schemas/LineKind"
+          },
+          "ordered": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordered"
           },
           "quantity": {
             "title": "Quantity",
@@ -9216,9 +9299,60 @@
           "amount",
           "article_id",
           "in_total",
-          "alternative_to"
+          "alternative_to",
+          "delivers",
+          "ordered"
         ],
         "title": "LineResponse",
+        "type": "object"
+      },
+      "LinkedDocumentResponse": {
+        "additionalProperties": false,
+        "description": "A document another one refers to (ADR 0049).\n\nThe source of a delivery note, or one of the delivery notes of an invoice or a quote.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "number",
+          "issue_date"
+        ],
+        "title": "LinkedDocumentResponse",
         "type": "object"
       },
       "LoginRequest": {
@@ -9346,6 +9480,7 @@
           "invoice",
           "quote",
           "cancellation",
+          "delivery_note",
           "reminder_1",
           "reminder_2",
           "reminder_3"
@@ -9711,6 +9846,38 @@
         "title": "OnboardingStepResponse",
         "type": "object"
       },
+      "OutstandingResponse": {
+        "additionalProperties": false,
+        "description": "A position of the source still to deliver after a delivery note.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_label"
+        ],
+        "title": "OutstandingResponse",
+        "type": "object"
+      },
       "PasswordResetInfo": {
         "additionalProperties": false,
         "properties": {
@@ -9996,6 +10163,372 @@
         "title": "PlanResponse",
         "type": "object"
       },
+      "PreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bank_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Id"
+          },
+          "closing_text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Closing Text",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AED",
+                  "AFN",
+                  "ALL",
+                  "AMD",
+                  "AOA",
+                  "ARS",
+                  "AUD",
+                  "AWG",
+                  "AZN",
+                  "BAM",
+                  "BBD",
+                  "BDT",
+                  "BIF",
+                  "BMD",
+                  "BND",
+                  "BOB",
+                  "BRL",
+                  "BSD",
+                  "BTN",
+                  "BWP",
+                  "BYN",
+                  "BZD",
+                  "CAD",
+                  "CDF",
+                  "CHF",
+                  "CLP",
+                  "CNY",
+                  "COP",
+                  "CRC",
+                  "CUP",
+                  "CVE",
+                  "CZK",
+                  "DJF",
+                  "DKK",
+                  "DOP",
+                  "DZD",
+                  "EGP",
+                  "ERN",
+                  "ETB",
+                  "EUR",
+                  "FJD",
+                  "FKP",
+                  "GBP",
+                  "GEL",
+                  "GHS",
+                  "GIP",
+                  "GMD",
+                  "GNF",
+                  "GTQ",
+                  "GYD",
+                  "HKD",
+                  "HNL",
+                  "HTG",
+                  "HUF",
+                  "IDR",
+                  "ILS",
+                  "INR",
+                  "IRR",
+                  "ISK",
+                  "JMD",
+                  "JPY",
+                  "KES",
+                  "KGS",
+                  "KHR",
+                  "KMF",
+                  "KPW",
+                  "KRW",
+                  "KYD",
+                  "KZT",
+                  "LAK",
+                  "LBP",
+                  "LKR",
+                  "LRD",
+                  "LSL",
+                  "MAD",
+                  "MDL",
+                  "MGA",
+                  "MKD",
+                  "MMK",
+                  "MNT",
+                  "MOP",
+                  "MRU",
+                  "MUR",
+                  "MVR",
+                  "MWK",
+                  "MXN",
+                  "MYR",
+                  "MZN",
+                  "NAD",
+                  "NGN",
+                  "NIO",
+                  "NOK",
+                  "NPR",
+                  "NZD",
+                  "PAB",
+                  "PEN",
+                  "PGK",
+                  "PHP",
+                  "PKR",
+                  "PLN",
+                  "PYG",
+                  "QAR",
+                  "RON",
+                  "RSD",
+                  "RUB",
+                  "RWF",
+                  "SAR",
+                  "SBD",
+                  "SCR",
+                  "SDG",
+                  "SEK",
+                  "SGD",
+                  "SHP",
+                  "SLE",
+                  "SOS",
+                  "SRD",
+                  "SSP",
+                  "STN",
+                  "SVC",
+                  "SYP",
+                  "SZL",
+                  "THB",
+                  "TJS",
+                  "TMT",
+                  "TOP",
+                  "TRY",
+                  "TTD",
+                  "TWD",
+                  "TZS",
+                  "UAH",
+                  "UGX",
+                  "USD",
+                  "UYU",
+                  "UZS",
+                  "VED",
+                  "VES",
+                  "VND",
+                  "VUV",
+                  "WST",
+                  "XAF",
+                  "XCD",
+                  "XCG",
+                  "XOF",
+                  "XPF",
+                  "YER",
+                  "ZAR",
+                  "ZMW",
+                  "ZWG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "discount_kind": {
+            "$ref": "#/components/schemas/DiscountKind",
+            "default": "percent"
+          },
+          "discount_value": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,8}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Value"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/FieldValues"
+          },
+          "intro_text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Intro Text",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineRequest"
+            },
+            "maxItems": 500,
+            "title": "Lines",
+            "type": "array"
+          },
+          "override_reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Override Reason",
+            "type": "string"
+          },
+          "payment_text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Payment Text",
+            "type": "string"
+          },
+          "price_mode": {
+            "$ref": "#/components/schemas/PriceMode",
+            "default": "net"
+          },
+          "print_layout_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Layout Id"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Reference",
+            "type": "string"
+          },
+          "service_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service From"
+          },
+          "service_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service To"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "subject": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Subject",
+            "type": "string"
+          },
+          "treatment_override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxTreatment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentType",
+            "enum": [
+              "quote",
+              "invoice",
+              "delivery_note"
+            ]
+          },
+          "vat_conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VatConversionRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "customer_id",
+          "type"
+        ],
+        "title": "PreviewRequest",
+        "type": "object"
+      },
       "PreviewResponse": {
         "additionalProperties": false,
         "properties": {
@@ -10061,6 +10594,11 @@
         "properties": {
           "contact": {
             "title": "Contact",
+            "type": "boolean"
+          },
+          "delivery_signature": {
+            "default": true,
+            "title": "Delivery Signature",
             "type": "boolean"
           },
           "e_invoice": {
@@ -10924,6 +11462,7 @@
           "invoice",
           "quote",
           "cancellation",
+          "delivery_note",
           "customer",
           "article"
         ],
@@ -11277,6 +11816,10 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "delivery_notes": {
+            "title": "Delivery Notes",
+            "type": "integer"
+          },
           "display_status": {
             "$ref": "#/components/schemas/DisplayStatus"
           },
@@ -11328,6 +11871,17 @@
             "title": "Open Amount",
             "type": "string"
           },
+          "source_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Number"
+          },
           "status": {
             "$ref": "#/components/schemas/DocumentStatus"
           },
@@ -11358,7 +11912,9 @@
           "total",
           "open_amount",
           "created_at",
-          "imported"
+          "imported",
+          "source_number",
+          "delivery_notes"
         ],
         "title": "SummaryResponse",
         "type": "object"
@@ -11850,6 +12406,32 @@
           "position"
         ],
         "title": "TextTemplateResponse",
+        "type": "object"
+      },
+      "ToDeliverResponse": {
+        "additionalProperties": false,
+        "description": "What is left to deliver of a position of an invoice or a quote.",
+        "properties": {
+          "follows": {
+            "title": "Follows",
+            "type": "boolean"
+          },
+          "line_id": {
+            "format": "uuid",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "quantity",
+          "follows"
+        ],
+        "title": "ToDeliverResponse",
         "type": "object"
       },
       "TotalsResponse": {
@@ -17351,7 +17933,7 @@
               "items": {
                 "$ref": "#/components/schemas/DocumentType"
               },
-              "maxItems": 3,
+              "maxItems": 4,
               "title": "Type",
               "type": "array"
             }
@@ -17384,6 +17966,23 @@
                 }
               ],
               "title": "Customer Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
             }
           },
           {
@@ -17696,7 +18295,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRequest"
+                "$ref": "#/components/schemas/PreviewRequest"
               }
             }
           },
@@ -17883,7 +18482,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRequest"
+                "$ref": "#/components/schemas/PreviewRequest"
               }
             }
           },
@@ -18697,7 +19296,7 @@
     },
     "/api/documents/{document_id}/cancel": {
       "post": {
-        "description": "Issue a cancellation invoice (Storno) and return the cancelled invoice.",
+        "description": "Issue a cancellation invoice (Storno) and return the cancelled invoice.\n\nA delivery note is cancelled without a document of its own (ADR 0049).",
         "operationId": "documents_cancel_invoice",
         "parameters": [
           {
@@ -19003,6 +19602,122 @@
           }
         ],
         "summary": "Decline Quote",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/{document_id}/delivery-notes": {
+      "post": {
+        "description": "Draft a delivery note of an invoice or a quote with the chosen positions (ADR 0049).\n\nEach comes with what is left to deliver of it; without ``line_ids``, the positions in the\ntotal with something left.",
+        "operationId": "documents_create_delivery_note",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConvertRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Create Delivery Note",
         "tags": [
           "documents"
         ]

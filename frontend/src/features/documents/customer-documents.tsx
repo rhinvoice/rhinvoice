@@ -18,7 +18,7 @@ export function CustomerDocuments({ customerId }: { readonly customerId: string 
   const { t, locale } = useI18n();
   const query = useQuery(
     documentListQuery({
-      types: ["quote", "invoice", "cancellation"],
+      types: ["quote", "invoice", "cancellation", "delivery_note"],
       statuses: [],
       customerId,
       q: "",
@@ -79,9 +79,12 @@ export function CustomerDocuments({ customerId }: { readonly customerId: string 
                 </span>
               </div>
               <div className="flex flex-col items-end gap-1">
-                <span className="text-sm font-medium tabular-nums">
-                  {formatMoney(item.total, item.currency, locale)}
-                </span>
+                {/* A delivery note has no amount (ADR 0049). */}
+                {item.type === "delivery_note" ? null : (
+                  <span className="text-sm font-medium tabular-nums">
+                    {formatMoney(item.total, item.currency, locale)}
+                  </span>
+                )}
                 <DocumentStatusBadge status={item.display_status} dueDate={item.due_date} />
               </div>
             </li>

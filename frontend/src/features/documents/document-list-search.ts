@@ -9,7 +9,17 @@ export type ListKind = "invoice" | "quote";
 
 /** Saved views of the lists (principles.md 4.3), stored in the URL as "view". */
 export const VIEWS = {
-  invoice: ["all", "draft", "open", "overdue", "paid", "written_off", "cancelled"],
+  // Delivery notes belong to the invoices: a view of their own (ADR 0049, variant 3C).
+  invoice: [
+    "all",
+    "draft",
+    "open",
+    "overdue",
+    "paid",
+    "written_off",
+    "cancelled",
+    "delivery_notes",
+  ],
   quote: ["all", "draft", "sent", "accepted", "declined", "expired"],
 } as const;
 
@@ -86,6 +96,9 @@ export function viewFilter(
     // Cancellation invoices belong to the invoices they cancel.
     return { types: ["invoice", "cancellation"], statuses: [] };
   }
+  if (view === "delivery_notes") {
+    return { types: ["delivery_note"], statuses: [] };
+  }
   if (view === "open") {
     return { types: ["invoice"], statuses: ["issued", "partially_paid", "overdue"] };
   }
@@ -116,7 +129,8 @@ export function viewCount(
   view: DocumentView,
   counts: readonly { readonly status: DisplayStatus; readonly count: number }[],
 ): number | undefined {
-  if (view === "all") return undefined;
+  // The counts per status are of what is owed: delivery notes are not among them.
+  if (view === "all" || view === "delivery_notes") return undefined;
   const statuses = viewFilter(kind, view).statuses;
   return counts
     .filter((entry) => statuses.includes(entry.status))

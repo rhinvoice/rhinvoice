@@ -126,6 +126,10 @@ class PrintModel:
     def is_draft(self) -> bool:
         return self.view.document.is_draft
 
+    @property
+    def is_void(self) -> bool:
+        return self.view.document.is_void
+
 
 @dataclass(frozen=True, slots=True)
 class ReminderPrint:
@@ -167,7 +171,12 @@ class PdfFile:
     document: Document
     """The document as printed (for the file name)."""
     sha256: str | None
-    """The archived hash of issued documents, None for drafts."""
+    """The archived hash of issued documents, None for drafts and stamped copies."""
+
+    @property
+    def lasting(self) -> bool:
+        """Whether the file never changes; an issued delivery note is stamped once cancelled."""
+        return self.sha256 is not None and self.document.type is not DocumentType.DELIVERY_NOTE
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,9 +210,15 @@ class PrintHandlers:
             )
         return self.renderer.html(self.model(view))
 
-    def preview_html(self, document_type: DocumentType, draft: DraftInput) -> str:
-        """Render a draft without saving it, for the live preview in the editor."""
-        return self.renderer.html(self.model(self.documents.preview(document_type, draft).view))
+    def preview_html(
+        self, document_type: DocumentType, draft: DraftInput, source_id: UUID | None = None
+    ) -> str:
+        """Render a draft without saving it, for the live preview in the editor.
+
+        ``source_id`` names the invoice or quote of a delivery note (ADR 0049).
+        """
+        preview = self.documents.preview(document_type, draft, source_id=source_id)
+        return self.renderer.html(self.model(preview.view))
 
     def layout_preview_html(self, layout: PrintLayout) -> str:
         """Render the latest invoice with a layout that is not saved yet.
@@ -287,7 +302,9 @@ class PrintHandlers:
         """
         view = self.documents.get(document_id)
         document = view.document
-        if document.is_draft:
+        if document.is_draft or document.is_void:
+            # A cancelled delivery note is handed out stamped (ADR 0049); its archived
+            # original stays as it was.
             content, _ = self._render(view)
             return PdfFile(content=content, document=document, sha256=None)
         with self.uow() as uow:
@@ -450,7 +467,12 @@ class PrintHandlers:
                     accounts=accounts if snapshot.accounts is None else snapshot.accounts,
                 )
             company = view.company
-            account = paying_account(accounts, content.currency, content.bank_account_id)
+            # A delivery note asks for no payment (ADR 0049).
+            account = (
+                None
+                if document.type is DocumentType.DELIVERY_NOTE
+                else paying_account(accounts, content.currency, content.bank_account_id)
+            )
         issue_date = content.issue_date or self.clock.today()
         terms = None if view.customer is None else view.customer.payment_terms_days
         due_date = content.due_date or default_due_date(

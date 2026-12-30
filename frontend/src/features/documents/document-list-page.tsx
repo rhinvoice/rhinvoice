@@ -9,6 +9,7 @@ import {
   ReceiptIcon,
   RepeatIcon,
   SearchIcon,
+  TruckIcon,
   UploadIcon,
   XIcon,
 } from "lucide-react";
@@ -18,6 +19,12 @@ import { toast } from "sonner";
 import { useRunOnce } from "@/components/use-run-once";
 import { useI18n } from "@/components/i18n/use-i18n";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
@@ -576,6 +583,12 @@ function DocumentTable({
                     {t("documentType.cancellation")}
                   </span>
                 ) : null}
+                {item.source_number === null || item.type !== "delivery_note" ? null : (
+                  <span className="block text-xs text-muted-foreground">
+                    {t("documents.deliveryNoteFor", { number: item.source_number })}
+                  </span>
+                )}
+                {item.delivery_notes === 0 ? null : <DeliveryNotesMenu document={item} />}
                 {item.imported ? (
                   <span className="block text-xs text-muted-foreground">
                     {t("documents.imported")}
@@ -608,7 +621,10 @@ function DocumentTable({
                   cancelled && "text-muted-foreground line-through",
                 )}
               >
-                {formatMoney(item.total, item.currency, locale)}
+                {/* A delivery note has no amount (ADR 0049). */}
+                {item.type === "delivery_note"
+                  ? ""
+                  : formatMoney(item.total, item.currency, locale)}
                 {item.display_status === "partially_paid" ||
                 (item.display_status === "overdue" && item.open_amount !== item.total) ? (
                   <span className="block text-xs font-normal text-muted-foreground">
@@ -631,6 +647,62 @@ function DocumentTable({
         })}
       </TableBody>
     </Table>
+  );
+}
+
+/**
+ * "2 delivery notes" under the number of an invoice or a quote (variant 3B, ADR 0049): a menu
+ * of them, loaded when it opens. It sits above the row's link.
+ */
+function DeliveryNotesMenu({ document }: { readonly document: DocumentSummary }) {
+  const { t, locale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const notes = useQuery({
+    ...documentListQuery({
+      types: ["delivery_note"],
+      statuses: [],
+      sourceId: document.id,
+      q: "",
+      sort: "created_at",
+      direction: "asc",
+      offset: 0,
+      limit: PAGE_SIZE,
+    }),
+    enabled: open,
+  });
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="link"
+          size="sm"
+          className="relative z-10 h-6 px-0 text-xs font-normal text-muted-foreground"
+        >
+          <TruckIcon aria-hidden="true" />
+          {t("documents.deliveryNotes", { count: document.delivery_notes })}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56">
+        {notes.data === undefined ? (
+          <DropdownMenuItem disabled>{t("app.loading")}</DropdownMenuItem>
+        ) : (
+          notes.data.items.map((note) => (
+            <DropdownMenuItem key={note.id} asChild>
+              <Link to="/documents/$documentId" params={{ documentId: note.id }}>
+                <span className="font-medium tabular-nums">{note.number ?? t("status.draft")}</span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {note.display_status === "cancelled"
+                    ? t("status.cancelled")
+                    : note.issue_date === null
+                      ? ""
+                      : formatDate(note.issue_date, locale)}
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

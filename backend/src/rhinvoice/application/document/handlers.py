@@ -29,6 +29,7 @@ from rhinvoice.domain.document.attachment import (
     upload_name,
 )
 from rhinvoice.domain.document.document import (
+    DELIVERY_SOURCES,
     ConvertedVat,
     DisplayStatus,
     Document,
@@ -37,6 +38,7 @@ from rhinvoice.domain.document.document import (
     FieldValue,
     IssuedLogo,
     IssueSnapshot,
+    OutstandingItem,
     Payment,
     converted_vat,
     default_due_date,
@@ -112,6 +114,10 @@ class LineInput:
     """Optional and alternative positions are for quotes (ADR 0045)."""
     alternative_to: int | None = None
     """The index of the position an alternative replaces, among the draft's lines."""
+    delivers: UUID | None = None
+    """The position of the source a delivery note's position delivers (ADR 0049)."""
+    ordered: str | None = None
+    """Its quantity in the source, given back as the draft had it."""
 
     def to_domain(  # noqa: PLR0913 - the line and what it is built against
         self,
@@ -154,6 +160,8 @@ class LineInput:
                 tax_rate_id=rate_id,
                 in_total=self.in_total,
                 alternative_to=self._target(line_ids),
+                delivers=self.delivers,
+                ordered=None if self.ordered is None else parse_decimal(self.ordered, "ordered"),
             )
         except ValidationError as error:
             raise ValidationError(
@@ -258,6 +266,12 @@ class DocumentView:
     exemption reasons: as issued, the current ones for drafts (ADR 0044)."""
     units: Mapping[UUID, LineUnit] = field(default_factory=dict[UUID, LineUnit])
     """The current units of a draft's positions in its language (ADR 0046)."""
+    source: Document | None = None
+    """The invoice or quote a delivery note delivers (ADR 0049)."""
+    source_notes: tuple[Document, ...] = ()
+    """The other delivery notes of that source, oldest first."""
+    delivery_notes: tuple[Document, ...] = ()
+    """The delivery notes of an invoice or a quote, oldest first."""
 
     def unit_of(self, line: DocumentLine) -> LineUnit | None:
         """Return the unit a line prints: frozen when issued, the current one in a draft."""
@@ -272,21 +286,62 @@ class DocumentView:
 
     @property
     def printed_notices(self) -> tuple[str, ...]:
-        """Every notice the document prints: the treatments', then the rates'."""
+        """Every notice the document prints: the treatments', then the rates'.
+
+        None on a delivery note: it states no tax (ADR 0049).
+        """
+        if self.document.type is DocumentType.DELIVERY_NOTE:
+            return ()
         return (*(text for _, text in self.notices if text), *self.rate_notices)
 
     @property
     def converted_vat(self) -> ConvertedVat | None:
         """The VAT in the currency of the VAT return, for foreign-currency documents with a rate.
 
-        In the country the document was issued in; quotes state none.
+        In the country the document was issued in; quotes and delivery notes state none.
         """
         document = self.document
-        if document.type is DocumentType.QUOTE:
+        if document.type in {DocumentType.QUOTE, DocumentType.DELIVERY_NOTE}:
             return None
         snapshot = document.snapshot
         company = self.company if snapshot is None else snapshot.company
         return converted_vat(company.country, document.content, self.totals)
+
+    @property
+    def outstanding(self) -> tuple[OutstandingItem, ...]:
+        """What is left to deliver of the source after a delivery note (ADR 0049).
+
+        Frozen when the note was issued; for a draft, as if it were issued now.
+        """
+        document, source = self.document, self.source
+        if document.type is not DocumentType.DELIVERY_NOTE or source is None:
+            return ()
+        if not document.is_draft:
+            return document.issued_snapshot.outstanding
+        try:
+            return source.outstanding_after(document, self.source_notes)
+        except ValidationError:
+            return ()  # issuing says what is wrong; the preview shows what it can
+
+    @property
+    def to_deliver(self) -> dict[UUID, Decimal]:
+        """What is left of each position of an invoice or a quote that can be delivered.
+
+        Empty for every other document, so the client offers delivery notes only where
+        there can be some (ADR 0049).
+        """
+        try:
+            self.document.delivery_check()
+        except InvalidStateError:
+            return {}
+        return self.document.still_to_deliver(self.delivery_notes)
+
+    @property
+    def to_follow(self) -> frozenset[UUID]:
+        """The positions of ``to_deliver`` a new delivery note takes by default (ADR 0049)."""
+        if not self.to_deliver:
+            return frozenset()
+        return self.document.to_follow(self.delivery_notes)
 
     @property
     def notice(self) -> str:
@@ -407,11 +462,17 @@ class DocumentHandlers:
         return view
 
     def preview(
-        self, document_type: DocumentType, draft: DraftInput, *, customer: Customer | None = None
+        self,
+        document_type: DocumentType,
+        draft: DraftInput,
+        *,
+        customer: Customer | None = None,
+        source_id: UUID | None = None,
     ) -> DocumentPreview:
         """Calculate a draft without saving it, for live totals in the editor.
 
-        ``customer`` stands in for one that is not saved (the layout preview's sample).
+        ``customer`` stands in for one that is not saved (the layout preview's sample);
+        ``source_id`` names the invoice or quote of a delivery note (ADR 0049).
         Hidden rates, units and currencies are allowed: the draft being edited may have them
         from before.
         """
@@ -430,7 +491,11 @@ class DocumentHandlers:
                 kept_units=[unit.id for unit in uow.units.list()],
                 kept_currency=draft.currency,
             )
-            document = Document.new_draft(new_id(), document_type, content, self.clock.now())
+            if source_id is not None:
+                self._require(uow, source_id)
+            document = Document.new_draft(
+                new_id(), document_type, content, self.clock.now(), source_id=source_id
+            )
             on = content.tax_date or self.clock.today()
             available: dict[UUID, Decimal] = {}
             for rate in rates:
@@ -447,8 +512,10 @@ class DocumentHandlers:
                 view=view,
                 rates=available,
                 issue_blockers=blockers,
-                # A treatment chosen by hand needs no hint about the automatic one.
-                customer_vat_missing=draft.treatment_override is None
+                # A delivery note states no tax, and a treatment chosen by hand needs no
+                # hint about the automatic one.
+                customer_vat_missing=document_type is not DocumentType.DELIVERY_NOTE
+                and draft.treatment_override is None
                 and vat_number_would_reverse_charge(_tax_context(company, customer)),
             )
 
@@ -522,6 +589,27 @@ class DocumentHandlers:
             uow.commit()
         return view
 
+    def create_delivery_note(
+        self, source_id: UUID, line_ids: Collection[UUID] | None = None
+    ) -> DocumentView:
+        """Draft a delivery note of an invoice or a quote with the ``line_ids`` positions.
+
+        Each comes with what is left of it; None: the positions with something left
+        (ADR 0049).
+        """
+        with self.uow() as uow:
+            source = self._require(uow, source_id)
+            note = source.delivery_note_draft(
+                new_id(),
+                uow.documents.delivery_notes(source_id),
+                self.clock.now(),
+                today=self.clock.today(),
+                chosen=line_ids,
+            )
+            view = self._save(uow, note, new=True)
+            uow.commit()
+        return view
+
     # --- Lifecycle ------------------------------------------------------------------
 
     def issue(self, document_id: UUID) -> DocumentView:
@@ -542,6 +630,13 @@ class DocumentHandlers:
         """Issue a cancellation invoice for an invoice and mark the invoice cancelled."""
         with self.uow() as uow:
             invoice = self._require(uow, invoice_id, for_update=True)
+            if invoice.type is DocumentType.DELIVERY_NOTE:
+                # A wrong delivery note needs no document of its own (ADR 0049). The source
+                # is locked as when issuing one: a note issued meanwhile counts without it.
+                self._require(uow, invoice.delivered_source_id, for_update=True)
+                view = self._save(uow, invoice.cancel_delivery_note(self.clock.now()), new=False)
+                uow.commit()
+                return view
             # Validates first, so no cancellation number is used up for a refused cancel.
             draft = invoice.cancellation_draft(new_id(), self.clock.now())
             # Saved as a draft first like every document: lines may only be written
@@ -752,7 +847,9 @@ class DocumentHandlers:
         company = self._company(uow)
         customer = self._customer(uow, document.content.customer_id)
         currency = document.content.currency
-        account = self._account(uow, document.content)
+        delivery = document.type is DocumentType.DELIVERY_NOTE
+        # A delivery note is paid to no account (ADR 0049).
+        account = None if delivery else self._account(uow, document.content)
         if account is None and document.type is DocumentType.INVOICE:
             raise ValidationError(
                 "currency",
@@ -785,6 +882,7 @@ class DocumentHandlers:
             issue_date,
             company.payment_terms_days if terms is None else terms,
         )
+        outstanding = self._outstanding(uow, document) if delivery else ()
         number = allocate_number(uow, document.type.sequence, issue_date)
         rates = {rate.id: rate for rate in uow.tax_rates.list()}
         if snapshot is None:
@@ -809,6 +907,7 @@ class DocumentHandlers:
                 rates=tuple(
                     known_rate(rate_id, rates).frozen() for rate_id in document.content.rate_ids
                 ),
+                outstanding=outstanding,
             )
         issued = document.issue(
             number=number,
@@ -822,6 +921,15 @@ class DocumentHandlers:
         # Committed together with the document: a refused issue requests nothing.
         uow.backups.request(BackupReason.DOCUMENT, self.clock.now())
         return issued
+
+    def _outstanding(self, uow: UnitOfWork, note: Document) -> tuple[OutstandingItem, ...]:
+        """Return what is left of the note's source once it goes out, under the source's lock.
+
+        The lock keeps two delivery notes of one source from counting the same quantity.
+        """
+        source = self._require(uow, note.delivered_source_id, for_update=True)
+        source.delivery_check()
+        return source.outstanding_after(note, uow.documents.delivery_notes(source.id))
 
     def _content(  # noqa: PLR0913 - the parties, the input and what it may keep
         self,
@@ -914,6 +1022,18 @@ class DocumentHandlers:
             )
             notices.append((treatment, text))
         units = {unit.id: unit for unit in uow.units.list()}
+        source: Document | None = None
+        source_notes: tuple[Document, ...] = ()
+        delivery_notes: tuple[Document, ...] = ()
+        if document.type is DocumentType.DELIVERY_NOTE and document.source_id is not None:
+            source = uow.documents.get(document.source_id)
+            source_notes = tuple(
+                note
+                for note in uow.documents.delivery_notes(document.source_id)
+                if note.id != document.id
+            )
+        elif document.type in DELIVERY_SOURCES:
+            delivery_notes = tuple(uow.documents.delivery_notes(document.id))
         return DocumentView(
             document=document,
             totals=totals,
@@ -927,6 +1047,9 @@ class DocumentHandlers:
                 for line in content.lines
                 if line.unit is None and line.unit_id is not None
             },
+            source=source,
+            source_notes=source_notes,
+            delivery_notes=delivery_notes,
         )
 
     def save_in(self, uow: UnitOfWork, document: Document) -> DocumentView:

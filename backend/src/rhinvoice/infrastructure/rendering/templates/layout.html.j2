@@ -62,10 +62,14 @@
 
 {% block content %}{% endblock %}
 
+  {#- The same three columns as the margin boxes on paper. Paper makes the left and the right
+      box equally wide; each side carries the other's text invisibly, so the table gives them
+      the same width and the free space as the margin boxes get it. -#}
+  {% set left, center, right = footer_columns %}
   <footer>
-    {% for kind, column in footer %}
-    <div class="{{ kind }}">{% for line in column %}<span>{{ line }}</span>{% endfor %}</div>
-    {% endfor %}
+    <div>{{ left | join("\n") }}<div class="twin" aria-hidden="true">{{ right | join("\n") }}</div></div>
+    <div>{{ center | join("\n") }}</div>
+    <div>{{ right | join("\n") }}<div class="twin" aria-hidden="true">{{ left | join("\n") }}</div></div>
   </footer>
 </main>
 {% if qr_bill or qr_bill_pending %}

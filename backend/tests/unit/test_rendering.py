@@ -1,9 +1,11 @@
 # ruff: noqa: RUF001 - printed documents use typographic apostrophes, dashes and spaces.
 """The print template, rendered from documents of the in-memory application."""
 
+import re
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from html import unescape
 from pathlib import Path
 from uuid import UUID
 
@@ -12,23 +14,28 @@ import pytest
 from rhinvoice.application.document.handlers import DocumentHandlers, DraftInput, LineInput
 from rhinvoice.application.document.printing import PrintHandlers
 from rhinvoice.domain.company.logo import Logo
-from rhinvoice.domain.company.print_layout import PrintLayout
+from rhinvoice.domain.company.print_layout import FooterAccounts, PrintLayout
 from rhinvoice.domain.customer.customer import CustomerKind
 from rhinvoice.domain.document.document import DocumentType
 from rhinvoice.domain.document.lines import DiscountKind, InTotal, LineKind, PriceMode
 from rhinvoice.domain.shared.clock import FixedClock
 from rhinvoice.domain.shared.country import CountryCode
 from rhinvoice.domain.shared.email import EmailAddress
-from rhinvoice.domain.shared.iban import Bic
+from rhinvoice.domain.shared.iban import Bic, Iban
 from rhinvoice.domain.shared.language import Language
 from rhinvoice.domain.shared.money import Currency
 from rhinvoice.domain.tax.presets import REDUCED
 from rhinvoice.domain.tax.supply import Supply
 from rhinvoice.domain.tax.tax_rate import RateCategory, RateValue, TaxRate
 from rhinvoice.domain.tax.vat_number import VatNumber
-from rhinvoice.infrastructure.rendering.html import JinjaDocumentRenderer, css_string, paragraphs
+from rhinvoice.infrastructure.rendering.html import (
+    FOOTER_BOXES,
+    JinjaDocumentRenderer,
+    css_string,
+    paragraphs,
+)
 from tests.unit.application.conftest import NOW
-from tests.unit.application.fakes import InMemoryUnitOfWork, Store
+from tests.unit.application.fakes import STANDARD_LAYOUT, InMemoryUnitOfWork, Store
 from tests.unit.domain import factories
 
 CUSTOMER = UUID(int=1)
@@ -87,6 +94,16 @@ def printing(store: Store) -> PrintHandlers:
         id=CUSTOMER, contact_person="Anna Muster", payment_terms_days=None
     )
     return printing_for(store)
+
+
+def screen_footer(html: str) -> list[str]:
+    """Give the visible text of the three columns of the screen's footer."""
+    footer = html[html.index("<footer>") : html.index("</footer>")]
+    columns = re.findall(
+        r"<div>(.*?)(?:<div class=\"twin\"[^>]*>.*?</div>)?</div>", footer, re.DOTALL
+    )
+    assert len(columns) == len(FOOTER_BOXES)
+    return columns
 
 
 def draft(**overrides: object) -> DraftInput:
@@ -164,12 +181,14 @@ def test_a_swiss_draft_invoice(printing: PrintHandlers) -> None:
     )
     assert "Danke {unbekannt}" in html
     assert 'class="notice"' not in html
-    # Footer.
-    assert '<div class="company"><span>Muster &amp; Co GmbH</span>' in html
-    assert "<span>+41 44 000 00 00</span><span>info@muster.example</span>" in html
-    assert "<span>IBAN CH93 0076 2011 6238 5295 7</span><span>BIC POFICHBEXXX</span>" in html
-    assert "<span>MWST-Nr. CHE-123.456.788 MWST</span>" in html
-    assert "<span>Steuernummer 12/345</span><span>Handelsregister CH-020.4.000.000-0</span>" in html
+    # Footer: company and contact share the left column, as on paper.
+    company, bank, legal = screen_footer(html)
+    assert company.startswith("Muster &amp; Co GmbH\nBahnhofstrasse 1\n")
+    assert company.endswith("+41 44 000 00 00\ninfo@muster.example\nmuster.example")
+    assert bank.endswith("IBAN CH93 0076 2011 6238 5295 7\nBIC POFICHBEXXX")
+    assert legal == (
+        "MWST-Nr. CHE-123.456.788 MWST\nSteuernummer 12/345\nHandelsregister CH-020.4.000.000-0"
+    )
 
 
 def test_blank_lines_split_texts_into_paragraphs(printing: PrintHandlers) -> None:
@@ -425,10 +444,10 @@ def test_the_register_entry_is_split_at_commas(
     assert store.company is not None
     store.company = replace(store.company, tax_number="", commercial_register=register)
     html = printing.preview_html(DocumentType.INVOICE, draft(language=language))
-    legal = "".join(f"<span>{line}</span>" for line in ["MWST-Nr. CHE-123.456.788 MWST", *lines])
+    legal = "\n".join(["MWST-Nr. CHE-123.456.788 MWST", *lines])
     if language is Language.EN:
         legal = legal.replace("MWST-Nr.", "VAT no.")
-    assert f'<div class="legal">{legal}</div>' in html
+    assert screen_footer(html)[2] == legal
 
 
 def test_the_department_stands_right_below_the_company_name(
@@ -620,10 +639,10 @@ def test_german_companies_and_people(store: Store) -> None:
     assert '<td class="num">1.200,00</td>' in html
     assert f">USt. 19{NBSP}% auf 13.500,00<" in html
     assert ">Total EUR<" in html
-    assert "<span>USt-IdNr. DE123456789</span>" in html
-    # No account in EUR and no contact data: those footer columns are left out.
-    assert 'class="bank"' not in html
-    assert 'class="contact"' not in html
+    # No account in EUR and no contact data: the legal data take the middle column.
+    _company, legal, right = screen_footer(html)
+    assert legal == "USt-IdNr. DE123456789"
+    assert not right
 
 
 def test_german_documents_name_the_customers_vat_id_in_german_terms(store: Store) -> None:
@@ -707,6 +726,31 @@ def test_paper_footers_fill_the_three_margin_boxes(printing: PrintHandlers, stor
     store.bank_accounts.clear()
     plain = printing.preview_html(DocumentType.INVOICE, draft(lines=(FOOD,)))
     assert plain.count('content: "";') == 2
+
+
+def test_the_screen_shows_the_footer_of_paper(printing: PrintHandlers, store: Store) -> None:
+    """The preview has the three margin boxes of the PDF, with the same lines."""
+    store.bank_accounts.clear()
+    for currency, iban, bic in (
+        (Currency.CHF, "CH9300762011623852957", None),
+        (Currency.EUR, "CH5604835012345678009", Bic.parse("CRESCHZZ80A")),
+    ):
+        account = factories.bank_account(currency=currency, iban=Iban(iban), bic=bic)
+        store.bank_accounts[account.id] = account
+    store.print_layouts = {
+        STANDARD_LAYOUT.id: replace(
+            STANDARD_LAYOUT,
+            layout=replace(STANDARD_LAYOUT.layout, footer_accounts=FooterAccounts.ALL),
+        )
+    }
+    html = printing.preview_html(DocumentType.INVOICE, draft(lines=(FOOD,)))
+    style = html[html.index("@page {\n") : html.index("</style>")]
+    for text in screen_footer(html):
+        assert f'content: "{css_string(unescape(text))}";' in style
+    # Left and right carry each other's text unseen, so they are as wide as on paper.
+    left, _bank, right = screen_footer(html)
+    assert f'<div class="twin" aria-hidden="true">{right}</div>' in html
+    assert f'<div class="twin" aria-hidden="true">{left}</div>' in html
 
 
 def test_the_notices_of_rates_print_after_the_treatments(

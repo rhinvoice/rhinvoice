@@ -451,30 +451,37 @@ table.lines {
   font-weight: 500;
 }
 
+/* On the screen, the footer copies the margin boxes of paper (see the template): the
+   30 mm bottom margin, three columns, the free space shared in proportion to their text. */
 footer {
   position: absolute;
   left: 20mm;
-  right: 16mm;
-  bottom: 10mm;
-  display: flex;
-  justify-content: space-between;
-  gap: 6mm;
-  padding-top: 2.5mm;
+  bottom: 0;
+  display: table;
+  width: 174mm;
+  height: 30mm;
+  padding-top: 3mm;
   border-top: 0.25mm solid var(--line);
   color: var(--muted);
   font-size: 7pt;
   line-height: 1.45;
 }
 
-footer .company span:first-child,
-footer .bank span:first-child {
-  color: var(--ink);
-  font-weight: 600;
+footer > div {
+  display: table-cell;
+  vertical-align: top;
+  white-space: pre;
 }
 
+footer .twin {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Own layouts copied from 0.18.0 or earlier write one span per line. */
 footer span {
   display: block;
-  white-space: nowrap;
 }
 
 @media screen {

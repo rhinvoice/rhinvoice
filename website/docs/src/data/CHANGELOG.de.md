@@ -18,11 +18,19 @@ vor 1.0 können Minor-Versionen inkompatible Änderungen enthalten.
   beginnt mit dem Rest, und das PDF zeigt *Bestellt* und *Geliefert* mit einer Liste dessen,
   was mit separater Lieferung folgt. Das PDF nutzt die Druckvorlage und die Lieferadresse des
   Kunden, falls erfasst, nennt die Rechnung oder das Angebot, zu dem es gehört, und endet mit
-  einer Zeile für die Unterschrift des Empfängers. Die Rechnung verlinkt ihre Lieferscheine,
+  einer Zeile für die Unterschrift des Empfängers, die sich in der Druckvorlage abschalten
+  lässt. Die Rechnung verlinkt ihre Lieferscheine,
   und die Rechnungsliste zeigt unter der Nummer «2 Lieferscheine», dazu eine eigene Ansicht
   *Lieferscheine*. Ein falscher Lieferschein wird ohne Stornorechnung storniert und zählt dann
-  nicht mehr als geliefert. Lieferscheine gehen mit einer eigenen Vorlage per E-Mail und zählen
-  nie zu Umsatz, offenen Beträgen oder Mahnungen.
+  nicht mehr als geliefert; jede danach ausgegebene Kopie trägt den Stempel «Storniert».
+  Lieferscheine gehen mit einer eigenen Vorlage per E-Mail und zählen nie zu Umsatz, offenen
+  Beträgen oder Mahnungen.
+
+### Behoben
+- Die Papiervorschau im Editor und unter *Einstellungen → Druckvorlage* zeigt die Fusszeile so,
+  wie das PDF sie druckt: drei Spalten, Firma und Kontakt links, an denselben Stellen und in
+  derselben Schrift. Mit *Bankverbindung: Alle Konten* und einer langen Bankzeile lief ihre
+  rechte Spalte über den Seitenrand. PDFs ändern sich nicht.
 
 ## [0.18.0] – 2026-12-08
 

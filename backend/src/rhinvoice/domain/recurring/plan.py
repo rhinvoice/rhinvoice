@@ -16,7 +16,12 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from rhinvoice.domain.document.document import MAX_LINES, FieldValue, clean_fields
-from rhinvoice.domain.document.lines import Discount, LineKind, require_counted
+from rhinvoice.domain.document.lines import (
+    Discount,
+    LineKind,
+    require_counted,
+    require_undelivered,
+)
 from rhinvoice.domain.shared.errors import InvalidStateError, ValidationError
 from rhinvoice.domain.shared.text import clean_multiline, clean_text
 
@@ -108,6 +113,7 @@ class InvoiceTemplate:
         if any(line.unit is not None for line in self.lines):
             raise ValidationError("lines", "a template has no frozen units")
         require_counted(self.lines)
+        require_undelivered(self.lines)
         object.__setattr__(
             self, "subject", clean_text(self.subject, "subject", max_length=MAX_SUBJECT)
         )

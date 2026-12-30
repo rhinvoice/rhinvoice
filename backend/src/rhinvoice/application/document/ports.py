@@ -56,6 +56,8 @@ class DocumentQuery:
     statuses: frozenset[DisplayStatus] = frozenset()
     """Empty: all statuses. "overdue" and "expired" are derived from the due date."""
     customer_id: UUID | None = None
+    source_id: UUID | None = None
+    """Only the documents made of this one: its delivery notes, say (ADR 0049)."""
     origin: DocumentOrigin | None = None
     """None: written here and imported ones."""
     year: int | None = None
@@ -86,6 +88,11 @@ class DocumentSummary:
     created_at: datetime
     imported: bool = False
     """Issued by a program used before (see DocumentOrigin)."""
+    source_number: str | None = None
+    """The number of the invoice or quote a delivery note delivers (ADR 0049)."""
+    delivery_notes: int = 0
+    """How many delivery notes, drafts included, an invoice or a quote has; cancelled ones
+    are not counted."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +168,13 @@ class DocumentRepository(Protocol):
         ...
 
     def search(self, query: DocumentQuery) -> Page[DocumentSummary]: ...
+    def delivery_notes(self, source_id: UUID) -> list[Document]:
+        """Every delivery note of an invoice or a quote, drafts and cancelled ones included.
+
+        Oldest first, so that what they delivered adds up in the order it went out.
+        """
+        ...
+
     def issued_between(self, start: date, end: date) -> list[Document]:
         """Issued invoices and cancellations (also imported ones) dated in the days.
 

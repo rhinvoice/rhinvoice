@@ -83,6 +83,14 @@ class DocumentLine:
     """Optional and alternative positions of quotes stay out of every total (ADR 0045)."""
     alternative_to: UUID | None = None
     """The position of the same quote an alternative replaces; None for all other lines."""
+    delivers: UUID | None = None
+    """The position of the source a position of a delivery note delivers (ADR 0049).
+
+    The source is issued, so its positions keep their ids. None for every other line, and for
+    positions added to a delivery note in the editor.
+    """
+    ordered: Decimal | None = None
+    """The quantity of that position in the source; set exactly with ``delivers``."""
 
     def __post_init__(self) -> None:
         required = self.kind is LineKind.ITEM
@@ -102,6 +110,7 @@ class DocumentLine:
                 "an alternative names the position it replaces, no other line does",
                 code="alternative_target_missing",
             )
+        self._check_delivery()
         if self.kind is LineKind.TEXT:
             if not (self.description or self.details):
                 raise ValidationError("description", "a text line needs a text")
@@ -126,6 +135,15 @@ class DocumentLine:
             raise ValidationError("discount_percent", "discount must be between 0 and 100 percent")
         _precise(self.discount_percent, PERCENT_STEP, "discount_percent", "discount")
         check_rate_choice(self.tax_category, self.tax_rate_id)
+
+    def _check_delivery(self) -> None:
+        """Check that a delivered position names its source position and quantity, or neither."""
+        if (self.delivers is None) is not (self.ordered is None):
+            raise ValidationError(
+                "delivers", "a delivered position names its source position and its quantity"
+            )
+        if self.kind is LineKind.TEXT and self.delivers is not None:
+            raise ValidationError("delivers", "a text line delivers nothing")
 
     @property
     def is_item(self) -> bool:
@@ -166,6 +184,17 @@ def require_counted(lines: Iterable[DocumentLine]) -> None:
                 f"lines.{index}.in_total",
                 "only quotes have optional and alternative positions",
                 code="in_total_quotes_only",
+            )
+
+
+def require_undelivered(lines: Iterable[DocumentLine]) -> None:
+    """Refuse positions that deliver one of a source: only delivery notes have them (ADR 0049)."""
+    for index, line in enumerate(lines):
+        if line.delivers is not None:
+            raise ValidationError(
+                f"lines.{index}.delivers",
+                "only delivery notes deliver the positions of a document",
+                code="delivers_delivery_notes_only",
             )
 
 

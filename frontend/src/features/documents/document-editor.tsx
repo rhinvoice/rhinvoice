@@ -49,7 +49,7 @@ import {
   previewQuery,
   renderQuery,
   useDocumentAttachments,
-  type CreateRequest,
+  type PreviewRequest,
   type CustomerOption,
   type DocumentDetail,
   type DraftRequest,
@@ -106,7 +106,8 @@ import { termsFor, type CountryProfile } from "@/features/shared/country-profile
 import { useUnsavedChanges } from "@/features/shared/use-unsaved-changes";
 import { CurrencyOptions } from "@/features/shared/currency-options";
 
-export type EditableType = "invoice" | "quote";
+/** Delivery notes are drafted from their source, never as new documents (ADR 0049). */
+export type EditableType = "invoice" | "quote" | "delivery_note";
 
 const AUTOSAVE_DELAY_MS = 400;
 const RELATIVE_TICK_MS = 10_000;
@@ -164,6 +165,8 @@ interface DocumentEditorProps<Saved> {
   readonly pending?: PendingFiles | undefined;
   /** A place in the page header for the editor's tools, e.g. the print template (#48). */
   readonly headerTools?: HTMLElement | null | undefined;
+  /** The invoice or quote a delivery note delivers: its preview counts what is left. */
+  readonly sourceId?: string | undefined;
 }
 
 export interface PendingFiles {
@@ -187,6 +190,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
   documentId,
   pending,
   headerTools,
+  sourceId,
 }: DocumentEditorProps<Saved>) {
   const { t, locale } = useI18n();
   const errorMessage = useErrorMessage();
@@ -211,17 +215,24 @@ export function DocumentEditor<Saved = DocumentDetail>({
   const attachmentCount = pending?.files.length ?? attachments?.length ?? 0;
   // Files waiting for the first save are unsaved changes like the form's.
   const changed = isDirty || (pending?.files.length ?? 0) > 0;
+  // A delivery note lists what goes out: no prices, totals, taxes or payment (ADR 0049).
+  const priceless = type === "delivery_note";
 
   // Live totals and page: the last valid state of the form, from the server.
   // Debounced as a string: equal content must not count as a change.
   const parsed = schema.safeParse(values);
   const request = parsed.success
-    ? JSON.stringify({ type, ...formToDraft(parsed.data, locale) } satisfies CreateRequest)
+    ? JSON.stringify({
+        type,
+        ...formToDraft(parsed.data, locale),
+        ...(sourceId === undefined ? {} : { source_id: sourceId }),
+      } satisfies PreviewRequest)
     : null;
   const debounced = useDebouncedValue(request, 400);
-  const body = debounced === null ? null : (JSON.parse(debounced) as CreateRequest);
+  const body = debounced === null ? null : (JSON.parse(debounced) as PreviewRequest);
   const preview = useQuery(previewQuery(body));
-  const goodsHint = goodsHintKey(preview.data?.goods_treatment, values.lines);
+  // A delivery note states no tax: none of the hints about it apply.
+  const goodsHint = priceless ? null : goodsHintKey(preview.data?.goods_treatment, values.lines);
   // The currency the prices were typed in: the document's when opened, then the one the user
   // confirmed by closing the hint (ADR 0048).
   const [pricedIn, setPricedIn] = useState(() => form.getValues("currency"));
@@ -244,11 +255,13 @@ export function DocumentEditor<Saved = DocumentDetail>({
   // A chosen account gives way to the default when the currency changes or it is gone.
   const bankAccounts = useQuery(bankAccountsQuery).data;
   useEffect(() => {
+    // A delivery note is paid to no account.
+    if (priceless) return;
     const valid = validAccountChoice(values.bank_account_id, bankAccounts, values.currency);
     if (valid !== values.bank_account_id) {
       form.setValue("bank_account_id", valid, { shouldDirty: true });
     }
-  }, [bankAccounts, values.bank_account_id, values.currency, form]);
+  }, [bankAccounts, values.bank_account_id, values.currency, form, priceless]);
 
   // What is missing (a customer, a bank account, a tax ID) is filled in on top of the
   // editor, never by leaving it: "never a dead end" (chosen 2026-10-23).
@@ -413,8 +426,13 @@ export function DocumentEditor<Saved = DocumentDetail>({
   };
 
   const summary = [...(plan?.problems ?? []), ...documentSummaryItems(errors, values.lines, t)];
-  const issueLabel = type === "quote" ? t("documents.send") : t("documents.issue");
-  const title = type === "quote" ? t("documentType.quote") : t("documentType.invoice");
+  const issueLabel =
+    type === "quote"
+      ? t("documents.send")
+      : priceless
+        ? t("documents.deliveryNoteIssue")
+        : t("documents.issue");
+  const title = t(`documentType.${type}`);
 
   return (
     <FormProvider {...form}>
@@ -554,7 +572,8 @@ export function DocumentEditor<Saved = DocumentDetail>({
                 <CardTitle id="customer-title" className="text-base">
                   {t("documents.customer")}
                 </CardTitle>
-                {values.customer_id === "" || choosingCustomer ? null : (
+                {/* A delivery note goes to the customer of its source. */}
+                {values.customer_id === "" || choosingCustomer || priceless ? null : (
                   <Button
                     type="button"
                     size="sm"
@@ -629,7 +648,8 @@ export function DocumentEditor<Saved = DocumentDetail>({
                     </span>
                   </p>
                 )}
-                {preview.data?.treatment === "reverse_charge" &&
+                {!priceless &&
+                preview.data?.treatment === "reverse_charge" &&
                 hasSupply(values.lines, "service") ? (
                   <p className="flex items-start gap-2 rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">
                     <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -652,7 +672,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
               {plan === undefined ? (
                 <div className="grid gap-4 @md:grid-cols-2">
                   <Field
-                    label={t("documents.issueDate")}
+                    label={priceless ? t("documents.deliveryDate") : t("documents.issueDate")}
                     description={t("documents.issueDateHint")}
                     error={errors.issue_date?.message}
                     optionalLabel={t("common.optional")}
@@ -663,56 +683,64 @@ export function DocumentEditor<Saved = DocumentDetail>({
                       {...form.register("issue_date")}
                     />
                   </Field>
-                  <div className="flex flex-col gap-2">
-                    <Field
-                      label={type === "quote" ? t("documents.validUntil") : t("documents.dueDate")}
-                      description={
-                        type === "quote"
-                          ? t("documents.validUntilHint")
-                          : t("documents.dueDateHint")
-                      }
-                      error={errors.due_date?.message}
-                      optionalLabel={t("common.optional")}
-                    >
-                      <Input id={fieldId("due_date")} type="date" {...form.register("due_date")} />
-                    </Field>
-                    {type === "invoice" ? (
-                      <div
-                        role="group"
-                        aria-label={t("documents.payWithin")}
-                        className="flex flex-wrap gap-1.5"
+                  {priceless ? null : (
+                    <div className="flex flex-col gap-2">
+                      <Field
+                        label={
+                          type === "quote" ? t("documents.validUntil") : t("documents.dueDate")
+                        }
+                        description={
+                          type === "quote"
+                            ? t("documents.validUntilHint")
+                            : t("documents.dueDateHint")
+                        }
+                        error={errors.due_date?.message}
+                        optionalLabel={t("common.optional")}
                       >
-                        {TERMS.map((days) => {
-                          const start = values.issue_date === "" ? todayIso() : values.issue_date;
-                          const due = addDays(start, days);
-                          return (
-                            <Button
-                              key={days}
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="rounded-full"
-                              aria-pressed={values.due_date === due}
-                              onClick={() => {
-                                form.setValue("due_date", due, {
-                                  shouldDirty: true,
-                                  shouldValidate: true,
-                                });
-                              }}
-                            >
-                              {days === 0
-                                ? t("documents.dueNow")
-                                : t("documents.dueInDays", { days })}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
+                        <Input
+                          id={fieldId("due_date")}
+                          type="date"
+                          {...form.register("due_date")}
+                        />
+                      </Field>
+                      {type === "invoice" ? (
+                        <div
+                          role="group"
+                          aria-label={t("documents.payWithin")}
+                          className="flex flex-wrap gap-1.5"
+                        >
+                          {TERMS.map((days) => {
+                            const start = values.issue_date === "" ? todayIso() : values.issue_date;
+                            const due = addDays(start, days);
+                            return (
+                              <Button
+                                key={days}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="rounded-full"
+                                aria-pressed={values.due_date === due}
+                                onClick={() => {
+                                  form.setValue("due_date", due, {
+                                    shouldDirty: true,
+                                    shouldValidate: true,
+                                  });
+                                }}
+                              >
+                                {days === 0
+                                  ? t("documents.dueNow")
+                                  : t("documents.dueInDays", { days })}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
               ) : null}
               <InfoInputs plan={plan !== undefined} eInvoice={type === "invoice"} />
-              <BankAccountChoice />
+              {priceless ? null : <BankAccountChoice />}
             </Card>
 
             <Card aria-labelledby="lines-title">
@@ -720,7 +748,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
                 <CardTitle id="lines-title" className="text-base">
                   {t("documents.sectionLines")}
                 </CardTitle>
-                {preview.data === undefined ? null : (
+                {preview.data === undefined || priceless ? null : (
                   <p className="text-sm text-muted-foreground tabular-nums">
                     {t("documents.netTotal", {
                       amount: formatMoney(
@@ -744,6 +772,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
                 editing={editing}
                 onEditingChange={setEditing}
                 offersOptions={type === "quote"}
+                priceless={priceless}
               />
             </Card>
 
@@ -751,7 +780,13 @@ export function DocumentEditor<Saved = DocumentDetail>({
               <Fold
                 icon={<SlidersHorizontalIcon aria-hidden="true" />}
                 title={t("documents.sectionMore")}
-                hint={plan === undefined ? t("documents.sectionMoreHint") : t("recurring.moreHint")}
+                hint={
+                  plan !== undefined
+                    ? t("recurring.moreHint")
+                    : priceless
+                      ? t("documents.sectionMoreHintDeliveryNote")
+                      : t("documents.sectionMoreHint")
+                }
                 forceOpen={
                   errors.subject !== undefined ||
                   errors.discount_value !== undefined ||
@@ -759,6 +794,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
                 }
               >
                 <MoreFields
+                  priceless={priceless}
                   tax={tax}
                   autoTreatment={preview.data?.treatment}
                   plan={plan !== undefined}
@@ -884,7 +920,7 @@ export function DocumentEditor<Saved = DocumentDetail>({
               </span>
             ) : null}
           </p>
-          {preview.data === undefined ? null : (
+          {preview.data === undefined || priceless ? null : (
             // The total stays in view while editing long documents.
             <p className="text-right text-sm leading-tight">
               <span className="block text-xs text-muted-foreground">{t("documents.total")}</span>
@@ -937,10 +973,18 @@ export function DocumentEditor<Saved = DocumentDetail>({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {type === "quote" ? t("documents.sendTitle") : t("documents.issueTitle")}
+              {type === "quote"
+                ? t("documents.sendTitle")
+                : priceless
+                  ? t("documents.deliveryNoteIssueTitle")
+                  : t("documents.issueTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {type === "quote" ? t("documents.sendDescription") : t("documents.issueDescription")}
+              {type === "quote"
+                ? t("documents.sendDescription")
+                : priceless
+                  ? t("documents.deliveryNoteIssueDescription")
+                  : t("documents.issueDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <FirstOfYearHint kind={type} on={values.issue_date} />
@@ -1129,6 +1173,8 @@ function VatRateFields({
 }
 
 interface MoreFieldsProps {
+  /** A delivery note: subject and language only (ADR 0049). */
+  readonly priceless: boolean;
   readonly tax: string;
   /** A recurring plan: the plan fills the service period, the treatment is automatic. */
   readonly plan: boolean;
@@ -1169,7 +1215,7 @@ function BankAccountChoice({ className }: { readonly className?: string }) {
 }
 
 /** Subject, currency, language, prices, discount, tax treatment. */
-function MoreFields({ tax, autoTreatment, plan, rate, priceCheck }: MoreFieldsProps) {
+function MoreFields({ priceless, tax, autoTreatment, plan, rate, priceCheck }: MoreFieldsProps) {
   const { t } = useI18n();
   const { register, formState, control } = useFormContext<DocumentFormValues>();
   const errors = formState.errors;
@@ -1188,11 +1234,13 @@ function MoreFields({ tax, autoTreatment, plan, rate, priceCheck }: MoreFieldsPr
         <Input id={fieldId("subject")} {...register("subject")} />
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label={t("documents.currency")} error={errors.currency?.message}>
-          <NativeSelect id={fieldId("currency")} {...register("currency")}>
-            <CurrencyOptions kept={formState.defaultValues?.currency ?? null} />
-          </NativeSelect>
-        </Field>
+        {priceless ? null : (
+          <Field label={t("documents.currency")} error={errors.currency?.message}>
+            <NativeSelect id={fieldId("currency")} {...register("currency")}>
+              <CurrencyOptions kept={formState.defaultValues?.currency ?? null} />
+            </NativeSelect>
+          </Field>
+        )}
         <Field label={t("documents.language")} error={errors.language?.message}>
           <NativeSelect id={fieldId("language")} {...register("language")}>
             {DOCUMENT_LANGUAGES.map((language) => (
@@ -1218,75 +1266,79 @@ function MoreFields({ tax, autoTreatment, plan, rate, priceCheck }: MoreFieldsPr
         </div>
       )}
       {rate === null ? null : <VatRateFields tax={tax} currency={currency} {...rate} />}
-      <fieldset className="flex flex-col gap-1.5 @md:col-span-2">
-        <legend className="mb-1.5 text-sm font-medium">{t("documents.priceMode")}</legend>
-        <div className="grid grid-cols-2 gap-2 @md:max-w-md">
-          <RadioCard
-            id="price_mode-net"
-            value="net"
-            label={t("documents.priceModeNet", { tax })}
-            {...register("price_mode")}
-          />
-          <RadioCard
-            id="price_mode-gross"
-            value="gross"
-            label={t("documents.priceModeGross", { tax })}
-            {...register("price_mode")}
-          />
-        </div>
-      </fieldset>
-      <Field label={t("documents.discountKind")}>
-        <NativeSelect id={fieldId("discount_kind")} {...register("discount_kind")}>
-          <option value="percent">{t("documents.discountPercent")}</option>
-          <option value="amount">{t("documents.discountAmount", { currency })}</option>
-        </NativeSelect>
-      </Field>
-      <Field
-        label={
-          discountKind === "percent"
-            ? t("documents.discountValuePercent")
-            : t("documents.discountValueAmount", { currency })
-        }
-        error={errors.discount_value?.message}
-        optionalLabel={t("common.optional")}
-      >
-        <Input
-          id={fieldId("discount_value")}
-          inputMode="decimal"
-          className="text-right tabular-nums"
-          {...register("discount_value")}
-        />
-      </Field>
-      {plan ? null : (
+      {priceless ? null : (
         <>
-          <Field
-            label={t("documents.treatment")}
-            description={t("documents.treatmentHint")}
-            error={errors.treatment?.message}
-          >
-            <NativeSelect id={fieldId("treatment")} {...register("treatment")}>
-              <option value="">
-                {autoTreatment === undefined || treatment !== ""
-                  ? t("documents.treatmentAuto")
-                  : t("documents.treatmentAutoWith", {
-                      treatment: t(`treatment.${autoTreatment}`),
-                    })}
-              </option>
-              {TREATMENTS.map((option) => (
-                <option key={option} value={option}>
-                  {t(`treatment.${option}`)}
-                </option>
-              ))}
+          <fieldset className="flex flex-col gap-1.5 @md:col-span-2">
+            <legend className="mb-1.5 text-sm font-medium">{t("documents.priceMode")}</legend>
+            <div className="grid grid-cols-2 gap-2 @md:max-w-md">
+              <RadioCard
+                id="price_mode-net"
+                value="net"
+                label={t("documents.priceModeNet", { tax })}
+                {...register("price_mode")}
+              />
+              <RadioCard
+                id="price_mode-gross"
+                value="gross"
+                label={t("documents.priceModeGross", { tax })}
+                {...register("price_mode")}
+              />
+            </div>
+          </fieldset>
+          <Field label={t("documents.discountKind")}>
+            <NativeSelect id={fieldId("discount_kind")} {...register("discount_kind")}>
+              <option value="percent">{t("documents.discountPercent")}</option>
+              <option value="amount">{t("documents.discountAmount", { currency })}</option>
             </NativeSelect>
           </Field>
-          {treatment === "" ? null : (
-            <Field
-              label={t("documents.overrideReason")}
-              description={t("documents.overrideReasonHint")}
-              error={errors.override_reason?.message}
-            >
-              <Input id={fieldId("override_reason")} {...register("override_reason")} />
-            </Field>
+          <Field
+            label={
+              discountKind === "percent"
+                ? t("documents.discountValuePercent")
+                : t("documents.discountValueAmount", { currency })
+            }
+            error={errors.discount_value?.message}
+            optionalLabel={t("common.optional")}
+          >
+            <Input
+              id={fieldId("discount_value")}
+              inputMode="decimal"
+              className="text-right tabular-nums"
+              {...register("discount_value")}
+            />
+          </Field>
+          {plan ? null : (
+            <>
+              <Field
+                label={t("documents.treatment")}
+                description={t("documents.treatmentHint")}
+                error={errors.treatment?.message}
+              >
+                <NativeSelect id={fieldId("treatment")} {...register("treatment")}>
+                  <option value="">
+                    {autoTreatment === undefined || treatment !== ""
+                      ? t("documents.treatmentAuto")
+                      : t("documents.treatmentAutoWith", {
+                          treatment: t(`treatment.${autoTreatment}`),
+                        })}
+                  </option>
+                  {TREATMENTS.map((option) => (
+                    <option key={option} value={option}>
+                      {t(`treatment.${option}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              {treatment === "" ? null : (
+                <Field
+                  label={t("documents.overrideReason")}
+                  description={t("documents.overrideReasonHint")}
+                  error={errors.override_reason?.message}
+                >
+                  <Input id={fieldId("override_reason")} {...register("override_reason")} />
+                </Field>
+              )}
+            </>
           )}
         </>
       )}

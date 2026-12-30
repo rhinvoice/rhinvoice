@@ -839,6 +839,8 @@ export interface paths {
         /**
          * Cancel Invoice
          * @description Issue a cancellation invoice (Storno) and return the cancelled invoice.
+         *
+         *     A delivery note is cancelled without a document of its own (ADR 0049).
          */
         post: operations["documents_cancel_invoice"];
         delete?: never;
@@ -878,6 +880,29 @@ export interface paths {
         put?: never;
         /** Decline Quote */
         post: operations["documents_decline_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/delivery-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Delivery Note
+         * @description Draft a delivery note of an invoice or a quote with the chosen positions (ADR 0049).
+         *
+         *     Each comes with what is left to deliver of it; without ``line_ids``, the positions in the
+         *     total with something left.
+         */
+        post: operations["documents_create_delivery_note"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3398,6 +3423,8 @@ export interface components {
              * Format: uuid
              */
             customer_id: string;
+            /** Delivery Notes */
+            delivery_notes: components["schemas"]["LinkedDocumentResponse"][];
             discount_kind: components["schemas"]["DiscountKind"];
             /** Discount Value */
             discount_value: string;
@@ -3435,6 +3462,8 @@ export interface components {
             number: string | null;
             /** Open Amount */
             open_amount: string;
+            /** Outstanding */
+            outstanding: components["schemas"]["OutstandingResponse"][];
             /** Paid Amount */
             paid_amount: string;
             /** Payment Text */
@@ -3451,11 +3480,14 @@ export interface components {
             service_from: string | null;
             /** Service To */
             service_to: string | null;
+            source: components["schemas"]["LinkedDocumentResponse"] | null;
             /** Source Id */
             source_id: string | null;
             status: components["schemas"]["DocumentStatus"];
             /** Subject */
             subject: string;
+            /** To Deliver */
+            to_deliver: components["schemas"]["ToDeliverResponse"][];
             totals: components["schemas"]["TotalsResponse"];
             treatment: components["schemas"]["TaxTreatment"];
             /** Treatment Overridden */
@@ -3480,7 +3512,7 @@ export interface components {
          * DocumentType
          * @enum {string}
          */
-        DocumentType: "quote" | "invoice" | "cancellation";
+        DocumentType: "quote" | "invoice" | "cancellation" | "delivery_note";
         /** DraftRequest */
         DraftRequest: {
             /** Bank Account Id */
@@ -3963,6 +3995,8 @@ export interface components {
             alternative_to?: number | null;
             /** Article Id */
             article_id?: string | null;
+            /** Delivers */
+            delivers?: string | null;
             /**
              * Description
              * @default
@@ -3982,6 +4016,8 @@ export interface components {
             in_total: components["schemas"]["InTotal"];
             /** @default item */
             kind: components["schemas"]["LineKind"];
+            /** Ordered */
+            ordered?: string | null;
             /**
              * Pass Through
              * @default false
@@ -4012,6 +4048,8 @@ export interface components {
             amount: string | null;
             /** Article Id */
             article_id: string | null;
+            /** Delivers */
+            delivers: string | null;
             /** Description */
             description: string;
             /** Details */
@@ -4025,6 +4063,8 @@ export interface components {
             id: string;
             in_total: components["schemas"]["InTotal"];
             kind: components["schemas"]["LineKind"];
+            /** Ordered */
+            ordered: string | null;
             /** Quantity */
             quantity: string;
             supply: components["schemas"]["Supply"];
@@ -4041,6 +4081,25 @@ export interface components {
             unit_label: string | null;
             /** Unit Price */
             unit_price: string;
+        };
+        /**
+         * LinkedDocumentResponse
+         * @description A document another one refers to (ADR 0049).
+         *
+         *     The source of a delivery note, or one of the delivery notes of an invoice or a quote.
+         */
+        LinkedDocumentResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issue Date */
+            issue_date: string | null;
+            /** Number */
+            number: string | null;
+            status: components["schemas"]["DocumentStatus"];
+            type: components["schemas"]["DocumentType"];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -4087,7 +4146,7 @@ export interface components {
          * MailKind
          * @enum {string}
          */
-        MailKind: "invoice" | "quote" | "cancellation" | "reminder_1" | "reminder_2" | "reminder_3";
+        MailKind: "invoice" | "quote" | "cancellation" | "delivery_note" | "reminder_1" | "reminder_2" | "reminder_3";
         /**
          * MailSecurity
          * @enum {string}
@@ -4238,6 +4297,18 @@ export interface components {
             done: boolean;
             key: components["schemas"]["OnboardingStep"];
         };
+        /**
+         * OutstandingResponse
+         * @description A position of the source still to deliver after a delivery note.
+         */
+        OutstandingResponse: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Label */
+            unit_label: string | null;
+        };
         /** PasswordResetInfo */
         PasswordResetInfo: {
             /** Location */
@@ -4369,6 +4440,74 @@ export interface components {
             /** Total */
             total: string | null;
         };
+        /** PreviewRequest */
+        PreviewRequest: {
+            /** Bank Account Id */
+            bank_account_id?: string | null;
+            /**
+             * Closing Text
+             * @default
+             */
+            closing_text: string;
+            /** Currency */
+            currency?: ("AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BIF" | "BMD" | "BND" | "BOB" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHF" | "CLP" | "CNY" | "COP" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IRR" | "ISK" | "JMD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "UYU" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAF" | "XCD" | "XCG" | "XOF" | "XPF" | "YER" | "ZAR" | "ZMW" | "ZWG") | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** @default percent */
+            discount_kind: components["schemas"]["DiscountKind"];
+            /** Discount Value */
+            discount_value?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            fields?: components["schemas"]["FieldValues"];
+            /**
+             * Intro Text
+             * @default
+             */
+            intro_text: string;
+            /** Issue Date */
+            issue_date?: string | null;
+            language?: components["schemas"]["Language"] | null;
+            /** Lines */
+            lines?: components["schemas"]["LineRequest"][];
+            /**
+             * Override Reason
+             * @default
+             */
+            override_reason: string;
+            /**
+             * Payment Text
+             * @default
+             */
+            payment_text: string;
+            /** @default net */
+            price_mode: components["schemas"]["PriceMode"];
+            /** Print Layout Id */
+            print_layout_id?: string | null;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Service From */
+            service_from?: string | null;
+            /** Service To */
+            service_to?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            treatment_override?: components["schemas"]["TaxTreatment"] | null;
+            /** @enum {unknown} */
+            type: components["schemas"]["DocumentType"];
+            vat_conversion?: components["schemas"]["VatConversionRequest"] | null;
+        };
         /** PreviewResponse */
         PreviewResponse: {
             /** Next Number */
@@ -4404,6 +4543,11 @@ export interface components {
         PrintLayoutSchema: {
             /** Contact */
             contact: boolean;
+            /**
+             * Delivery Signature
+             * @default true
+             */
+            delivery_signature: boolean;
             /** E Invoice */
             e_invoice: boolean;
             font: components["schemas"]["PrintFont"];
@@ -4658,7 +4802,7 @@ export interface components {
          * SequenceKind
          * @enum {string}
          */
-        SequenceKind: "invoice" | "quote" | "cancellation" | "customer" | "article";
+        SequenceKind: "invoice" | "quote" | "cancellation" | "delivery_note" | "customer" | "article";
         /** SequenceRequest */
         SequenceRequest: {
             /** Next Value */
@@ -4741,6 +4885,8 @@ export interface components {
             customer_id: string;
             /** Customer Name */
             customer_name: string;
+            /** Delivery Notes */
+            delivery_notes: number;
             display_status: components["schemas"]["DisplayStatus"];
             /** Due Date */
             due_date: string | null;
@@ -4757,6 +4903,8 @@ export interface components {
             number: string | null;
             /** Open Amount */
             open_amount: string;
+            /** Source Number */
+            source_number: string | null;
             status: components["schemas"]["DocumentStatus"];
             /** Subject */
             subject: string;
@@ -4957,6 +5105,21 @@ export interface components {
             position: number;
             /** Text */
             text: string;
+        };
+        /**
+         * ToDeliverResponse
+         * @description What is left to deliver of a position of an invoice or a quote.
+         */
+        ToDeliverResponse: {
+            /** Follows */
+            follows: boolean;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Quantity */
+            quantity: string;
         };
         /** TotalsResponse */
         TotalsResponse: {
@@ -8865,6 +9028,7 @@ export interface operations {
                 type?: components["schemas"]["DocumentType"][];
                 status?: components["schemas"]["DisplayStatus"][];
                 customer_id?: string | null;
+                source_id?: string | null;
                 year?: number | null;
                 sort?: components["schemas"]["DocumentSort"];
             };
@@ -9104,7 +9268,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["PreviewRequest"];
             };
         };
         responses: {
@@ -9258,7 +9422,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["PreviewRequest"];
             };
         };
         responses: {
@@ -10034,6 +10198,86 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    documents_create_delivery_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConvertRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

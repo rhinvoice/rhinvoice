@@ -1,0 +1,66 @@
+---
+title: Bulletins de livraison à partir de factures et d’offres
+description: Créer des bulletins de livraison sans prix depuis une facture ou une offre, aussi pour des livraisons partielles. Rhinvoice, gratuit et open source pour CH, LI, DE, AT.
+since: 0.19.0
+faq:
+  - q: Comment créer un bulletin de livraison ?
+    a: Ouvrez la facture émise ou l’offre ouverte ou acceptée et choisissez « Autres actions → Créer un bulletin de livraison … ». Cochez les positions livrées, vérifiez le brouillon et cliquez sur « Créer ».
+  - q: Le bulletin de livraison indique-t-il des prix ?
+    a: Non. Un bulletin de livraison n’a ni prix, ni rabais, ni TVA, ni totaux, ni échéance, ni section paiement. Il liste les positions avec leurs quantités et se termine par une ligne pour la date et la signature du destinataire.
+  - q: Puis-je livrer une commande en plusieurs fois ?
+    a: Oui. Chaque bulletin de livraison compte ce qui a été livré de la même facture ou de la même offre. Le suivant commence par le reste, et le PDF indique ce qui suivra dans une livraison séparée.
+  - q: Que faire d’un bulletin de livraison erroné ?
+    a: Annulez-le avec « Autres actions → Annuler le bulletin de livraison ». Il garde son numéro et son PDF, mais ne compte plus comme livré. Aucune facture d’annulation n’est créée. En revanche, chaque copie téléchargée, imprimée ou envoyée ensuite porte le tampon *Annulé*, pour qu’un bulletin erroné ne parte pas par erreur ; l’original reste archivé tel quel. Si le client a déjà reçu le mauvais, prévenez-le et remettez-lui le nouveau bulletin.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Dans Rhinvoice, un bulletin de livraison est créé à partir d’une facture émise ou d’une offre ouverte ou acceptée. Il liste les positions livrées, avec leurs quantités et sans prix, et reçoit son propre numéro. Une commande peut être livrée en plusieurs fois : chaque bulletin de livraison compte par rapport à ce qui a été commandé.
+
+## Créer un bulletin de livraison
+
+<Steps>
+
+1. Ouvrez la facture ou l’offre et choisissez *Autres actions → Créer un bulletin de livraison …* (le bouton aux trois points).
+2. *Positions du bulletin de livraison* liste chaque position avec ce qui reste à livrer. Les positions avec un reste sont cochées. Décochez ce qui ne part pas maintenant. Les lignes de texte suivent toujours, les prix jamais.
+3. Cliquez sur **Créer le bulletin de livraison**. Rhinvoice ouvre un brouillon dans l’éditeur habituel.
+4. Modifiez les quantités si une partie seulement est livrée, ajoutez une ligne si besoin et vérifiez le papier à droite.
+5. Cliquez sur **Créer**. Le bulletin de livraison reçoit son numéro et sa date et est verrouillé dès lors.
+
+</Steps>
+
+Le brouillon est adressé au client de la facture et garde ce client. Il n’a ni prix, ni rabais, ni TVA, ni totaux, ni compte bancaire, ni échéance. L’objet et la référence viennent de la facture ; le texte d’introduction, les conditions de paiement et le texte final de la facture demandent un paiement et ne sont pas repris. Le numéro suit sa propre numérotation sous *Paramètres → Numérotations* ; le modèle prédéfini est `L{YYYY}{NNNN}`, par exemple L20260001. La date du bulletin de livraison est la date de livraison.
+
+## Livraisons partielles
+
+Rhinvoice additionne ce que les bulletins de livraison de la même facture ou de la même offre ont livré. Le bulletin suivant commence par le reste. Une position livrée en entier ne suit que si vous la cochez quand même, alors avec toute sa quantité.
+
+Tant qu’il reste quelque chose à livrer, le PDF montre les colonnes *Commandé* et *Livré* et, sous les positions, la liste *Suivra dans une livraison séparée* avec le reste. Le bulletin qui termine la commande ne montre que *Quantité*. Chaque bulletin de livraison garde ce qu’il a imprimé, même si d’autres suivent.
+
+Pour une offre avec des positions optionnelles ou alternatives, le premier bulletin ne coche que les positions comprises dans le total. Cochez vous-même une option ou une alternative choisie par le client. Une fois une alternative livrée, la position qu’elle remplace ne compte plus comme restant à livrer.
+
+<Aside type="note" title="Facture et offre comptent séparément">
+Un bulletin de livraison compte par rapport au document dont il est issu. Les bulletins de livraison d’une offre ne comptent pas pour la facture créée à partir de cette offre, et inversement.
+</Aside>
+
+## Le PDF
+
+Le bulletin de livraison utilise la mise en page d’impression de la facture, avec logo, expéditeur et pied de page. La fenêtre d’adresse montre l’adresse de livraison du client si elle est saisie, sinon l’adresse de facturation. Sous le titre, une ligne nomme l’origine, par exemple « Concernant la facture R20260042 du 18.12.2026 ». Il n’y a ni prix, ni totaux, ni mentions de TVA, ni section paiement ou code QR. La page se termine par une ligne pour la date et la signature « Marchandise reçue (signature) ». Le client confirme ainsi la réception lors de la remise. Si vous expédiez par colis, désactivez-la dans la mise en page d’impression avec *Ligne de signature sur les bulletins de livraison* (*Paramètres → Mise en page d’impression*).
+
+## Où apparaissent les bulletins de livraison
+
+- La facture ou l’offre liste en haut ses bulletins de livraison dans le bouton *2 bulletins de livraison*, et chaque bulletin renvoie à son origine (*Ouvrir le document d’origine*).
+- La liste sous *Factures* indique « 1 bulletin de livraison » ou « 2 bulletins de livraison » sous le numéro. Un clic les affiche.
+- La vue *Bulletins de livraison* de la liste sous *Factures* les montre tous, chacun avec sa facture.
+- La page du client les liste avec les autres documents. Le tableau de bord ne les montre pas, car il porte sur les montants.
+
+Un bulletin de livraison s’envoie comme une facture avec **Envoyer par e-mail**. Il a son propre modèle, *Bulletin de livraison*, sous *Paramètres → Modèles d’e-mail*.
+
+## Annuler un bulletin de livraison
+
+Un bulletin de livraison erroné s’annule avec *Autres actions → Annuler le bulletin de livraison*. Il garde son numéro et apparaît comme annulé, mais ne compte plus comme livré : ce qu’il a livré est à nouveau ouvert pour le bulletin suivant. Aucune facture d’annulation n’est créée. Un brouillon se supprime avec *Supprimer le brouillon*.
+
+## Questions fréquentes
+
+<Faq />

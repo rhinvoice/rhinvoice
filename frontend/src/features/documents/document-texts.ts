@@ -1,6 +1,7 @@
 import type { TextKind, TextTemplate } from "@/features/shared/texts-api";
 
-type EditableType = "invoice" | "quote";
+// Text templates are kept for invoices and quotes; delivery notes have none (ADR 0049).
+type EditableType = "invoice" | "quote" | "delivery_note";
 type Language = TextTemplate["language"];
 
 export interface DocumentTexts {

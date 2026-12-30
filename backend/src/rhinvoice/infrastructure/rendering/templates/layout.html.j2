@@ -35,7 +35,8 @@
 </head>
 <body class="{{ page_class }}">
 <main class="page">
-  {% if draft %}<div class="watermark" aria-hidden="true"><span>{{ draft_label }}</span></div>{% endif %}
+  {% if draft %}<div class="watermark" aria-hidden="true"><span>{{ draft_label }}</span></div>
+  {% elif void %}<div class="watermark void"><span>{{ labels.void }}</span></div>{% endif %}
   <header class="head">
     <div class="identity">
       <div class="name">{{ company }}</div>

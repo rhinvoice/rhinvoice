@@ -356,6 +356,8 @@ describe("conversion", () => {
         article_id: "a1",
         in_total: "yes",
         alternative_to: null,
+        delivers: null,
+        ordered: null,
       },
       {
         key: "l2",
@@ -371,6 +373,8 @@ describe("conversion", () => {
         article_id: null,
         in_total: "yes",
         alternative_to: null,
+        delivers: null,
+        ordered: null,
       },
     ]);
     const automatic = documentToForm(
@@ -474,6 +478,8 @@ describe("conversion", () => {
         article_id: "a1",
         in_total: "yes",
         alternative_to: null,
+        delivers: null,
+        ordered: null,
       },
       {
         kind: "text",
@@ -489,6 +495,8 @@ describe("conversion", () => {
         article_id: null,
         in_total: "yes",
         alternative_to: null,
+        delivers: null,
+        ordered: null,
       },
     ]);
     const plain = formToDraft(

@@ -254,14 +254,24 @@ export const it: Catalog<MessageKey> = {
   "error.bank_account_currency":
     "Il conto bancario è in una valuta diversa da quella del documento.",
   "error.holder_address_missing": "Il conto di terzi richiede l’indirizzo del titolare.",
-  "error.no_positions": "Il documento richiede almeno una posizione con un importo.",
+  "error.no_positions": "Il documento richiede almeno una posizione.",
   "error.text_line_in_total": "Una riga di testo non ha importo e conta sempre.",
   "error.alternative_target_missing": "Scelga la posizione che l’alternativa sostituisce.",
   "error.alternative_target_invalid":
     "Un’alternativa sostituisce un’altra posizione compresa nel totale.",
   "error.in_total_quotes_only": "Solo le offerte hanno posizioni opzionali e alternative.",
-  "error.line_not_in_document": "Questa posizione non appartiene all’offerta.",
+  "error.line_not_in_document": "Questa posizione non appartiene al documento d’origine.",
   "error.no_positions_chosen": "Scelga almeno una posizione.",
+  "error.delivery_quantities":
+    "Un bollettino di consegna richiede almeno una posizione con una quantità superiore a 0 e nessuna quantità negativa.",
+  "error.delivery_note_source":
+    "Da questo documento non si può creare un bollettino di consegna: i bollettini nascono da fatture emesse e da offerte aperte o accettate.",
+  "error.delivery_note_customer":
+    "Un bollettino di consegna va sempre al cliente del suo documento d’origine.",
+  "error.delivery_note_copy":
+    "I bollettini di consegna nascono solo da una fattura o da un’offerta.",
+  "error.delivers_delivery_notes_only":
+    "Solo i bollettini di consegna consegnano le posizioni di un altro documento.",
   "error.non_positive_total":
     "Il totale di una fattura deve essere maggiore di zero. Le note di credito nascono stornando.",
   "error.due_before_issue": "La data di scadenza è anteriore alla data.",
@@ -751,6 +761,7 @@ export const it: Catalog<MessageKey> = {
   "numbering.kind.invoice": "Fatture",
   "numbering.kind.quote": "Offerte",
   "numbering.kind.cancellation": "Fatture di storno",
+  "numbering.kind.delivery_note": "Bollettini di consegna",
   "numbering.kind.customer": "Clienti",
   "numbering.kind.article": "Articoli",
   "numbering.pattern": "Schema",
@@ -856,6 +867,7 @@ export const it: Catalog<MessageKey> = {
   "documentType.invoice": "Fattura",
   "documentType.quote": "Offerta",
   "documentType.cancellation": "Fattura di storno",
+  "documentType.delivery_note": "Bollettino di consegna",
 
   "status.draft": "Bozza",
   "status.sent": "Aperta",
@@ -920,6 +932,7 @@ export const it: Catalog<MessageKey> = {
   "documents.view.accepted": "Accettati",
   "documents.view.declined": "Rifiutati",
   "documents.view.expired": "Scaduti",
+  "documents.view.delivery_notes": "Bollettini di consegna",
   "documents.noResults": "Nessun documento per questo filtro.",
   "documents.resetFilter": "Reimposta filtro",
   "documents.emptyInvoices": "Ancora nessuna fattura",
@@ -1022,6 +1035,7 @@ export const it: Catalog<MessageKey> = {
   "recurring.servicePeriodByPlan":
     "Il piano inserisce da sé il periodo della prestazione se sopra «Inserisci il periodo della prestazione» è attivo.",
   "documents.sectionMoreHint": "Oggetto, valuta, lingua, sconto",
+  "documents.sectionMoreHintDeliveryNote": "Oggetto, lingua",
   "documents.sectionTexts": "Testi",
   "documents.sectionTextsHint": "Introduzione, condizioni di pagamento, chiusura",
   "documents.filters": "Filtri",
@@ -1203,6 +1217,8 @@ export const it: Catalog<MessageKey> = {
   "documents.firstOfYear.quote": "Prima offerta {period}. Riceve il numero {number}.",
   "documents.firstOfYear.cancellation":
     "Prima fattura di storno {period}. Riceve il numero {number}.",
+  "documents.firstOfYear.delivery_note":
+    "Primo bollettino di consegna {period}. Riceve il numero {number}.",
   "documents.firstOfYear.calendarYear": "dell’anno {year}",
   "documents.firstOfYear.fiscalYear": "dell’esercizio {year}",
   "documents.issuedToast": "Fattura {number} emessa.",
@@ -1239,6 +1255,32 @@ export const it: Catalog<MessageKey> = {
   "documents.openSource": "Apri documento d’origine",
   "documents.openInvoice": "Apri bozza di fattura",
   "documents.openConvertedInvoice": "Apri fattura",
+  "documents.deliveryNote": "Crea bollettino di consegna …",
+  "documents.deliveryNoteTitle": "Posizioni del bollettino di consegna",
+  "documents.deliveryNoteDescription":
+    "È spuntato ciò che resta da consegnare. Le righe di testo vengono sempre riprese, i prezzi mai.",
+  "documents.deliveryNoteLeft": "{left} di {ordered} aperti",
+  "documents.deliveryNoteDelivered": "Consegnato",
+  "documents.deliveryNoteSubmit": "Crea bollettino di consegna",
+  "documents.deliveryNoteCreatedToast": "Bozza di bollettino di consegna creata.",
+  "documents.deliveryNoteIssue": "Crea",
+  "documents.deliveryNoteIssueTitle": "Creare il bollettino di consegna?",
+  "documents.deliveryNoteIssueDescription":
+    "Il bollettino di consegna riceve il suo numero e in seguito non può più essere modificato. Un bollettino errato può essere annullato.",
+  "documents.deliveryNoteIssuedToast": "Bollettino di consegna {number} creato.",
+  "documents.deliveryNoteCancel": "Storna bollettino di consegna",
+  "documents.deliveryNoteCancelTitle": "Annullare il bollettino di consegna?",
+  "documents.deliveryNoteCancelDescription":
+    "Il bollettino di consegna mantiene il suo numero, ma non conta più come consegnato. L’operazione è irreversibile.",
+  "documents.deliveryNoteCancelledToast": "Bollettino di consegna annullato.",
+  "documents.deliveryNotes": {
+    one: "{count} bollettino di consegna",
+    other: "{count} bollettini di consegna",
+  },
+  "documents.ordered": "Ordinato: {quantity}",
+  "documents.outstanding": "Seguirà con una consegna separata",
+  "documents.deliveryDate": "Data di consegna",
+  "documents.deliveryNoteFor": "Per {number}",
   "documents.history": "Cronologia",
 
   "documents.customerVatMissing":
@@ -1723,6 +1765,9 @@ export const it: Catalog<MessageKey> = {
   "printLayout.contactHint": "Telefono, e-mail e sito web sotto l’indirizzo in alto a destra.",
   "printLayout.positionNumbers": "Numeri di posizione",
   "printLayout.positionNumbersHint": "La colonna «Pos.» nella tabella.",
+  "printLayout.deliverySignature": "Riga per la firma sui bollettini di consegna",
+  "printLayout.deliverySignatureHint":
+    "Data e «Merce ricevuta (firma)» in fondo al bollettino di consegna.",
   "printLayout.footer": "Piè di pagina",
   "printLayout.footerAccounts": "Coordinate bancarie",
   "printLayout.footerAccounts.all": "Tutti i conti",
@@ -2055,6 +2100,7 @@ export const it: Catalog<MessageKey> = {
   "mail.kind.invoice": "Fattura",
   "mail.kind.quote": "Offerta",
   "mail.kind.cancellation": "Fattura di storno",
+  "mail.kind.delivery_note": "Bollettino di consegna",
   "mail.kind.reminder_1": "Promemoria di pagamento",
   "mail.kind.reminder_2": "1° sollecito",
   "mail.kind.reminder_3": "2° sollecito",

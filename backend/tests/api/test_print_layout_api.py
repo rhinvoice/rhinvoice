@@ -16,6 +16,7 @@ DEFAULT = {
     "position_numbers": True,
     "footer_accounts": "invoice_currency",
     "e_invoice": True,
+    "delivery_signature": True,
     "info_block": [
         {"key": key, "shown": True, "label": ""}
         for key in ("number", "customer_number", "date", "due_date", "service_date", "reference")

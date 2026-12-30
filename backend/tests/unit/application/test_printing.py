@@ -271,6 +271,30 @@ def test_issued_documents_archive_their_first_pdf(
     assert pdf.calls == 1
 
 
+def test_a_cancelled_delivery_note_is_handed_out_stamped(
+    printing: PrintHandlers, store: Store
+) -> None:
+    pdf = RecordingPdf()
+    handlers = with_pdf(printing, pdf)
+    documents = handlers.documents
+    invoice = documents.issue(documents.create(DocumentType.INVOICE, draft()).document.id)
+    assert handlers.pdf(invoice.document.id).lasting
+    note = documents.issue(documents.create_delivery_note(invoice.document.id).document.id)
+    original = handlers.pdf(note.document.id)
+    # Archived like any issued document, but a browser must not keep it: it may be stamped.
+    assert original.sha256 is not None
+    assert not original.lasting
+    assert not handlers.model(note).is_void
+    cancelled = documents.cancel(note.document.id)
+    assert handlers.model(cancelled).is_void
+    stamped = handlers.pdf(note.document.id)
+    assert (stamped.sha256, stamped.lasting) == (None, False)
+    assert stamped.content != original.content
+    assert pdf.calls == 3
+    # The archived original stays as it was.
+    assert store.pdfs[note.document.id] == original.content
+
+
 def test_a_pdf_archived_meanwhile_wins(printing: PrintHandlers, store: Store) -> None:
     created = printing.documents.create(DocumentType.INVOICE, draft()).document
     issued = printing.documents.issue(created.id).document

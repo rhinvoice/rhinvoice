@@ -212,6 +212,8 @@ describe("recurring plans", () => {
             article_id: null,
             in_total: "yes",
             alternative_to: null,
+            delivers: null,
+            ordered: null,
           },
         ],
         discount_kind: "amount",

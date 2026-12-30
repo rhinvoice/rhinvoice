@@ -34,6 +34,7 @@ class MailKind(StrEnum):
     INVOICE = "invoice"
     QUOTE = "quote"
     CANCELLATION = "cancellation"
+    DELIVERY_NOTE = "delivery_note"
     REMINDER_1 = "reminder_1"
     """Payment reminder."""
     REMINDER_2 = "reminder_2"
@@ -80,6 +81,7 @@ _SUBJECTS: Mapping[Language, Mapping[MailKind, str]] = {
         MailKind.INVOICE: "Rechnung {nummer}",
         MailKind.QUOTE: "Angebot {nummer}",
         MailKind.CANCELLATION: "Stornorechnung {nummer}",
+        MailKind.DELIVERY_NOTE: "Lieferschein {nummer}",
         MailKind.REMINDER_1: "Zahlungserinnerung zur Rechnung {nummer}",
         MailKind.REMINDER_2: "1. Mahnung zur Rechnung {nummer}",
         MailKind.REMINDER_3: "2. Mahnung zur Rechnung {nummer}",
@@ -88,6 +90,7 @@ _SUBJECTS: Mapping[Language, Mapping[MailKind, str]] = {
         MailKind.INVOICE: "Invoice {nummer}",
         MailKind.QUOTE: "Quote {nummer}",
         MailKind.CANCELLATION: "Credit note {nummer}",
+        MailKind.DELIVERY_NOTE: "Delivery note {nummer}",
         MailKind.REMINDER_1: "Payment reminder for invoice {nummer}",
         MailKind.REMINDER_2: "Second reminder for invoice {nummer}",
         MailKind.REMINDER_3: "Final reminder for invoice {nummer}",
@@ -96,6 +99,7 @@ _SUBJECTS: Mapping[Language, Mapping[MailKind, str]] = {
         MailKind.INVOICE: "Facture {nummer}",
         MailKind.QUOTE: "Offre {nummer}",
         MailKind.CANCELLATION: "Note de crédit {nummer}",
+        MailKind.DELIVERY_NOTE: "Bulletin de livraison {nummer}",
         MailKind.REMINDER_1: "Rappel de paiement concernant la facture {nummer}",
         MailKind.REMINDER_2: "1er rappel concernant la facture {nummer}",
         MailKind.REMINDER_3: "2e rappel concernant la facture {nummer}",
@@ -104,6 +108,7 @@ _SUBJECTS: Mapping[Language, Mapping[MailKind, str]] = {
         MailKind.INVOICE: "Fattura {nummer}",
         MailKind.QUOTE: "Offerta {nummer}",
         MailKind.CANCELLATION: "Nota di credito {nummer}",
+        MailKind.DELIVERY_NOTE: "Bollettino di consegna {nummer}",
         MailKind.REMINDER_1: "Promemoria di pagamento per la fattura {nummer}",
         MailKind.REMINDER_2: "1° sollecito per la fattura {nummer}",
         MailKind.REMINDER_3: "2° sollecito per la fattura {nummer}",
@@ -120,6 +125,7 @@ _TEXTS: Mapping[Language, Mapping[MailKind, str]] = {
             " Es ist gültig bis {faellig}. Wir freuen uns auf Ihren Auftrag."
         ),
         MailKind.CANCELLATION: "Im Anhang erhalten Sie die Stornorechnung {nummer}.",
+        MailKind.DELIVERY_NOTE: "Im Anhang erhalten Sie den Lieferschein {nummer}.",
         MailKind.REMINDER_1: (
             "Unsere Rechnung {nummer} ist noch offen. Vielleicht ist sie Ihnen entgangen."
             " Bitte überweisen Sie {waehrung} {betrag} bis {faellig}. Die Zahlungserinnerung"
@@ -145,6 +151,7 @@ _TEXTS: Mapping[Language, Mapping[MailKind, str]] = {
             " until {faellig}. We look forward to your order."
         ),
         MailKind.CANCELLATION: "Please find attached the credit note {nummer}.",
+        MailKind.DELIVERY_NOTE: "Please find attached the delivery note {nummer}.",
         MailKind.REMINDER_1: (
             "Our invoice {nummer} is still open; perhaps it has escaped your attention."
             " Please pay {waehrung} {betrag} by {faellig}. The reminder is attached. If you have"
@@ -169,6 +176,7 @@ _TEXTS: Mapping[Language, Mapping[MailKind, str]] = {
             " Elle est valable jusqu’au {faellig}. Nous nous réjouissons de votre commande."
         ),
         MailKind.CANCELLATION: "Veuillez trouver ci-joint la note de crédit {nummer}.",
+        MailKind.DELIVERY_NOTE: "Veuillez trouver ci-joint le bulletin de livraison {nummer}.",
         MailKind.REMINDER_1: (
             "Notre facture {nummer} est encore ouverte. Elle vous a peut-être échappé."
             " Nous vous prions de verser {waehrung} {betrag} d’ici au {faellig}. Le rappel de"
@@ -195,6 +203,7 @@ _TEXTS: Mapping[Language, Mapping[MailKind, str]] = {
             " fino al {faellig}. Saremo lieti di ricevere il vostro ordine."
         ),
         MailKind.CANCELLATION: "In allegato trovate la nota di credito {nummer}.",
+        MailKind.DELIVERY_NOTE: "In allegato trovate il bollettino di consegna {nummer}.",
         MailKind.REMINDER_1: (
             "La nostra fattura {nummer} risulta ancora aperta. Forse vi è sfuggita. Vi"
             " preghiamo di versare {waehrung} {betrag} entro il {faellig}. In allegato trovate il"

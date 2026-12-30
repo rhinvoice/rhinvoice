@@ -258,14 +258,24 @@ export const fr: Catalog<MessageKey> = {
   "error.bank_account_unknown": "Ce compte bancaire n’existe plus. Veuillez en choisir un autre.",
   "error.bank_account_currency": "Le compte bancaire est dans une autre monnaie que le document.",
   "error.holder_address_missing": "Le compte d’un tiers nécessite l’adresse du titulaire.",
-  "error.no_positions": "Le document nécessite au moins une position avec un montant.",
+  "error.no_positions": "Le document nécessite au moins une position.",
   "error.text_line_in_total": "Une ligne de texte n’a pas de montant et compte toujours.",
   "error.alternative_target_missing": "Choisissez la position que la variante remplace.",
   "error.alternative_target_invalid":
     "Une variante remplace une autre position comprise dans le total.",
   "error.in_total_quotes_only": "Seules les offres ont des positions en option et des variantes.",
-  "error.line_not_in_document": "Cette position n’appartient pas à l’offre.",
+  "error.line_not_in_document": "Cette position n’appartient pas au document d’origine.",
   "error.no_positions_chosen": "Choisissez au moins une position.",
+  "error.delivery_quantities":
+    "Un bulletin de livraison nécessite au moins une position avec une quantité supérieure à 0 et aucune quantité négative.",
+  "error.delivery_note_source":
+    "Impossible de créer un bulletin de livraison à partir de ce document : ils proviennent des factures émises et des offres ouvertes ou acceptées.",
+  "error.delivery_note_customer":
+    "Un bulletin de livraison est toujours adressé au client de son document d’origine.",
+  "error.delivery_note_copy":
+    "Les bulletins de livraison proviennent uniquement d’une facture ou d’une offre.",
+  "error.delivers_delivery_notes_only":
+    "Seuls les bulletins de livraison livrent les positions d’un autre document.",
   "error.non_positive_total":
     "Le total d’une facture doit être supérieur à zéro. Les notes de crédit résultent d’une annulation.",
   "error.due_before_issue": "La date d’échéance est antérieure à la date du document.",
@@ -765,6 +775,7 @@ export const fr: Catalog<MessageKey> = {
   "numbering.kind.invoice": "Factures",
   "numbering.kind.quote": "Offres",
   "numbering.kind.cancellation": "Factures d’annulation",
+  "numbering.kind.delivery_note": "Bulletins de livraison",
   "numbering.kind.customer": "Clients",
   "numbering.kind.article": "Articles",
   "numbering.pattern": "Modèle",
@@ -871,6 +882,7 @@ export const fr: Catalog<MessageKey> = {
   "documentType.invoice": "Facture",
   "documentType.quote": "Offre",
   "documentType.cancellation": "Facture d’annulation",
+  "documentType.delivery_note": "Bulletin de livraison",
 
   "status.draft": "Brouillon",
   "status.sent": "Ouverte",
@@ -935,6 +947,7 @@ export const fr: Catalog<MessageKey> = {
   "documents.view.accepted": "Acceptées",
   "documents.view.declined": "Refusées",
   "documents.view.expired": "Expirées",
+  "documents.view.delivery_notes": "Bulletins de livraison",
   "documents.noResults": "Aucun document pour ce filtre.",
   "documents.resetFilter": "Réinitialiser le filtre",
   "documents.emptyInvoices": "Aucune facture pour l’instant",
@@ -1038,6 +1051,7 @@ export const fr: Catalog<MessageKey> = {
   "recurring.servicePeriodByPlan":
     "Le plan inscrit lui-même la période de prestation si « Indiquer la période de prestation » est activé ci-dessus.",
   "documents.sectionMoreHint": "Objet, monnaie, langue, rabais",
+  "documents.sectionMoreHintDeliveryNote": "Objet, langue",
   "documents.sectionTexts": "Textes",
   "documents.sectionTextsHint": "Introduction, conditions de paiement, texte final",
   "documents.filters": "Filtres",
@@ -1225,6 +1239,8 @@ export const fr: Catalog<MessageKey> = {
   "documents.firstOfYear.quote": "Première offre de {period}. Elle reçoit le numéro {number}.",
   "documents.firstOfYear.cancellation":
     "Première facture d’annulation de {period}. Elle reçoit le numéro {number}.",
+  "documents.firstOfYear.delivery_note":
+    "Premier bulletin de livraison de {period}. Il reçoit le numéro {number}.",
   "documents.firstOfYear.calendarYear": "l’année {year}",
   "documents.firstOfYear.fiscalYear": "l’exercice {year}",
   "documents.issuedToast": "Facture {number} émise.",
@@ -1262,6 +1278,32 @@ export const fr: Catalog<MessageKey> = {
   "documents.openSource": "Ouvrir le document d’origine",
   "documents.openInvoice": "Ouvrir le brouillon de facture",
   "documents.openConvertedInvoice": "Ouvrir la facture",
+  "documents.deliveryNote": "Créer un bulletin de livraison …",
+  "documents.deliveryNoteTitle": "Positions du bulletin de livraison",
+  "documents.deliveryNoteDescription":
+    "Ce qui reste à livrer est coché. Les lignes de texte suivent toujours, les prix jamais.",
+  "documents.deliveryNoteLeft": "{left} sur {ordered} ouverts",
+  "documents.deliveryNoteDelivered": "Livré",
+  "documents.deliveryNoteSubmit": "Créer le bulletin de livraison",
+  "documents.deliveryNoteCreatedToast": "Brouillon de bulletin de livraison créé.",
+  "documents.deliveryNoteIssue": "Créer",
+  "documents.deliveryNoteIssueTitle": "Créer le bulletin de livraison ?",
+  "documents.deliveryNoteIssueDescription":
+    "Le bulletin de livraison reçoit son numéro et ne peut plus être modifié ensuite. Un bulletin erroné peut être annulé.",
+  "documents.deliveryNoteIssuedToast": "Bulletin de livraison {number} créé.",
+  "documents.deliveryNoteCancel": "Annuler le bulletin de livraison",
+  "documents.deliveryNoteCancelTitle": "Annuler le bulletin de livraison ?",
+  "documents.deliveryNoteCancelDescription":
+    "Le bulletin de livraison garde son numéro, mais ne compte plus comme livré. Cette action est irréversible.",
+  "documents.deliveryNoteCancelledToast": "Bulletin de livraison annulé.",
+  "documents.deliveryNotes": {
+    one: "{count} bulletin de livraison",
+    other: "{count} bulletins de livraison",
+  },
+  "documents.ordered": "Commandé : {quantity}",
+  "documents.outstanding": "Suivra dans une livraison séparée",
+  "documents.deliveryDate": "Date de livraison",
+  "documents.deliveryNoteFor": "Pour {number}",
   "documents.history": "Historique",
 
   "documents.customerVatMissing":
@@ -1753,6 +1795,9 @@ export const fr: Catalog<MessageKey> = {
   "printLayout.contactHint": "Téléphone, e-mail et site web sous l’adresse en haut à droite.",
   "printLayout.positionNumbers": "Numéros de position",
   "printLayout.positionNumbersHint": "La colonne « Pos. » du tableau.",
+  "printLayout.deliverySignature": "Ligne de signature sur les bulletins de livraison",
+  "printLayout.deliverySignatureHint":
+    "Date et « Marchandise reçue (signature) » en bas du bulletin de livraison.",
   "printLayout.footer": "Pied de page",
   "printLayout.footerAccounts": "Coordonnées bancaires",
   "printLayout.footerAccounts.all": "Tous les comptes",
@@ -2090,6 +2135,7 @@ export const fr: Catalog<MessageKey> = {
   "mail.kind.invoice": "Facture",
   "mail.kind.quote": "Offre",
   "mail.kind.cancellation": "Facture d’annulation",
+  "mail.kind.delivery_note": "Bulletin de livraison",
   "mail.kind.reminder_1": "Rappel de paiement",
   "mail.kind.reminder_2": "1er rappel",
   "mail.kind.reminder_3": "2e rappel",

@@ -54,6 +54,10 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
     value === null ? t("common.none") : formatDate(value, locale);
   const recipient = document.recipient;
   const isInvoice = document.type !== "quote";
+  // A delivery note shows what goes out, without money (ADR 0049).
+  const priceless = document.type === "delivery_note";
+  const quantity = (value: string, unit: string | null) =>
+    `${formatNumber(value, locale, 4)} ${unit ?? ""}`.trim();
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -87,11 +91,16 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
               </address>
             )}
             <dl className="grid grid-cols-2 gap-4">
-              <Meta label={t("documents.issueDate")} value={date(document.issue_date)} />
               <Meta
-                label={isInvoice ? t("documents.dueDate") : t("documents.validUntil")}
-                value={date(document.due_date)}
+                label={priceless ? t("documents.deliveryDate") : t("documents.issueDate")}
+                value={date(document.issue_date)}
               />
+              {priceless ? null : (
+                <Meta
+                  label={isInvoice ? t("documents.dueDate") : t("documents.validUntil")}
+                  value={date(document.due_date)}
+                />
+              )}
               {document.service_from === null && document.service_to === null ? null : (
                 <Meta
                   label={t("documents.servicePeriod")}
@@ -104,7 +113,7 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
               {fieldValues(document.fields, entries, t).map(([label, value]) => (
                 <Meta key={label} label={label} value={value} />
               ))}
-              {document.imported ? null : (
+              {document.imported || priceless ? null : (
                 <Meta
                   label={t("documents.treatment")}
                   value={t(`treatment.${document.treatment}`)}
@@ -130,20 +139,24 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
                 <TableRow>
                   <TableHead>{t("documents.lineDescription")}</TableHead>
                   <TableHead className="text-right">{t("documents.lineQuantity")}</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">
-                    {t("documents.linePrice")}
-                  </TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">
-                    {t("documents.lineTaxRate", { tax: taxName })}
-                  </TableHead>
-                  <TableHead className="text-right">{t("documents.lineAmount")}</TableHead>
+                  {priceless ? null : (
+                    <>
+                      <TableHead className="hidden text-right md:table-cell">
+                        {t("documents.linePrice")}
+                      </TableHead>
+                      <TableHead className="hidden text-right lg:table-cell">
+                        {t("documents.lineTaxRate", { tax: taxName })}
+                      </TableHead>
+                      <TableHead className="text-right">{t("documents.lineAmount")}</TableHead>
+                    </>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {document.lines.map((line) =>
                   line.kind === "text" ? (
                     <TableRow key={line.id}>
-                      <TableCell colSpan={5} className="whitespace-pre-line">
+                      <TableCell colSpan={priceless ? 2 : 5} className="whitespace-pre-line">
                         <span className="font-medium">{line.description}</span>
                         {line.details === "" ? null : (
                           <span className="block text-muted-foreground">{line.details}</span>
@@ -177,36 +190,60 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {formatNumber(line.quantity, locale, 4)} {line.unit_label ?? ""}
-                      </TableCell>
-                      <TableCell className="hidden text-right tabular-nums md:table-cell">
-                        {money(line.unit_price, 4)}
-                      </TableCell>
-                      <TableCell className="hidden text-right tabular-nums lg:table-cell">
-                        {line.tax_category === "pass_through"
-                          ? t("documents.passThroughShort")
-                          : line.tax_rate === null
-                            ? t("common.none")
-                            : formatPercent(line.tax_rate, locale)}
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          "text-right tabular-nums",
-                          // Not in the total, as in the PDF (ADR 0045).
-                          line.in_total !== "yes" && "text-muted-foreground",
+                        {quantity(line.quantity, line.unit_label)}
+                        {line.ordered === null ? null : (
+                          <span className="block text-xs text-muted-foreground">
+                            {t("documents.ordered", {
+                              quantity: quantity(line.ordered, line.unit_label),
+                            })}
+                          </span>
                         )}
-                      >
-                        {line.amount === null
-                          ? t("common.none")
-                          : line.in_total === "yes"
-                            ? money(line.amount)
-                            : `(${money(line.amount)})`}
                       </TableCell>
+                      {priceless ? null : (
+                        <>
+                          <TableCell className="hidden text-right tabular-nums md:table-cell">
+                            {money(line.unit_price, 4)}
+                          </TableCell>
+                          <TableCell className="hidden text-right tabular-nums lg:table-cell">
+                            {line.tax_category === "pass_through"
+                              ? t("documents.passThroughShort")
+                              : line.tax_rate === null
+                                ? t("common.none")
+                                : formatPercent(line.tax_rate, locale)}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "text-right tabular-nums",
+                              // Not in the total, as in the PDF (ADR 0045).
+                              line.in_total !== "yes" && "text-muted-foreground",
+                            )}
+                          >
+                            {line.amount === null
+                              ? t("common.none")
+                              : line.in_total === "yes"
+                                ? money(line.amount)
+                                : `(${money(line.amount)})`}
+                          </TableCell>
+                        </>
+                      )}
                     </TableRow>
                   ),
                 )}
               </TableBody>
             </Table>
+            {document.outstanding.length === 0 ? null : (
+              <div className="flex flex-col gap-1 text-sm">
+                <p className="font-medium">{t("documents.outstanding")}</p>
+                <ul className="list-disc pl-5">
+                  {document.outstanding.map((item, index) => (
+                    // A frozen list, never reordered; descriptions may repeat.
+                    <li key={index}>
+                      {quantity(item.quantity, item.unit_label)} {item.description}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {document.closing_text === "" ? null : (
               <p className="text-sm whitespace-pre-line">{document.closing_text}</p>
             )}
@@ -215,30 +252,32 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
       </div>
 
       <aside className="flex flex-col gap-6 xl:sticky xl:top-20 xl:self-start">
-        <Card aria-labelledby="document-totals">
-          <CardHeader>
-            <CardTitle id="document-totals">{t("documents.totals")}</CardTitle>
-          </CardHeader>
-          <TotalsSummary totals={document.totals} taxName={taxName} />
-          {isInvoice && document.type === "invoice" ? (
-            <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{t("documents.paid")}</dt>
-                <dd className="tabular-nums">{money(document.paid_amount)}</dd>
-              </div>
-              {document.write_off === null ? null : (
+        {priceless ? null : (
+          <Card aria-labelledby="document-totals">
+            <CardHeader>
+              <CardTitle id="document-totals">{t("documents.totals")}</CardTitle>
+            </CardHeader>
+            <TotalsSummary totals={document.totals} taxName={taxName} />
+            {isInvoice && document.type === "invoice" ? (
+              <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">{t("writeOff.amount")}</dt>
-                  <dd className="tabular-nums">{money(document.written_off_amount)}</dd>
+                  <dt className="text-muted-foreground">{t("documents.paid")}</dt>
+                  <dd className="tabular-nums">{money(document.paid_amount)}</dd>
                 </div>
-              )}
-              <div className="flex justify-between gap-4 font-semibold">
-                <dt>{t("documents.openAmount")}</dt>
-                <dd className="tabular-nums">{money(document.open_amount)}</dd>
-              </div>
-            </dl>
-          ) : null}
-        </Card>
+                {document.write_off === null ? null : (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">{t("writeOff.amount")}</dt>
+                    <dd className="tabular-nums">{money(document.written_off_amount)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 font-semibold">
+                  <dt>{t("documents.openAmount")}</dt>
+                  <dd className="tabular-nums">{money(document.open_amount)}</dd>
+                </div>
+              </dl>
+            ) : null}
+          </Card>
+        )}
 
         {document.write_off === null ? null : (
           <Card aria-labelledby="document-write-off">
@@ -323,7 +362,9 @@ export function DocumentView({ document, taxName, onRemovePayment }: DocumentVie
           </Card>
         )}
 
-        {document.type !== "quote" && document.status !== "draft" && !document.imported ? (
+        {(document.type === "invoice" || document.type === "cancellation") &&
+        document.status !== "draft" &&
+        !document.imported ? (
           <EInvoiceCard documentId={document.id} />
         ) : null}
 

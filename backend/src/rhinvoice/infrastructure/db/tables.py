@@ -371,6 +371,10 @@ document_lines = Table(
     # line it replaces, a line of the same document.
     Column("in_total", String(12), nullable=False, server_default="yes"),
     Column("alternative_to", Uuid()),
+    # The position of the source a delivery note's position delivers, and its quantity there
+    # (ADR 0049); the source is issued, so its lines keep their ids.
+    Column("delivers", Uuid()),
+    Column("ordered", Numeric(14, 4)),
     UniqueConstraint("document_id", "position", name="uq_document_lines_document_position"),
     CheckConstraint("in_total IN ('yes', 'optional', 'alternative')", name="in_total_known"),
     CheckConstraint("(unit_code IS NULL) = (unit_label IS NULL)", name="unit_frozen_whole"),
@@ -378,6 +382,7 @@ document_lines = Table(
         "(in_total = 'alternative') = (alternative_to IS NOT NULL)",
         name="alternative_names_its_position",
     ),
+    CheckConstraint("(delivers IS NULL) = (ordered IS NULL)", name="delivers_with_ordered"),
 )
 
 document_payments = Table(
@@ -559,6 +564,7 @@ print_layouts = Table(
     Column("position_numbers", Boolean, nullable=False),
     Column("footer_accounts", String(20), nullable=False),
     Column("e_invoice", Boolean, nullable=False, server_default="true"),
+    Column("delivery_signature", Boolean, nullable=False, server_default="true"),
     # The facts next to the address as a list of key, shown and label; none: the old ones.
     Column("info_block", JSONB),
     Index(

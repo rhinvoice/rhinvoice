@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from rhinvoice.application.document.einvoice import E_INVOICE_TYPES
 from rhinvoice.application.errors import DeliveryError, NotFoundError, UnavailableError
 from rhinvoice.application.mail.ports import Attachment, OutgoingMail
 from rhinvoice.domain.document.attachment import MAX_ATTACHED_BYTES, unique_name
 from rhinvoice.domain.document.document import (
     MAX_EVENT_DETAIL,
     OPEN_INVOICE_STATUSES,
-    DocumentType,
     EventKind,
 )
 from rhinvoice.domain.mail.message import recipients
@@ -211,8 +211,8 @@ class MailHandlers:
         document while it was a draft (e.g. third-party invoices, ADR 0040).
         """
         view = self._sendable(document_id)
-        if command.xrechnung and view.document.type is DocumentType.QUOTE:
-            raise ValidationError("xrechnung", "quotes are no e-invoices")
+        if command.xrechnung and view.document.type not in E_INVOICE_TYPES:
+            raise ValidationError("xrechnung", "only invoices and cancellations are e-invoices")
         to = recipients(command.to)
         mail = _mail(to, command)
         with self.uow() as uow:

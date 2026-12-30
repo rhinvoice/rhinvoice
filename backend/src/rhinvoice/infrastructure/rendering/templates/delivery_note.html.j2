@@ -1,0 +1,57 @@
+{#- Delivery notes: what goes out, without prices (ADR 0049). A theme folder may replace this file. -#}
+{% extends "layout.html.j2" %}
+{% block content %}
+  <h1>{{ title }}{% if number %} <span class="number">{{ number }}</span>{% endif %}</h1>
+  {% if subject %}<p class="subject">{{ subject }}</p>{% endif %}
+  {% if delivers %}<p class="cancels delivers">{{ delivers }}</p>{% endif %}
+  {% if intro %}<div class="text">{% for part in intro_paragraphs %}<p>{{ part }}</p>{% endfor %}</div>{% endif %}
+
+  {% if delivery_lines %}
+  <table class="lines delivery">
+    <thead>
+      <tr>
+        {% if position_numbers %}<th class="pos">{{ labels.position }}</th>{% endif %}
+        <th>{{ labels.description }}</th>
+        {% if show_ordered %}
+        <th class="num">{{ labels.ordered }}</th>
+        <th class="num">{{ labels.delivered }}</th>
+        {% else %}
+        <th class="num">{{ labels.quantity }}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in delivery_lines %}
+      {% if line.kind == "text" %}
+      <tr class="text" data-line="{{ line.line_id }}" data-index="{{ line.index }}">
+        {% if position_numbers %}<td></td>{% endif %}
+        <td colspan="{{ 3 if show_ordered else 2 }}">{{ line.description }}{% if line.details %}<span class="details">{{ line.details }}</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr data-line="{{ line.line_id }}" data-index="{{ line.index }}">
+        {% if position_numbers %}<td class="pos">{{ line.position }}</td>{% endif %}
+        <td>{{ line.description }}{% if line.details %}<span class="details">{{ line.details }}</span>{% endif %}</td>
+        {% if show_ordered %}<td class="num">{{ line.ordered }}</td>{% endif %}
+        <td class="num delivered">{{ line.quantity }}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if outstanding %}
+  <div class="outstanding">
+    <p class="outstanding-title">{{ labels.outstanding }}</p>
+    <ul>{% for item in outstanding %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if closing %}<div class="text">{% for part in closing_paragraphs %}<p>{{ part }}</p>{% endfor %}</div>{% endif %}
+
+  {% if delivery_signature %}
+  <div class="received">
+    <span>{{ labels.date }}</span>
+    <span>{{ labels.received }}</span>
+  </div>
+  {% endif %}
+{% endblock %}

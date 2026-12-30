@@ -1,0 +1,66 @@
+---
+title: Lieferscheine aus Rechnungen und Angeboten
+description: Lieferscheine ohne Preise aus einer Rechnung oder einem Angebot erstellen, auch für Teillieferungen. Rhinvoice ist kostenlos und Open Source für CH, FL, DE, AT.
+since: 0.19.0
+faq:
+  - q: Wie erstelle ich einen Lieferschein?
+    a: Öffnen Sie die ausgestellte Rechnung oder das offene oder angenommene Angebot und wählen Sie «Weitere Aktionen → Lieferschein erstellen …». Haken Sie an, was mitgeht, prüfen Sie den Entwurf und klicken Sie auf «Erstellen».
+  - q: Stehen auf dem Lieferschein Preise?
+    a: Nein. Ein Lieferschein hat keine Preise, Rabatte, Steuern oder Summen, kein Fälligkeitsdatum und keinen Zahlteil. Er listet die Positionen mit ihren Mengen und endet mit einer Zeile für Datum und Unterschrift des Empfängers.
+  - q: Kann ich eine Bestellung in mehreren Teilen liefern?
+    a: Ja. Jeder Lieferschein zählt, was von derselben Rechnung oder demselben Angebot geliefert wurde. Der nächste beginnt mit dem Rest, und das PDF nennt, was mit separater Lieferung folgt.
+  - q: Was mache ich mit einem falschen Lieferschein?
+    a: Stornieren Sie ihn mit «Weitere Aktionen → Lieferschein stornieren». Er behält Nummer und PDF, zählt aber nicht mehr als geliefert. Eine Stornorechnung entsteht dabei nicht.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ein Lieferschein entsteht in Rhinvoice aus einer ausgestellten Rechnung oder aus einem offenen oder angenommenen Angebot. Er listet die Positionen, die rausgehen, mit ihren Mengen und ohne Preise, und erhält eine eigene Nummer. Eine Bestellung lässt sich in mehreren Teilen liefern: Jeder Lieferschein zählt gegen das, was bestellt wurde.
+
+## Lieferschein erstellen
+
+<Steps>
+
+1. Öffnen Sie die Rechnung oder das Angebot und wählen Sie *Weitere Aktionen → Lieferschein erstellen …* (die Schaltfläche mit den drei Punkten).
+2. *Positionen für den Lieferschein* listet jede Position mit dem, was davon noch zu liefern ist. Angehakt sind die Positionen mit einem Rest. Entfernen Sie den Haken bei allem, was jetzt nicht mitgeht. Textzeilen kommen immer mit, Preise nie.
+3. Klicken Sie auf **Lieferschein erstellen**. Rhinvoice öffnet einen Entwurf im gewohnten Editor.
+4. Ändern Sie die Mengen, wenn nur ein Teil mitgeht, ergänzen Sie bei Bedarf eine Zeile und prüfen Sie das Papier rechts.
+5. Klicken Sie auf **Erstellen**. Der Lieferschein erhält Nummer und Datum und ist ab dann gesperrt.
+
+</Steps>
+
+Der Entwurf geht an den Kunden der Rechnung und behält diesen Kunden. Er hat keine Preise, Rabatte, Steuern, Summen, kein Bankkonto und kein Fälligkeitsdatum. Betreff und Referenz kommen aus der Rechnung; Vortext, Zahlungsbedingungen und Schlusstext der Rechnung bitten um Zahlung und bleiben weg. Die Nummer folgt einem eigenen Nummernkreis unter *Einstellungen → Nummernkreise*; das vorgegebene Muster ist `L{YYYY}{NNNN}`, zum Beispiel L20260001. Das Datum des Lieferscheins ist das Lieferdatum.
+
+## Teillieferungen
+
+Rhinvoice zählt zusammen, was die Lieferscheine derselben Rechnung oder desselben Angebots geliefert haben. Der nächste Lieferschein beginnt mit dem Rest. Eine vollständig gelieferte Position kommt nur mit, wenn Sie sie trotzdem anhaken, dann mit ihrer ganzen Menge.
+
+Solange noch etwas zu liefern ist, zeigt das PDF die Spalten *Bestellt* und *Geliefert* und unter den Positionen die Liste *Folgt mit separater Lieferung* mit dem Rest. Der Lieferschein, der die Bestellung abschliesst, zeigt nur *Menge*. Jeder Lieferschein behält, was er gedruckt hat, auch wenn weitere folgen.
+
+Bei einem Angebot mit optionalen oder alternativen Positionen hakt der erste Lieferschein nur die Positionen in der Summe an. Eine Option oder Alternative, die der Kunde gewählt hat, haken Sie selbst an. Ist eine Alternative geliefert, gilt die Position, die sie ersetzt, nicht mehr als offen.
+
+<Aside type="note" title="Rechnung und Angebot zählen getrennt">
+Ein Lieferschein zählt gegen das Dokument, aus dem er entstanden ist. Lieferscheine eines Angebots zählen nicht für die Rechnung, die aus diesem Angebot entstanden ist, und umgekehrt.
+</Aside>
+
+## Das PDF
+
+Der Lieferschein nutzt die Druckvorlage der Rechnung mit Logo, Absender und Fusszeile. Im Adressfenster steht die Lieferadresse des Kunden, wenn eine erfasst ist, sonst die Rechnungsadresse. Unter dem Titel nennt eine Zeile die Herkunft, zum Beispiel «Zur Rechnung R20260042 vom 18.12.2026». Es gibt keine Preise, keine Summen, keine Steuerhinweise und keinen Zahlteil oder QR-Code. Die Seite endet mit einer Zeile für Datum und die Unterschrift «Ware erhalten (Unterschrift)». Damit bestätigt der Kunde bei der Übergabe den Empfang. Wer per Paket versendet, schaltet sie in der Druckvorlage mit *Unterschriftszeile auf Lieferscheinen* aus (*Einstellungen → Druckvorlage*).
+
+## Wo Lieferscheine erscheinen
+
+- Die Rechnung oder das Angebot zeigt oben ihre Lieferscheine im Button *2 Lieferscheine*, und jeder Lieferschein verlinkt zurück (*Ursprungsdokument öffnen*).
+- Die Liste unter *Rechnungen* zeigt unter der Nummer «1 Lieferschein» oder «2 Lieferscheine». Ein Klick listet sie auf.
+- Die Ansicht *Lieferscheine* in der Liste unter *Rechnungen* zeigt alle, jeweils mit der Rechnung, zu der sie gehören.
+- Die Seite des Kunden listet sie mit den anderen Dokumenten. Das Dashboard lässt sie weg, weil es um Beträge geht.
+
+Ein Lieferschein wird wie eine Rechnung mit **Per E-Mail senden** verschickt. Er hat eine eigene E-Mail-Vorlage, *Lieferschein*, unter *Einstellungen → E-Mail-Vorlagen*.
+
+## Lieferschein stornieren
+
+Ein falscher Lieferschein wird mit *Weitere Aktionen → Lieferschein stornieren* storniert. Er behält seine Nummer und erscheint als *Storniert*, zählt aber nicht mehr als geliefert: Was er geliefert hat, ist für den nächsten Lieferschein wieder offen. Eine Stornorechnung entsteht nicht. Stattdessen trägt jede Kopie, die danach heruntergeladen, gedruckt oder versendet wird, den Stempel *Storniert*. So geht ein falscher Lieferschein nicht aus Versehen hinaus; das Original bleibt unverändert archiviert. Hat der Kunde den falschen schon erhalten, sagen Sie ihm Bescheid und geben Sie ihm den neuen Lieferschein. Ein Entwurf wird stattdessen mit *Entwurf löschen* entfernt.
+
+## Häufige Fragen
+
+<Faq />

@@ -75,6 +75,9 @@ export function documentSchema(t: T, locale: Locale) {
       in_total: z.enum(IN_TOTAL),
       /** The key of the line an alternative replaces. */
       alternative_to: z.string().nullable(),
+      /** Delivery notes only: the id of the source's position and its quantity there (ADR 0049). */
+      delivers: z.string().nullable(),
+      ordered: z.string().nullable(),
     })
     .superRefine((value, context) => {
       if (value.description === "") {
@@ -186,6 +189,8 @@ export function emptyLine(kind: "item" | "text" = "item", unit = ""): LineFormVa
     article_id: null,
     in_total: "yes",
     alternative_to: null,
+    delivers: null,
+    ordered: null,
   };
 }
 
@@ -400,12 +405,23 @@ export function documentToForm(document: DocumentDetail, locale: Locale): Docume
 
 type DocumentLine = DocumentDetail["lines"][number];
 
-/** What a stored line (of a document or a plan) says, as the form edits it; plans have no marks. */
+/**
+ * What a stored line (of a document or a plan) says, as the form edits it; plans have no marks
+ * and deliver nothing.
+ */
 export type StoredLine = Omit<
   DocumentLine,
-  "id" | "tax_rate" | "amount" | "in_total" | "alternative_to" | "unit_code" | "unit_label"
+  | "id"
+  | "tax_rate"
+  | "amount"
+  | "in_total"
+  | "alternative_to"
+  | "unit_code"
+  | "unit_label"
+  | "delivers"
+  | "ordered"
 > &
-  Partial<Pick<DocumentLine, "in_total" | "alternative_to">>;
+  Partial<Pick<DocumentLine, "in_total" | "alternative_to" | "delivers" | "ordered">>;
 
 export function lineToForm(line: StoredLine, key: string, locale: Locale): LineFormValues {
   return {
@@ -423,6 +439,8 @@ export function lineToForm(line: StoredLine, key: string, locale: Locale): LineF
     in_total: line.in_total ?? "yes",
     // The id of the replaced line, which is its key in a document's form.
     alternative_to: line.alternative_to ?? null,
+    delivers: line.delivers ?? null,
+    ordered: line.ordered ?? null,
   };
 }
 
@@ -451,6 +469,8 @@ function lineToRequest(line: LineFormValues, locale: Locale, target: number | nu
       article_id: null,
       in_total: "yes",
       alternative_to: null,
+      delivers: null,
+      ordered: null,
     };
   }
   return {
@@ -467,6 +487,8 @@ function lineToRequest(line: LineFormValues, locale: Locale, target: number | nu
     ...(line.in_total === "alternative" && target !== null
       ? { in_total: "alternative", alternative_to: target }
       : { in_total: line.in_total === "yes" ? "yes" : "optional", alternative_to: null }),
+    delivers: line.delivers,
+    ordered: line.ordered,
   };
 }
 

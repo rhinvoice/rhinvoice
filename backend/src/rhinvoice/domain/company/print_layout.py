@@ -194,6 +194,8 @@ class PrintLayout:
     footer_accounts: FooterAccounts = FooterAccounts.INVOICE_CURRENCY
     e_invoice: bool = True
     """Embed the invoice as e-invoice (ZUGFeRD / Factur-X, EN 16931) in the PDF."""
+    delivery_signature: bool = True
+    """The line for the customer to sign for the goods on delivery notes (ADR 0049)."""
     info_block: tuple[InfoEntry, ...] = DEFAULT_INFO_BLOCK
     """The facts next to the address, in order: Rhinvoice's rows and the fields."""
 

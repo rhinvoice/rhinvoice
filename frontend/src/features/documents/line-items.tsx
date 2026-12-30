@@ -101,6 +101,8 @@ interface LineItemsProps {
   readonly onEditingChange: (index: number | null) => void;
   /** Quotes offer optional and alternative items (ADR 0045). */
   readonly offersOptions?: boolean;
+  /** Delivery notes: quantities only, no prices, discounts or taxes (ADR 0049). */
+  readonly priceless?: boolean;
 }
 
 /**
@@ -115,6 +117,7 @@ export function LineItems({
   editing,
   onEditingChange,
   offersOptions = false,
+  priceless = false,
 }: LineItemsProps) {
   const { t } = useI18n();
   const { control, formState, getValues, setValue } = useFormContext<DocumentFormValues>();
@@ -210,6 +213,7 @@ export function LineItems({
                 profile={profile}
                 goodsTreatment={goodsTreatment}
                 offersOptions={offersOptions}
+                priceless={priceless}
                 onMarksChange={releaseAlternatives}
                 isNew={editing === index && original === null}
                 onApply={() => {
@@ -234,6 +238,7 @@ export function LineItems({
                 index={index}
                 count={fields.length}
                 amount={amounts[index] ?? null}
+                priceless={priceless}
                 rates={rates}
                 percents={known}
                 goodsTreatment={goodsTreatment}
@@ -315,6 +320,7 @@ interface LineSummaryProps {
   readonly index: number;
   readonly count: number;
   readonly amount: string | null;
+  readonly priceless: boolean;
   readonly rates: readonly TaxRate[] | undefined;
   readonly percents: Percents;
   readonly goodsTreatment: TaxTreatment | null | undefined;
@@ -332,6 +338,7 @@ function LineSummary({
   index,
   count,
   amount,
+  priceless,
   rates,
   percents,
   goodsTreatment,
@@ -439,7 +446,16 @@ function LineSummary({
               {line.details}
             </span>
           )}
-          {isItem ? (
+          {isItem && priceless ? (
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {display(line.quantity, (value) => formatNumber(value, locale, 4))} {unitLabel}
+              {line.ordered === null
+                ? ""
+                : ` · ${t("documents.ordered", {
+                    quantity: `${formatNumber(line.ordered, locale, 4)} ${unitLabel}`.trim(),
+                  })}`}
+            </span>
+          ) : isItem ? (
             <span className="text-sm text-muted-foreground tabular-nums">
               {display(line.quantity, (value) => formatNumber(value, locale, 4))} {unitLabel} ×{" "}
               {display(line.unit_price === "" ? "0" : line.unit_price, (value) =>
@@ -460,7 +476,7 @@ function LineSummary({
             tag !== null && "font-normal text-muted-foreground",
           )}
         >
-          {isItem && amount !== null ? formatMoney(amount, currency, locale) : ""}
+          {isItem && !priceless && amount !== null ? formatMoney(amount, currency, locale) : ""}
           <PencilIcon
             className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
             aria-hidden="true"
@@ -500,6 +516,7 @@ interface LineEditorProps {
   readonly index: number;
   readonly count: number;
   readonly offersOptions: boolean;
+  readonly priceless: boolean;
   /** Called after the line's place in the total changed. */
   readonly onMarksChange: () => void;
   readonly isNew: boolean;
@@ -517,6 +534,7 @@ function LineEditor({
   profile,
   goodsTreatment,
   offersOptions,
+  priceless,
   onMarksChange,
   isNew,
   onApply,
@@ -676,6 +694,11 @@ function LineEditor({
               {...register(`lines.${index}.quantity`)}
             />
             <ErrorText id={`${id("quantity")}-error`} error={errors?.quantity} />
+            {line.ordered === null ? null : (
+              <p className="text-xs text-muted-foreground">
+                {t("documents.ordered", { quantity: formatNumber(line.ordered, locale, 4) })}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={id("unit")} className="text-sm font-medium">
@@ -698,77 +721,84 @@ function LineEditor({
               )}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={id("unit_price")} className="text-sm font-medium">
-              {t("documents.linePriceIn", { currency })}
-            </label>
-            <Input
-              id={id("unit_price")}
-              inputMode="decimal"
-              className="text-right tabular-nums"
-              aria-invalid={errors?.unit_price === undefined ? undefined : true}
-              aria-describedby={describedBy("unit_price")}
-              onKeyDown={onEnter}
-              {...register(`lines.${index}.unit_price`)}
-            />
-            <ErrorText id={`${id("unit_price")}-error`} error={errors?.unit_price} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={id("discount_percent")} className="text-sm font-medium">
-              {t("documents.lineDiscount")}
-            </label>
-            <Input
-              id={id("discount_percent")}
-              inputMode="decimal"
-              className="text-right tabular-nums"
-              aria-invalid={errors?.discount_percent === undefined ? undefined : true}
-              aria-describedby={describedBy("discount_percent")}
-              onKeyDown={onEnter}
-              {...register(`lines.${index}.discount_percent`)}
-            />
-            <ErrorText id={`${id("discount_percent")}-error`} error={errors?.discount_percent} />
-          </div>
-          <div className="col-span-2 flex flex-col gap-1.5">
-            <label htmlFor={id("tax")} className="text-sm font-medium">
-              {t("documents.lineTax")}
-            </label>
-            <Controller
-              control={control}
-              name={`lines.${index}.tax`}
-              render={({ field }) => (
-                <TaxRateSelect
-                  id={id("tax")}
-                  ref={field.ref}
-                  value={field.value}
-                  rates={rates}
-                  percents={linePercents(percents, own)}
-                  profile={profile}
-                  aria-invalid={errors?.tax === undefined ? undefined : true}
-                  aria-describedby={
-                    errors?.tax === undefined
-                      ? tax === PASS_THROUGH
-                        ? `${id("tax")}-pass-through`
-                        : undefined
-                      : `${id("tax")}-error`
-                  }
-                  onKeyDown={onKeyDown}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
+          {priceless ? null : (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={id("unit_price")} className="text-sm font-medium">
+                  {t("documents.linePriceIn", { currency })}
+                </label>
+                <Input
+                  id={id("unit_price")}
+                  inputMode="decimal"
+                  className="text-right tabular-nums"
+                  aria-invalid={errors?.unit_price === undefined ? undefined : true}
+                  aria-describedby={describedBy("unit_price")}
+                  onKeyDown={onEnter}
+                  {...register(`lines.${index}.unit_price`)}
                 />
-              )}
-            />
-            <ErrorText id={`${id("tax")}-error`} error={errors?.tax} />
-            {tax === PASS_THROUGH ? (
-              <p id={`${id("tax")}-pass-through`} className="text-xs text-muted-foreground">
-                {t("documents.passThroughHint")}
-              </p>
-            ) : null}
-          </div>
+                <ErrorText id={`${id("unit_price")}-error`} error={errors?.unit_price} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={id("discount_percent")} className="text-sm font-medium">
+                  {t("documents.lineDiscount")}
+                </label>
+                <Input
+                  id={id("discount_percent")}
+                  inputMode="decimal"
+                  className="text-right tabular-nums"
+                  aria-invalid={errors?.discount_percent === undefined ? undefined : true}
+                  aria-describedby={describedBy("discount_percent")}
+                  onKeyDown={onEnter}
+                  {...register(`lines.${index}.discount_percent`)}
+                />
+                <ErrorText
+                  id={`${id("discount_percent")}-error`}
+                  error={errors?.discount_percent}
+                />
+              </div>
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <label htmlFor={id("tax")} className="text-sm font-medium">
+                  {t("documents.lineTax")}
+                </label>
+                <Controller
+                  control={control}
+                  name={`lines.${index}.tax`}
+                  render={({ field }) => (
+                    <TaxRateSelect
+                      id={id("tax")}
+                      ref={field.ref}
+                      value={field.value}
+                      rates={rates}
+                      percents={linePercents(percents, own)}
+                      profile={profile}
+                      aria-invalid={errors?.tax === undefined ? undefined : true}
+                      aria-describedby={
+                        errors?.tax === undefined
+                          ? tax === PASS_THROUGH
+                            ? `${id("tax")}-pass-through`
+                            : undefined
+                          : `${id("tax")}-error`
+                      }
+                      onKeyDown={onKeyDown}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
+                <ErrorText id={`${id("tax")}-error`} error={errors?.tax} />
+                {tax === PASS_THROUGH ? (
+                  <p id={`${id("tax")}-pass-through`} className="text-xs text-muted-foreground">
+                    {t("documents.passThroughHint")}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
           {offersOptions ? (
             <InTotalField index={index} onKeyDown={onKeyDown} onChange={onMarksChange} />
           ) : null}
           {/* Goods or services matter for the tax only: not for pass-through items. */}
-          {tax === PASS_THROUGH ? null : (
+          {tax === PASS_THROUGH || priceless ? null : (
             <div className="col-span-2 flex flex-col gap-1.5">
               <label htmlFor={id("supply")} className="text-sm font-medium">
                 {t("documents.lineSupply")}
@@ -813,7 +843,7 @@ function LineEditor({
         >
           {isNew ? t("documents.discardLine") : t("common.cancel")}
         </Button>
-        {isNew && isItem && line.article_id === null ? (
+        {isNew && isItem && !priceless && line.article_id === null ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"

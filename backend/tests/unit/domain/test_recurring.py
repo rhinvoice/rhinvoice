@@ -256,6 +256,15 @@ def test_template_rules() -> None:
         "lines.2.in_total",
         "in_total_quotes_only",
     )
+    with raises_exactly(
+        ValidationError, "only delivery notes deliver the positions of a document"
+    ) as delivered:
+        InvoiceTemplate(
+            currency=Currency.CHF,
+            price_mode=PriceMode.NET,
+            lines=(replace(HOSTING, delivers=new_id(), ordered=Decimal(1)),),
+        )
+    assert delivered.value.field == "lines.0.delivers"
     cleaned = InvoiceTemplate(
         currency=Currency.EUR,
         price_mode=PriceMode.GROSS,

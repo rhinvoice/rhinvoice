@@ -106,6 +106,10 @@ class LineRequest(ApiModel):
     """Quotes only: "optional" and "alternative" positions stay out of the total."""
     alternative_to: int | None = Field(default=None, ge=0, lt=MAX_LINES)
     """For an alternative: the index in ``lines`` of the position in the total it replaces."""
+    delivers: UUID | None = None
+    """Delivery notes: the position of the source this one delivers, as the draft has it."""
+    ordered: str | None = Field(default=None, pattern=QUANTITY_PATTERN)
+    """Delivery notes: that position's quantity in the source, as the draft has it."""
 
     def to_input(self) -> LineInput:
         return LineInput(
@@ -122,6 +126,8 @@ class LineRequest(ApiModel):
             article_id=self.article_id,
             in_total=self.in_total,
             alternative_to=self.alternative_to,
+            delivers=self.delivers,
+            ordered=self.ordered,
         )
 
 
@@ -239,6 +245,12 @@ class CreateRequest(DraftRequest):
     type: DocumentType = Field(json_schema_extra={"enum": ["quote", "invoice"]})
 
 
+class PreviewRequest(DraftRequest):
+    type: DocumentType = Field(json_schema_extra={"enum": ["quote", "invoice", "delivery_note"]})
+    source_id: UUID | None = None
+    """Delivery notes: the invoice or quote they deliver (ADR 0049); others take none."""
+
+
 class ConvertRequest(ApiModel):
     line_ids: list[UUID] | None = Field(default=None, max_length=MAX_LINES)
     """The positions of the quote the invoice takes over, as ordinary ones; text lines
@@ -311,6 +323,10 @@ class LineResponse(ApiModel):
     """Optional and alternative positions of quotes stay out of the totals."""
     alternative_to: UUID | None
     """The id of the line an alternative replaces."""
+    delivers: UUID | None
+    """Delivery notes: the position of the source this one delivers (ADR 0049)."""
+    ordered: str | None
+    """Delivery notes: that position's quantity in the source."""
 
 
 class TaxGroupResponse(ApiModel):
@@ -409,6 +425,48 @@ def _paid_to(document: Document) -> UUID | None:
     return None if account is None else account.id
 
 
+class LinkedDocumentResponse(ApiModel):
+    """A document another one refers to (ADR 0049).
+
+    The source of a delivery note, or one of the delivery notes of an invoice or a quote.
+    """
+
+    id: UUID
+    type: DocumentType
+    status: DocumentStatus
+    number: str | None
+    issue_date: date | None
+
+    @classmethod
+    def of(cls, document: Document) -> Self:
+        return cls(
+            id=document.id,
+            type=document.type,
+            status=document.status,
+            number=document.number,
+            issue_date=document.content.issue_date,
+        )
+
+
+class OutstandingResponse(ApiModel):
+    """A position of the source still to deliver after a delivery note."""
+
+    description: str
+    quantity: str
+    unit_label: str | None
+
+
+class ToDeliverResponse(ApiModel):
+    """What is left to deliver of a position of an invoice or a quote."""
+
+    line_id: UUID
+    quantity: str
+    """Its quantity less what the issued delivery notes delivered; 0 or below: all of it."""
+    follows: bool
+    """Whether a new delivery note takes it by default: it is in the total or was delivered in
+    part, has something left, and no alternative to it went out instead."""
+
+
 class DocumentResponse(ApiModel):
     id: UUID
     type: DocumentType
@@ -467,6 +525,14 @@ class DocumentResponse(ApiModel):
     """Issued by a program used before: its PDF is the invoice, it has no lines."""
     has_pdf: bool
     """The PDF is archived (always once printed; imported invoices may lack one)."""
+    source: LinkedDocumentResponse | None
+    """Delivery notes: the invoice or quote they deliver (ADR 0049)."""
+    delivery_notes: list[LinkedDocumentResponse]
+    """Invoices and quotes: their delivery notes, oldest first."""
+    outstanding: list[OutstandingResponse]
+    """Delivery notes: what is left of the source after them; frozen once issued."""
+    to_deliver: list[ToDeliverResponse]
+    """Invoices and quotes that can have delivery notes: what is left of each position."""
 
     @classmethod
     def of(cls, view: DocumentView) -> Self:
@@ -479,6 +545,7 @@ class DocumentResponse(ApiModel):
         )
         write_off = document.write_off
         recoveries = {payment.id for payment in document.recoveries}
+        following = view.to_follow
         return cls(
             id=document.id,
             type=document.type,
@@ -546,6 +613,8 @@ class DocumentResponse(ApiModel):
                     article_id=line.article_id,
                     in_total=line.in_total,
                     alternative_to=line.alternative_to,
+                    delivers=line.delivers,
+                    ordered=None if line.ordered is None else plain_number(line.ordered),
                 )
                 for line, unit in ((line, view.unit_of(line)) for line in content.lines)
             ],
@@ -588,6 +657,24 @@ class DocumentResponse(ApiModel):
             issued_at=document.issued_at,
             imported=document.is_imported,
             has_pdf=document.pdf_sha256 is not None,
+            source=None if view.source is None else LinkedDocumentResponse.of(view.source),
+            delivery_notes=[LinkedDocumentResponse.of(note) for note in view.delivery_notes],
+            outstanding=[
+                OutstandingResponse(
+                    description=item.description,
+                    quantity=plain_number(item.quantity),
+                    unit_label=None if item.unit is None else item.unit.label,
+                )
+                for item in view.outstanding
+            ],
+            to_deliver=[
+                ToDeliverResponse(
+                    line_id=line_id,
+                    quantity=plain_number(left),
+                    follows=line_id in following,
+                )
+                for line_id, left in view.to_deliver.items()
+            ],
         )
 
 
@@ -683,6 +770,10 @@ class SummaryResponse(ApiModel):
     open_amount: str
     created_at: datetime
     imported: bool
+    source_number: str | None
+    """Delivery notes: the number of the invoice or quote they deliver (ADR 0049)."""
+    delivery_notes: int
+    """Invoices and quotes: how many delivery notes they have, cancelled ones left out."""
 
     @classmethod
     def of(cls, summary: DocumentSummary) -> Self:
@@ -702,6 +793,8 @@ class SummaryResponse(ApiModel):
             open_amount=amount(summary.open_amount),
             created_at=summary.created_at,
             imported=summary.imported,
+            source_number=summary.source_number,
+            delivery_notes=summary.delivery_notes,
         )
 
 
@@ -781,11 +874,15 @@ class BulkPaymentsResponse(ApiModel):
 
 class DocumentSearch(ListParams):
     direction: SortDirection = SortDirection.DESC
-    type: list[DocumentType] = Field(default_factory=lambda: list(DocumentType), max_length=3)
+    type: list[DocumentType] = Field(
+        default_factory=lambda: list(DocumentType), max_length=len(DocumentType)
+    )
     status: list[DisplayStatus] = Field(
         default_factory=list[DisplayStatus], max_length=len(DisplayStatus)
     )
     customer_id: UUID | None = None
+    source_id: UUID | None = None
+    """Only the documents made of this one, such as its delivery notes."""
     year: int | None = Field(default=None, ge=1900, le=9999)
     sort: DocumentSort = DocumentSort.CREATED_AT
 
@@ -968,6 +1065,7 @@ def search_documents(
         types=frozenset(params.type),
         statuses=frozenset(params.status),
         customer_id=params.customer_id,
+        source_id=params.source_id,
         year=params.year,
         zone=container.settings.zone,
         search=params.q,
@@ -992,10 +1090,10 @@ def create_document(
 
 @router.post("/documents/preview")
 def preview_document(
-    body: CreateRequest, _user: CurrentUser, container: ContainerDep
+    body: PreviewRequest, _user: CurrentUser, container: ContainerDep
 ) -> DocumentPreviewResponse:
     """Calculate the totals of a draft without saving it."""
-    preview = container.documents.preview(body.type, body.to_input())
+    preview = container.documents.preview(body.type, body.to_input(), source_id=body.source_id)
     printing = container.printing
     return DocumentPreviewResponse.of(
         preview,
@@ -1030,9 +1128,9 @@ HTML_PAGE: dict[int | str, dict[str, Any]] = {
 
 
 @router.post("/documents/render", response_class=HTMLResponse, responses=HTML_PAGE)
-def render_draft(body: CreateRequest, _user: CurrentUser, container: ContainerDep) -> HTMLResponse:
+def render_draft(body: PreviewRequest, _user: CurrentUser, container: ContainerDep) -> HTMLResponse:
     """Render a draft as a page without saving it (live preview in the editor)."""
-    return HTMLResponse(container.printing.preview_html(body.type, body.to_input()))
+    return HTMLResponse(container.printing.preview_html(body.type, body.to_input(), body.source_id))
 
 
 @router.get("/documents/{document_id}/html", response_class=HTMLResponse, responses=HTML_PAGE)
@@ -1067,10 +1165,10 @@ def document_pdf(
     file = container.printing.pdf(document_id)
     headers = {
         "Content-Disposition": file_disposition(pdf_file_name(file.document), download=download),
-        # Drafts change, issued documents never do.
-        "Cache-Control": "no-store" if file.sha256 is None else "private, max-age=31536000",
+        # Drafts change, and so does a delivery note once cancelled; other issued documents never.
+        "Cache-Control": "private, max-age=31536000" if file.lasting else "no-store",
     }
-    if file.sha256 is not None:
+    if file.lasting:
         headers["ETag"] = f'"{file.sha256}"'
     return Response(content=file.content, media_type="application/pdf", headers=headers)
 
@@ -1239,6 +1337,22 @@ def convert_quote(
     return DocumentResponse.of(container.documents.convert_to_invoice(document_id, line_ids))
 
 
+@router.post("/documents/{document_id}/delivery-notes", status_code=status.HTTP_201_CREATED)
+def create_delivery_note(
+    document_id: UUID,
+    _user: CurrentUser,
+    container: ContainerDep,
+    body: ConvertRequest | None = None,
+) -> DocumentResponse:
+    """Draft a delivery note of an invoice or a quote with the chosen positions (ADR 0049).
+
+    Each comes with what is left to deliver of it; without ``line_ids``, the positions in the
+    total with something left.
+    """
+    line_ids = None if body is None else body.line_ids
+    return DocumentResponse.of(container.documents.create_delivery_note(document_id, line_ids))
+
+
 @router.post("/documents/{document_id}/duplicate", status_code=status.HTTP_201_CREATED)
 def duplicate_document(
     document_id: UUID, _user: CurrentUser, container: ContainerDep
@@ -1250,9 +1364,17 @@ def duplicate_document(
 def cancel_invoice(
     document_id: UUID, _user: CurrentUser, container: ContainerDep
 ) -> DocumentResponse:
-    """Issue a cancellation invoice (Storno) and return the cancelled invoice."""
+    """Issue a cancellation invoice (Storno) and return the cancelled invoice.
+
+    A delivery note is cancelled without a document of its own (ADR 0049).
+    """
+    if container.documents.get(document_id).document.type is DocumentType.DELIVERY_NOTE:
+        # Every copy after this one is stamped: the original is archived first, in case
+        # the PDF service was down when it was issued.
+        _archive(container, document_id)
     view = container.documents.cancel(document_id)
-    _archive(container, view.document.cancellation_id)
+    if view.document.type is not DocumentType.DELIVERY_NOTE:
+        _archive(container, view.document.cancellation_id)
     return DocumentResponse.of(view)
 
 

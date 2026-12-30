@@ -5,6 +5,31 @@ before 1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.19.0] – 2026-12-30
+
+### Added
+- Delivery notes (ADR 0049). *More actions → Create delivery note …* on an issued invoice or
+  an open or accepted quote asks which items go out, with what is still to deliver of each,
+  and opens a draft in the usual editor: quantities only, no prices, discounts, VAT, totals,
+  bank account or due date. *Create* gives it a number of its own sequence (`L{YYYY}{NNNN}`,
+  in *Settings → Number sequences*). An order can go out in parts: the delivery notes of an
+  invoice or a quote add up, the next starts with what is left, and the PDF shows *Ordered*
+  and *Delivered* with a list of what follows in a separate delivery. The PDF uses the print
+  template, the customer's delivery address if there is one, names the invoice or quote it
+  belongs to and ends with a line for the recipient's signature, which the print template
+  can switch off. The invoice links its
+  delivery notes and the invoice list shows "2 delivery notes" under the number, with a view
+  *Delivery notes* of its own. A wrong delivery note is cancelled without a cancellation
+  invoice and no longer counts as delivered; every copy handed out afterwards carries a
+  "Cancelled" stamp. Delivery notes are sent by e-mail with a template of their own and never
+  count in revenue, open amounts or reminders.
+
+### Fixed
+- The paper preview in the editor and under *Settings → Print template* shows the footer as the
+  PDF prints it: three columns, company and contact on the left, at the same places and in the
+  same type. With *Bank details: All accounts* and a long bank line, its right column ran over
+  the edge of the page. PDFs do not change.
+
 ## [0.18.0] – 2026-12-08
 
 ### Added

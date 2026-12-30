@@ -237,6 +237,7 @@ def _named_layout(row: RowMapping) -> NamedLayout:
             position_numbers=row["position_numbers"],
             footer_accounts=FooterAccounts(row["footer_accounts"]),
             e_invoice=row["e_invoice"],
+            delivery_signature=row["delivery_signature"],
             info_block=info_block_from_json(row["info_block"]),
         ),
     )
@@ -257,6 +258,7 @@ def _layout_values(named: NamedLayout) -> dict[str, Any]:
         "position_numbers": layout.position_numbers,
         "footer_accounts": layout.footer_accounts.value,
         "e_invoice": layout.e_invoice,
+        "delivery_signature": layout.delivery_signature,
         "info_block": info_block_to_json(layout.info_block),
     }
 

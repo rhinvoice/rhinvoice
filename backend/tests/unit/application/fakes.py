@@ -611,6 +611,7 @@ def _selected(stored: StoredDocument, query: DocumentQuery, *, with_status: bool
         document.type in query.types
         and (not with_status or not query.statuses or status in query.statuses)
         and (customer is None or document.content.customer_id == customer)
+        and (query.source_id is None or document.source_id == query.source_id)
         and (query.origin is None or document.origin is query.origin)
         and (query.year is None or _document_date(document, query.zone).year == query.year)
         and all(_matches(word, [stored.index.search_text]) for word in query.search.split())
@@ -683,7 +684,26 @@ class InMemoryDocumentRepository:
             open_amount=stored.index.open_amount,
             created_at=document.created_at,
             imported=document.is_imported,
+            source_number=(
+                None
+                if document.source_id is None
+                else self.data[document.source_id].document.number
+            ),
+            delivery_notes=sum(
+                1
+                for other in self.delivery_notes(document.id)
+                if other.status is not DocumentStatus.CANCELLED
+            ),
         )
+
+    def delivery_notes(self, source_id: UUID) -> list[Document]:
+        notes = [
+            stored.document
+            for stored in self.data.values()
+            if stored.document.type is DocumentType.DELIVERY_NOTE
+            and stored.document.source_id == source_id
+        ]
+        return sorted(notes, key=lambda note: note.created_at)
 
     def search(self, query: DocumentQuery) -> Page[DocumentSummary]:
         found = [

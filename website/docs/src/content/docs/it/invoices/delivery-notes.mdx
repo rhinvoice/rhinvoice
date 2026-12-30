@@ -1,0 +1,66 @@
+---
+title: Bollettini di consegna da fatture e offerte
+description: Creare bollettini di consegna senza prezzi da una fattura o da un’offerta, anche per consegne parziali. Rhinvoice è gratuito e open source per CH, LI, DE, AT.
+since: 0.19.0
+faq:
+  - q: Come si crea un bollettino di consegna?
+    a: Apra la fattura emessa o l’offerta aperta o accettata e scelga «Altre azioni → Crea bollettino di consegna …». Spunti le posizioni consegnate, controlli la bozza e clicchi su «Crea».
+  - q: Il bollettino di consegna riporta i prezzi?
+    a: No. Un bollettino di consegna non ha prezzi, sconti, IVA, totali, scadenza né sezione di pagamento. Elenca le posizioni con le loro quantità e termina con una riga per la data e la firma del destinatario.
+  - q: Posso consegnare un ordine in più parti?
+    a: Sì. Ogni bollettino di consegna conta ciò che è stato consegnato della stessa fattura o della stessa offerta. Il successivo parte dal resto e il PDF indica ciò che seguirà con una consegna separata.
+  - q: Cosa faccio con un bollettino di consegna errato?
+    a: Lo annulli con «Altre azioni → Storna bollettino di consegna». Mantiene numero e PDF, ma non conta più come consegnato. Non viene creata alcuna fattura di storno. Ogni copia scaricata, stampata o inviata da quel momento porta invece il timbro *Stornato*, così un bollettino errato non parte per sbaglio; l’originale resta archiviato invariato. Se il cliente ha già ricevuto quello sbagliato, avvisatelo e consegnategli il nuovo bollettino.
+---
+
+import Faq from "../../../../components/Faq.astro";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+In Rhinvoice un bollettino di consegna nasce da una fattura emessa o da un’offerta aperta o accettata. Elenca le posizioni consegnate, con le loro quantità e senza prezzi, e riceve un proprio numero. Un ordine si può consegnare in più parti: ogni bollettino di consegna conta rispetto a ciò che è stato ordinato.
+
+## Creare un bollettino di consegna
+
+<Steps>
+
+1. Apra la fattura o l’offerta e scelga *Altre azioni → Crea bollettino di consegna …* (il pulsante con i tre punti).
+2. *Posizioni del bollettino di consegna* elenca ogni posizione con ciò che resta da consegnare. Le posizioni con un resto sono spuntate. Tolga la spunta a ciò che ora non parte. Le righe di testo vengono sempre riprese, i prezzi mai.
+3. Clicchi su **Crea bollettino di consegna**. Rhinvoice apre una bozza nell’editor consueto.
+4. Modifichi le quantità se parte solo una parte, aggiunga una riga se serve e controlli il foglio a destra.
+5. Clicchi su **Crea**. Il bollettino di consegna riceve numero e data e da quel momento è bloccato.
+
+</Steps>
+
+La bozza va al cliente della fattura e mantiene questo cliente. Non ha prezzi, sconti, IVA, totali, conto bancario né scadenza. Oggetto e riferimento vengono dalla fattura; il testo introduttivo, le condizioni di pagamento e il testo finale della fattura chiedono un pagamento e non vengono ripresi. Il numero segue una propria numerazione in *Impostazioni → Numerazioni*; lo schema predefinito è `L{YYYY}{NNNN}`, per esempio L20260001. La data del bollettino di consegna è la data di consegna.
+
+## Consegne parziali
+
+Rhinvoice somma ciò che i bollettini di consegna della stessa fattura o della stessa offerta hanno consegnato. Il bollettino successivo parte dal resto. Una posizione consegnata per intero viene ripresa solo se la spunta comunque, e allora con tutta la sua quantità.
+
+Finché resta qualcosa da consegnare, il PDF mostra le colonne *Ordinato* e *Consegnato* e, sotto le posizioni, l’elenco *Seguirà con una consegna separata* con il resto. Il bollettino che completa l’ordine mostra solo *Quantità*. Ogni bollettino di consegna mantiene ciò che ha stampato, anche se ne seguono altri.
+
+Per un’offerta con posizioni opzionali o alternative, il primo bollettino spunta solo le posizioni comprese nel totale. Un’opzione o un’alternativa scelta dal cliente va spuntata a mano. Una volta consegnata un’alternativa, la posizione che sostituisce non conta più come da consegnare.
+
+<Aside type="note" title="Fattura e offerta contano separatamente">
+Un bollettino di consegna conta rispetto al documento da cui è nato. I bollettini di consegna di un’offerta non contano per la fattura nata da quell’offerta, e viceversa.
+</Aside>
+
+## Il PDF
+
+Il bollettino di consegna usa il layout di stampa della fattura, con logo, mittente e piè di pagina. Nella finestra dell’indirizzo compare l’indirizzo di consegna del cliente, se registrato, altrimenti l’indirizzo di fatturazione. Sotto il titolo una riga indica l’origine, per esempio «Relativo alla fattura R20260042 del 18.12.2026». Non ci sono prezzi, totali, note IVA, sezione di pagamento o codice QR. La pagina termina con una riga per la data e la firma «Merce ricevuta (firma)», con cui il cliente conferma la ricezione alla consegna. Se spedite per pacco, disattivatela nel layout di stampa con *Riga per la firma sui bollettini di consegna* (*Impostazioni → Layout di stampa*).
+
+## Dove compaiono i bollettini di consegna
+
+- La fattura o l’offerta elenca in alto i suoi bollettini di consegna nel pulsante *2 bollettini di consegna* e ogni bollettino rimanda all’origine (*Apri documento d’origine*).
+- L’elenco in *Fatture* mostra sotto il numero «1 bollettino di consegna» o «2 bollettini di consegna». Un clic li elenca.
+- La vista *Bollettini di consegna* dell’elenco in *Fatture* li mostra tutti, ciascuno con la sua fattura.
+- La pagina del cliente li elenca con gli altri documenti. La dashboard li esclude, perché riguarda gli importi.
+
+Un bollettino di consegna si invia come una fattura con **Invia per e-mail**. Ha un proprio modello, *Bollettino di consegna*, in *Impostazioni → Modelli di e-mail*.
+
+## Stornare un bollettino di consegna
+
+Un bollettino di consegna errato si annulla con *Altre azioni → Storna bollettino di consegna*. Mantiene il suo numero e appare come stornato, ma non conta più come consegnato: ciò che aveva consegnato torna aperto per il bollettino successivo. Non viene creata alcuna fattura di storno. Una bozza si elimina invece con *Elimina bozza*.
+
+## Domande frequenti
+
+<Faq />

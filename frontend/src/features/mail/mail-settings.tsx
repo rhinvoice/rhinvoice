@@ -44,6 +44,7 @@ const KINDS = [
   "invoice",
   "quote",
   "cancellation",
+  "delivery_note",
   "reminder_1",
   "reminder_2",
   "reminder_3",

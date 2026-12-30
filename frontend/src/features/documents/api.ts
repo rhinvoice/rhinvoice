@@ -139,9 +139,12 @@ function useOnChanged() {
   const client = useQueryClient();
   return (document: DocumentDetail) => {
     client.setQueryData(documentKeys.detail(document.id), document);
-    // Its paper may change too: a cancelled delivery note is stamped (ADR 0049).
-    void client.invalidateQueries({ queryKey: documentHtmlQuery(document.id).queryKey });
-    client.removeQueries({ queryKey: ["documents", "pdf-file", document.id] });
+    // Only a delivery note changes its paper once issued: cancelled, it is stamped (ADR 0049).
+    // Other documents keep theirs, so their page does not reload under an open toast.
+    if (document.type === "delivery_note") {
+      void client.invalidateQueries({ queryKey: documentHtmlQuery(document.id).queryKey });
+      client.removeQueries({ queryKey: ["documents", "pdf-file", document.id] });
+    }
     void client.invalidateQueries({ queryKey: documentKeys.lists });
     void client.invalidateQueries({ queryKey: documentKeys.dashboard });
     void client.invalidateQueries({ queryKey: documentKeys.badDebts });

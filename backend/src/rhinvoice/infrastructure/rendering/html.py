@@ -265,6 +265,7 @@ def _context(model: PrintModel) -> dict[str, object]:
     gross = content.price_mode is PriceMode.GROSS and content.charges_vat
     title = TITLES[language][document.type]
     layout = model.layout
+    footer = _footer(model, language)
     return {
         "language": language.value,
         "page_class": " ".join(
@@ -329,8 +330,10 @@ def _context(model: PrintModel) -> dict[str, object]:
         "payee_rows": _payee_rows(model, labels),
         "closing": closing,
         "closing_paragraphs": paragraphs(closing),
-        "footer": _footer(model, language),
-        "footer_boxes": _footer_boxes(_footer(model, language)),
+        # Own themes may lay out the footer's columns themselves.
+        "footer": footer,
+        "footer_columns": _footer_columns(footer),
+        "footer_boxes": _footer_boxes(footer),
         **_payment_codes(model, title),
         **_delivery(model, setting),
     }
@@ -968,17 +971,24 @@ def css_string(text: str) -> str:
     return escaped
 
 
-def _footer_boxes(columns: list[tuple[str, list[str]]]) -> list[tuple[str, Markup]]:
-    """Spread the footer columns over the three bottom margin boxes of the page."""
+def _footer_columns(columns: list[tuple[str, list[str]]]) -> list[list[str]]:
+    """Spread the footer columns over the three bottom margin boxes of the page.
+
+    The screen shows the same three columns, so the preview matches the PDF.
+    """
     texts = [lines for _kind, lines in columns]
     # More columns than boxes: company and contact share the left box, then the next.
     while len(texts) > len(FOOTER_BOXES):
         texts = [texts[0] + texts[1], *texts[2:]]
     # Empty boxes still carry the separator line across the page.
-    texts += [[] for _ in range(len(FOOTER_BOXES) - len(texts))]
+    return texts + [[] for _ in range(len(FOOTER_BOXES) - len(texts))]
+
+
+def _footer_boxes(columns: list[tuple[str, list[str]]]) -> list[tuple[str, Markup]]:
+    """Write the text of each bottom margin box as a CSS string."""
     return [
         (box, Markup(css_string("\n".join(lines))))  # noqa: S704 - escaped for CSS above
-        for box, lines in zip(FOOTER_BOXES, texts, strict=True)
+        for box, lines in zip(FOOTER_BOXES, _footer_columns(columns), strict=True)
     ]
 
 
